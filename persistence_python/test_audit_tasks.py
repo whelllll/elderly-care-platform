@@ -458,7 +458,10 @@ def test_real_concurrent_assignments_last_success_wins(database, committed_env):
 
 
 @pytest.mark.parametrize("operation", ["dispatch", "accept"])
-def test_real_dispatch_serializes_with_organization_restriction(database, committed_env, operation):
+@pytest.mark.parametrize("organization", [False, True])
+@pytest.mark.parametrize("commit_restriction", [True, False])
+def test_real_dispatch_serializes_with_restriction(database, committed_env, operation,
+                                                 organization, commit_restriction):
     from .test_business import create_order, create_rectification
     f, ready, info = committed_env, Event(), {}
     with database.session() as session:
@@ -485,19 +488,26 @@ def test_real_dispatch_serializes_with_organization_restriction(database, commit
 
     try:
         blocker = writer.scalar(text("SELECT @@SPID"))
-        create_rectification(writer, f, oid, organization=True)
+        create_rectification(writer, f, oid, organization=organization)
         with ThreadPoolExecutor(max_workers=1) as pool:
             future = pool.submit(dispatch_second)
             try:
                 wait_for_block(database, blocker, info, ready)
             finally:
-                writer.commit()
-            assert future.result(timeout=15) == "restricted"
+                writer.commit() if commit_restriction else writer.rollback()
+            assert future.result(timeout=15) == ("restricted" if commit_restriction else "dispatched")
         with database.session() as session:
-            assert session.get(ServiceOrder, oid).order_status == ("待接单" if operation == "accept" else "待派单")
+            expected_status = ("待接单" if operation == "accept" else "待派单") if commit_restriction else (
+                "待服务" if operation == "accept" else "待接单")
+            assert session.get(ServiceOrder, oid).order_status == expected_status
             records = list(session.scalars(select(DispatchRecord).where(DispatchRecord.order_id == oid)))
-            if operation == "accept":
+            if not commit_restriction:
+                assert len(records) == 1
+                assert records[0].dispatch_status == ("已接单" if operation == "accept" else "待接单")
+                assert (records[0].accept_time is not None) == (operation == "accept")
+            elif operation == "accept":
                 assert len(records) == 1 and records[0].dispatch_status == "待接单"
+                assert records[0].accept_time is None
             else:
                 assert not records
     finally:

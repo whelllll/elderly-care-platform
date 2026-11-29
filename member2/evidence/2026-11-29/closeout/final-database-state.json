@@ -1,0 +1,29 @@
+{
+  "database": "Codex_Persistence_Closeout_20261129_01",
+  "sql_version": "17.0.1000.7",
+  "tables": 22,
+  "untrusted_or_disabled_fk": 0,
+  "duplicate_active_dispatch_orders": 0,
+  "member2_column_counts": {
+    "service_item": 9,
+    "service_order": 15,
+    "dispatch_record": 10
+  },
+  "fixture_residue": {
+    "service_org": 0,
+    "elder_profile": 0,
+    "caregiver": 0,
+    "service_item": 0,
+    "sys_user": 0
+  },
+  "current_counts": {
+    "service_org": 20,
+    "elder_profile": 36,
+    "caregiver": 22,
+    "service_order": 23,
+    "dispatch_record": 0,
+    "rectification": 20,
+    "sys_user": 28
+  },
+  "deployed_order_action_matches_source": true
+}
