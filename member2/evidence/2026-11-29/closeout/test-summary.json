@@ -1,0 +1,113 @@
+{
+  "total": {
+    "passed": 222,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "duration_seconds": "79.445",
+  "by_file": {
+    "persistence_python.test_accounts": {
+      "passed": 20,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "persistence_python.test_audit_tasks": {
+      "passed": 60,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "persistence_python.test_b3_credentials": {
+      "passed": 31,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "persistence_python.test_business": {
+      "passed": 15,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "persistence_python.test_concurrency": {
+      "passed": 2,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "persistence_python.test_connection": {
+      "passed": 10,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "persistence_python.test_crud": {
+      "passed": 17,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "persistence_python.test_http": {
+      "passed": 5,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "persistence_python.test_member2_delivery": {
+      "passed": 28,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "persistence_python.test_security": {
+      "passed": 30,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "persistence_python.test_transaction": {
+      "passed": 4,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "accept_subset": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "accept_cases": [
+    "test_real_dispatch_serializes_with_restriction[True-False-accept]",
+    "test_real_dispatch_serializes_with_restriction[True-True-accept]",
+    "test_real_dispatch_serializes_with_restriction[False-False-accept]",
+    "test_real_dispatch_serializes_with_restriction[False-True-accept]",
+    "test_real_restriction_blocks_accept_of_pending_dispatch[False]",
+    "test_real_restriction_blocks_accept_of_pending_dispatch[True]"
+  ],
+  "concurrency_subset": {
+    "passed": 14,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "concurrency_cases": [
+    "test_real_concurrent_single_node_audit_component[True]",
+    "test_real_concurrent_single_node_audit_component[False]",
+    "test_real_assignment_and_ownership_check_serialize",
+    "test_real_concurrent_assignments_last_success_wins",
+    "test_real_dispatch_serializes_with_restriction[True-False-dispatch]",
+    "test_real_dispatch_serializes_with_restriction[True-False-accept]",
+    "test_real_dispatch_serializes_with_restriction[True-True-dispatch]",
+    "test_real_dispatch_serializes_with_restriction[True-True-accept]",
+    "test_real_dispatch_serializes_with_restriction[False-False-dispatch]",
+    "test_real_dispatch_serializes_with_restriction[False-False-accept]",
+    "test_real_dispatch_serializes_with_restriction[False-True-dispatch]",
+    "test_real_dispatch_serializes_with_restriction[False-True-accept]",
+    "test_two_connections_lock_isolation_and_final_value[commit]",
+    "test_two_connections_lock_isolation_and_final_value[rollback]"
+  ]
+}

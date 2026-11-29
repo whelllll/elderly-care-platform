@@ -119,7 +119,7 @@ INSERT @cases VALUES
  (4,N''机构限制拒绝改派且调用方回滚前原派单未变'',51121),
  (5,N''真实护工整改提交及复查通过后恢复派单'',0),
  (6,N''真实机构整改提交及复查通过后恢复派单'',0),
- (7,N''机构受限后已有派单仍可接单开始及完成'',0),
+ (7,N''机构受限后已接订单仍可开始及完成'',0),
  (8,N''护工限制拒绝改派且调用方回滚前原派单未变'',51121);
 DECLARE @results TABLE(case_id INT, test_name NVARCHAR(100), result VARCHAR(4));
 DECLARE @case INT = 1, @expected INT, @caught INT, @message NVARCHAR(2048), @stage NVARCHAR(40),
@@ -174,6 +174,8 @@ BEGIN
   BEGIN
    EXEC dbo.usp_M2_OrderAction @order,''DISPATCH'',@cgA,@dispatch OUTPUT;
    SET @old = @dispatch;
+   IF @case=7
+    EXEC dbo.usp_M2_OrderAction @order,''ACCEPT'',@DispatchID=@dispatch OUTPUT;
   END;
   SELECT @before_status=order_status FROM dbo.service_order WHERE order_id=@order;
   SELECT @before_count=COUNT(*) FROM dbo.dispatch_record WHERE order_id=@order;
@@ -243,7 +245,6 @@ BEGIN
   END
   ELSE IF @case=7
   BEGIN
-   EXEC dbo.usp_M2_OrderAction @order,''ACCEPT'',@DispatchID=@dispatch OUTPUT;
    INSERT dbo.work_record(schedule_id,dispatch_id,check_in_time,check_in_location,fence_result,review_status)
    VALUES(@schedule,@dispatch,@start,N''39.99,116.33'',N''通过'',N''待审核'');
    EXEC dbo.usp_M2_OrderAction @order,''START'',@DispatchID=@dispatch OUTPUT;
@@ -482,10 +483,6 @@ BEGIN
                     THROW 51434, N'同护工同班次改派未正确替换原派单。', 1;
             END;
 
-            IF @case_id = 20
-                INSERT dbo.rectification (org_id, rectify_scope, rectify_status, restrict_flag)
-                VALUES (1, N'机构', N'待整改', 'Y');
-
             IF @case_id = 8
                 INSERT dbo.dispatch_record (order_id, caregiver_id, schedule_id) VALUES (@order_id, @caregiver_id, @schedule_id);
 
@@ -526,6 +523,9 @@ BEGIN
             IF @case_id IN (1, 5, 10, 12, 14, 17, 20)
             BEGIN
                 EXEC dbo.usp_M2_OrderAction @order_id, 'ACCEPT', @DispatchID = @dispatch_id OUTPUT;
+                IF @case_id = 20
+                    INSERT dbo.rectification (org_id, rectify_scope, rectify_status, restrict_flag)
+                    VALUES (1, N'机构', N'待整改', 'Y');
                 IF @case_id <> 10
                     INSERT dbo.work_record
                         (schedule_id, dispatch_id, check_in_time, check_in_location, fence_result, review_status)

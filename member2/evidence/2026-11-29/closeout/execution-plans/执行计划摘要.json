@@ -1,0 +1,84 @@
+{
+  "database": "Codex_Persistence_M2Standalone_20261129_01",
+  "sql_sha256": "1ef7d6244238bc5c222b6343174f4d5ec4b2a93b96eb336da3df11b457e17ba2",
+  "actual_execution": true,
+  "plans": [
+    {
+      "file": "查询1_实际执行计划.sqlplan",
+      "physical_operators": {
+        "Sort": 2,
+        "Compute Scalar": 4,
+        "Hash Match": 1,
+        "Nested Loops": 3,
+        "Clustered Index Scan": 2,
+        "Clustered Index Seek": 1,
+        "Filter": 1,
+        "Sequence Project": 1,
+        "Segment": 2,
+        "Table Spool": 3,
+        "Stream Aggregate": 1
+      },
+      "has_runtime_counters": true,
+      "missing_index_groups": 0,
+      "warnings": 1
+    },
+    {
+      "file": "查询2_实际执行计划.sqlplan",
+      "physical_operators": {
+        "Sort": 1,
+        "Compute Scalar": 4,
+        "Stream Aggregate": 2,
+        "Nested Loops": 2,
+        "Clustered Index Scan": 3
+      },
+      "has_runtime_counters": true,
+      "missing_index_groups": 0,
+      "warnings": 0
+    }
+  ],
+  "result_sets": [
+    {
+      "columns": [
+        "order_id",
+        "elder_id",
+        "service_name",
+        "service_type",
+        "order_status",
+        "total_amount",
+        "appointment_time",
+        "service_end",
+        "service_address",
+        "order_channel",
+        "confirm_status",
+        "charge_unit",
+        "is_subsidizable",
+        "dispatch_id",
+        "caregiver_id",
+        "schedule_id",
+        "dispatch_status",
+        "reassign_reason",
+        "service_record",
+        "dispatch_count"
+      ],
+      "row_count": 20
+    },
+    {
+      "columns": [
+        "service_id",
+        "service_name",
+        "order_count",
+        "completed_count",
+        "cancelled_count",
+        "dispatch_count",
+        "released_dispatch_count",
+        "completed_amount"
+      ],
+      "row_count": 20
+    }
+  ],
+  "counts": {
+    "service_item": 20,
+    "service_order": 20,
+    "dispatch_record": 20
+  }
+}
