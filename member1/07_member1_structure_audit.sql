@@ -1,4 +1,4 @@
-﻿/*
+/*
 社区居家养老智慧服务平台
 成员1：数据库结构验收脚本
 
@@ -8,10 +8,11 @@
 service_org、elder_profile、ability_assessment、care_plan、care_plan_item。
 
 执行前提：
-当前数据库为 Member1_Standalone_Test。
+1. 请先在 SQL Server Management Studio 中选择需要检查的独立测试数据库
+2. 本脚本不使用 USE 切换数据库，避免误检查其他数据库
+3. 本脚本只读取系统目录，不修改业务数据或表结构
 */
 
-USE [Member1_Standalone_Test];
 GO
 
 -- 一、检查五张表是否全部存在，以及字段数量是否符合设计
@@ -68,7 +69,7 @@ LEFT JOIN sys.default_constraints AS dc
     ON dc.parent_object_id = c.object_id
    AND dc.parent_column_id = c.column_id
 LEFT JOIN sys.identity_columns AS ic
-    ON ic.object_id = c.object_id
+    ON ic.object_id = t.object_id
    AND ic.column_id = c.column_id
 WHERE t.schema_id = SCHEMA_ID(N'dbo')
   AND t.name IN
@@ -258,4 +259,33 @@ GO
 4. caregiver.org_id -> service_org.org_id 是成员3护工表一侧的外键，
    需在全局整合时与成员3确认。
 5. 本脚本只做结构查询，不会修改数据库。
+*/
+
+
+/*========================================================
+九、检查成员1存储过程是否存在
+========================================================*/
+SELECT
+    v.procedure_name AS expected_procedure,
+    CASE WHEN p.object_id IS NULL THEN N'缺失' ELSE N'存在' END AS procedure_status,
+    p.create_date AS create_time,
+    p.modify_date AS modify_time
+FROM
+(
+    VALUES
+        (N'usp_GetElderCareOverview'),
+        (N'usp_AutoUpdateCarePlanStatus')
+) AS v(procedure_name)
+LEFT JOIN sys.procedures AS p
+    ON p.name = v.procedure_name
+   AND p.schema_id = SCHEMA_ID(N'dbo')
+ORDER BY v.procedure_name;
+GO
+
+/*
+验收补充：
+1. usp_GetElderCareOverview 为老人档案、能力评估和照护计划综合查询存储过程。
+2. usp_AutoUpdateCarePlanStatus 为照护计划状态自动维护存储过程。
+3. 两个存储过程均应显示“存在”。
+4. 本脚本只读取系统目录，不会执行存储过程，也不会修改业务数据。
 */
