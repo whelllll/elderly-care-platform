@@ -1,6 +1,10 @@
 # B3凭据准备与授权后验收
 
-> 2026-11-29状态：B3工具、独立库登录/Session及绑定已完成阶段性验证，正式Data账号维护并未据此验收。整体状态：核心业务代码及后端功能已完成阶段性交付，合并后冒烟测试通过，等待成员5方案甲交付及全组最终整合验收。 分阶段测试及当前待办见[验收报告](../../member2/2026-11-29_member2_final_acceptance.md)。本页保留安全操作约定和11月23日离线记录；不是本轮执行命令或新增正式Data写入授权。
+> 2026-11-30现行状态：成员5方案甲已进入 main 3775089；成员5反馈 Python 222 passed。成员2本轮在新独立库完成基线 Python 222项、成员2 SQL 8项、成员5 SQL T1—T14 14项验证，均0失败、0跳过；新增9项 Python 历史查询与跨模块联合测试通过。最终全量231项通过（含新增9项），0失败/错误/跳过，70.25秒，详见11月30日报告。具备进入全组最终整合验收的成员2阶段条件，全组最终验收尚未完成。 PR #7已合并，PR #8仍Open。详细版本、测试来源、失败记录和剩余任务见[本轮报告](../../member2/2026-11-30_member2_main_integration.md)。下文旧日期结果按历史保留，不能当作本轮执行。
+
+`rectification.review_result` 保存最新复查结论；`rectification_review_log` 保存历次历史，按 `rectify_id, review_seq` 排序。成员5 Q6 已验证唯一索引 Seek，无需额外索引。现有 ACCEPT、派单、整改限制及统一事务/锁机制保留；机构及个人受限禁止接新单，已接订单允许完成。本轮按组长最新安排新增 Python 联合测试及轻量只读 `Member5DAO.rectification_history`，复用主表权限与范围校验；不新增 ORM 模型或重复复查逻辑。SQL T14 已交付并通过，旧“等待方案甲/T14交付”不再是现行待办。
+
+
 
 本模块复用`password.hash_password()`（返回hash、salt）、`accounts.secure_b3_accounts()`、`LoginService`和`SessionStore`。算法保持PBKDF2-HMAC-SHA256、100000轮、16字节随机盐和标准Base64。成员4SQL及成员5接口不在本次修改范围。
 
@@ -18,7 +22,7 @@ python -B -m persistence_python.security.credentials --manifest persistence_pyth
 
 ## 对每个新授权目标仍须确认的信息
 
-必须先确认SQL Server实例、完整测试数据库名、允许维护的28个账号及维护窗口，取得读取身份、更新凭据和登录验收的明确授权。本轮没有连接数据库。
+必须先确认SQL Server实例、完整测试数据库名、允许维护的28个账号及维护窗口，取得读取身份、更新凭据和登录验收的明确授权。本页原凭据准备阶段未连接数据库；11月30日仅连接独立测试库，未执行下列正式账号维护命令。
 
 从获授权目标库只读核对实际`username`、`user_id`、`role_code`、`org_id`、`elder_id`、`caregiver_id`及账号状态，将`security/b3-accounts.template.json`复制到仓库外后填写真实值。模板中的占位用户名、null主键不能用于更新或验收。28项角色必须为20护工、2不同机构负责人及其余6种角色各1，老人/家属绑定同一老人。
 
@@ -26,7 +30,7 @@ python -B -m persistence_python.security.credentials --manifest persistence_pyth
 
 ## 授权后的执行顺序
 
-以下为维护操作示例，本轮文档同步未执行；不能依据历史测试授权连接正式Data库。`实际测试库名`必须替换为人工确认的完整库名，显式授权参数不能代替组织或用户的授权。
+以下为维护操作示例；11月30日未执行正式Data账号维护；不能依据历史测试授权连接正式Data库。`实际测试库名`必须替换为人工确认的完整库名，显式授权参数不能代替组织或用户的授权。
 
 1. 停止并发登录和账号维护，先离线检查完整身份清单与密文凭据。
 

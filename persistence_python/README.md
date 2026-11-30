@@ -1,10 +1,19 @@
 # 社区居家养老智慧服务平台：Python持久层
 
+> 2026-11-30阶段性文档更新：成员2与成员5的Python兼容及跨模块专项已完成；231项Python、8项成员2 SQL、14项成员5 SQL分别记录，9项新增专项已包含在231项中，不累计。53202列为“等待成员1核实的整合阻塞事项”，根因及适用版本尚待成员1确认；历史表列为“等待成员5确认的部署策略事项”，不据此认定成员1代码缺陷或成员5业务Bug。两项待确认内容及全组安排见[最新报告](../member2/2026-11-30_member2_main_integration.md)。本次仅整理Markdown，未重跑测试、未修改Python/SQL/数据库，未连接正式Data库；原有日志和历史数字保留。
+
+> 2026-11-30现行状态：成员5方案甲已进入 main 3775089；成员5反馈 Python 222 passed。成员2本轮在新独立库完成基线 Python 222项、成员2 SQL 8项、成员5 SQL T1—T14 14项验证，均0失败、0跳过；新增9项 Python 历史查询与跨模块联合测试通过。最终全量231项通过（含新增9项），0失败/错误/跳过，70.25秒，详见11月30日报告。具备进入全组最终整合验收的成员2阶段条件，全组最终验收尚未完成。 PR #7已合并，PR #8仍Open。详细版本、测试来源、失败记录和剩余任务见[本轮报告](../member2/2026-11-30_member2_main_integration.md)。下文旧日期结果按历史保留，不能当作本轮执行。
+
+成员5当前为 **7表99字段、3触发器、9存储过程、14项SQL测试**，已与本轮独立库元数据核对。
+
+`rectification.review_result` 保存最新复查结论；`rectification_review_log` 保存历次历史，按 `rectify_id, review_seq` 排序。成员5 Q6 已验证唯一索引 Seek，无需额外索引。现有 ACCEPT、派单、整改限制及统一事务/锁机制保留；机构及个人受限禁止接新单，已接订单允许完成。本轮按组长最新安排新增 Python 联合测试及轻量只读 `Member5DAO.rectification_history`，复用主表权限与范围校验；不新增 ORM 模型或重复复查逻辑。SQL T14 已交付并通过，旧“等待方案甲/T14交付”不再是现行待办。
+
+
 沿用 SQLAlchemy 2.0 + pyodbc + SQL Server，提供全组五个成员的数据访问、业务过程调用、登录与角色/数据范围校验。该目录是上层应用可调用的Python包，不包含HTTP服务器、页面或数据库自动迁移。
 
-## 当前交付状态（2026-11-29）
+## 2026-11-29交付记录（历史）
 
-核心业务代码及后端功能已完成阶段性交付，合并后冒烟测试通过，等待成员5方案甲交付及全组最终整合验收。
+2026-11-29当时状态（历史，已由顶部11月30日结果替代）：核心业务代码及后端功能已完成阶段性交付，合并后冒烟测试通过，等待成员5方案甲交付及全组最终整合验收。
 
 收尾提交`c2ad78612870f67d8e500404023bdc71840f614e`已通过[PR #7](https://github.com/whelllll/elderly-care-platform/pull/7)合并。合并后核验版本及本次fetch的最新origin/main均为`2574ad25c39f9e5dec7b083ee5d26b8b55fd759d`。ACCEPT按实际护工在M5共同锁内检查机构/个人限制，禁止受限接新单，保留已接订单完成及统一事务。
 
@@ -20,9 +29,9 @@
 | 成员2 | service_item、service_order、dispatch_record；创建订单、派单、改派、接单、撤回、取消、开始、完成及围栏校验 |
 | 成员3 | caregiver、caregiver_certificate、caregiver_schedule、work_record；签到、签退、工时审核 |
 | 成员4 | sys_user、monitor_device、vital_sign、emergency_event；设备/体征、应急登记、接单与闭环；账号管理 |
-| 成员5 | subsidy_policy、subsidy_application、subsidy_application_item、subsidy_audit_log、quality_inspection、rectification；申报、明细汇总、三级审核、拨付、整改创建/提交/复查 |
+| 成员5 | subsidy_policy、subsidy_application、subsidy_application_item、subsidy_audit_log、quality_inspection、rectification；历史表rectification_review_log由轻量方法查询；申报、明细汇总、三级审核、拨付、整改创建/提交/复查 |
 
-22个模型继承`DeferredReflection`，启动时读取**已经部署的正式表**。字段、IDENTITY、默认值、CHECK、外键和计算列以数据库为准；代码不调用`create_all`、不建模拟表、不修改各成员SQL。数据库DDL改变后应重启应用并重新初始化模型。
+实际DDL为23表/254字段；历史表不新增模型，现有22个模型继承`DeferredReflection`，启动时读取**已经部署的正式表**。字段、IDENTITY、默认值、CHECK、外键和计算列以数据库为准；代码不调用`create_all`、不建模拟表、不修改各成员SQL。数据库DDL改变后应重启应用并重新初始化模型。
 
 所有模型关闭`implicit_returning`，兼容SQL Server已有AFTER触发器；数据库负责生成主键和计算列，不手工指定IDENTITY。
 
@@ -37,7 +46,7 @@ $env:ELDERCARE_DATABASE_URL = 'mssql+pyodbc://localhost/ElderCareTest?driver=ODB
 
 将`ElderCareTest`替换为实际用户数据库，实例名、加密和认证参数按本机配置填写。示例未包含用户名/密码，使用Windows集成认证；SQL登录的凭据只放环境变量，不提交到Git。缺少配置时不会默认连接`master`，明确禁止master/tempdb/model/msdb。
 
-先按组内顺序部署22张正式表及外键、成员3排班触发器、成员1总览视图/过程、成员2的06/05、成员4的02、成员5的05/06。基础账号按成员4约定维护；B3的28账号用13替代10/12，仅适用于空sys_user，不叠加初始化。仅在测试库使用演示密码，B3正常启动仍须独立安全凭据。
+先按跨模块依赖顺序部署23张正式表及外键、成员3排班触发器、成员1总览视图/过程、成员2的06/05、成员4的02、成员5的05/06。基础账号按成员4约定维护；B3的28账号用13替代10/12，仅适用于空sys_user，不叠加初始化。仅在测试库使用演示密码，B3正常启动仍须独立安全凭据。
 
 ## 会话、登录和数据范围示例
 
@@ -61,7 +70,7 @@ tokens.logout(token)
 db.close()
 ```
 
-现有角色方案A：社区、街道、民政不配置、不执行社区/街道/区县精确过滤；仍须通过每项操作的角色权限和业务状态校验。现有补贴审核预分配已按`current_auditor_id`及节点实现，见下节；它与尚待成员5交付的整改历史方案甲不是同一事项。`DataScope`和旧`scopes`参数仅保留接口兼容，不提供行政隔离保证。社区管理员保留建档、评估、计划、代下单、派单、社区初审等权限。
+现有角色方案A：社区、街道、民政不配置、不执行社区/街道/区县精确过滤；仍须通过每项操作的角色权限和业务状态校验。现有补贴审核预分配已按`current_auditor_id`及节点实现，见下节；它与已交付的整改历史方案甲不是同一事项。`DataScope`和旧`scopes`参数仅保留接口兼容，不提供行政隔离保证。社区管理员保留建档、评估、计划、代下单、派单、社区初审等权限。
 
 老人/家属查询核对真实`sys_user.elder_id`与服务端身份快照；护理员的订单和派单按本人`caregiver_id`过滤，不能因服务过同一老人而读取其他护工的订单。机构负责人按`org_id`过滤护工、派单和相应订单。缺少必要身份绑定时拒绝访问。按2026-11-22确认的简化矩阵，街道仅允许街道复审和整改复查，民政仅允许质量抽查；两者保留普通业务查询及本人改密。民政终审、拨付、整改创建和政策维护不在授权内，默认拒绝403。其他六角色授权保持不变。
 
@@ -105,7 +114,7 @@ with db.session() as session:
 
 `assign_auditor(session, actor, application_id, assignee_id)`封装正式`usp_M5_AssignAuditor`并返回整数`assigned_to`，复用调用方事务及数据库行锁。发起人限`COMMUNITY_ADMIN`和`STREET_SUPERVISOR`，在申请行锁内分别核验“待社区初审”和“街道复审中”节点，错节点返回403。过程层继续校验被指派角色；保留重新指派及并发指派最后一次成功生效的行为。
 
-抽查、整改复查和整改创建不使用补贴预分配策略；角色、状态、数据归属、单位和共同锁检查保留。`submit_rectification`已在共同锁内调用正式`usp_M5_SubmitRectification`，现有复查不通过重提路径由正式过程处理；不能继续沿用“Python尚未切换提交过程”的旧状态。未来多轮结构化历史仍等待成员5方案甲`rectification_review_log`和T14，不提前修改接口。
+抽查、整改复查和整改创建不使用补贴预分配策略；角色、状态、数据归属、单位和共同锁检查保留。`submit_rectification`已在共同锁内调用正式`usp_M5_SubmitRectification`，现有复查不通过重提路径由正式过程处理；不能继续沿用“Python尚未切换提交过程”的旧状态。方案甲历史表及SQL T14已交付；成员2已通过`rectification_history`查询完整历史，Python兼容和9项跨模块联合专项已完成。历史表的重复部署及旧结构升级方式另待成员5确认，不影响已记录的独立库专项结论。
 
 操作人统一取服务端`Principal.user_id`，审核单位取`LoginService(..., organization_names={username: 单位名称})`配置，不接受冒填操作人，不以用户名替代单位名。测试中的`TestOnlyAssignmentPolicy`仅用于运行真实SQL业务流程，不证明真实任务归属安全。
 
