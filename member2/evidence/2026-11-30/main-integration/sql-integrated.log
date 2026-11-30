@@ -1,0 +1,4 @@
+{"columns": ["sample_services", "sample_orders", "sample_dispatches"], "rows": [[20, 0, 0]]}
+{"columns": ["result", "order_view_rows", "dispatch_view_rows", "summary_view_rows"], "rows": [["PASS 部署验收", 23, 0, 20]]}
+{"columns": ["test_scope", "case_id", "test_name", "result"], "rows": [["真实接口整合", 1, "正常派单、同护工满班改派及跨护工改派", "PASS"], ["真实接口整合", 2, "T13真实护工级整改限制新派单", "PASS"], ["真实接口整合", 3, "机构级整改覆盖旗下护工且不影响其他机构", "PASS"], ["真实接口整合", 4, "机构限制拒绝改派且调用方回滚前原派单未变", "PASS"], ["真实接口整合", 5, "真实护工整改提交及复查通过后恢复派单", "PASS"], ["真实接口整合", 6, "真实机构整改提交及复查通过后恢复派单", "PASS"], ["真实接口整合", 7, "机构受限后已接订单仍可开始及完成", "PASS"], ["真实接口整合", 8, "护工限制拒绝改派且调用方回滚前原派单未变", "PASS"]]}
+OK member2/07_member2_tests.sql

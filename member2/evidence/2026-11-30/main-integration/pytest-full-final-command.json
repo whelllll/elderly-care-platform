@@ -1,0 +1,24 @@
+{
+  "args": [
+    "C:\\Users\\65770\\anaconda3\\python.exe",
+    "-B",
+    "-X",
+    "utf8",
+    "-m",
+    "pytest",
+    "persistence_python",
+    "-q",
+    "--tb=short",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp",
+    "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\pytest-full-final-temp",
+    "--junitxml",
+    "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\pytest-full-final.xml"
+  ],
+  "exit_code": 0,
+  "source_sha256": {
+    "persistence_python/member5_dao.py": "c9ab3490828d3367053e26bed7635d0b78117ca8288ed7542e9b207bbee3370b",
+    "persistence_python/test_rectification_history.py": "313669b252d4e90822ea73eab27f52bc56cf42c3eeb0de5520e757b26f6dd78d"
+  }
+}

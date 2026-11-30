@@ -1,0 +1,101 @@
+{
+  "execution_date": "2026-11-30",
+  "executor": "成员2 / Codex本机独立环境",
+  "head": "c5e62c29fb20e9fc08ebbbdd81e41321a498d187",
+  "main": "37750893c89d603e7d5a7a674414eb4db62c1aa0",
+  "python": "3.14.6 | packaged by Anaconda, Inc. | (main, Jul  9 2026, 14:29:05) [MSC v.1942 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "pytest": {
+    "passed": 222,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": "86.349"
+  },
+  "sql": {
+    "member2": {
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0
+    },
+    "member5_T1_T14": {
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "deployment_failure": {
+    "file": "member1/成员1_B1_B2_独立测试交付包/sql/03_B1执行前只读预检.sql",
+    "error": 53202,
+    "reason": "旧结构门槛22表/246字段/40外键/3触发器；当前23表/254字段/42外键/4触发器",
+    "resolution": "未修改或绕过断言，未执行B1/B2扩展数据包。改用M1原始基础种子，M3 BASE、M4独立B3及M5原始种子。B1/B2整合仍待成员1确认。"
+  },
+  "prs": [
+    {
+      "number": 7,
+      "state": "MERGED",
+      "url": "https://github.com/whelllll/elderly-care-platform/pull/7",
+      "source": "公开PR页面；API匿名403限流",
+      "date": "2026-11-30"
+    },
+    {
+      "number": 8,
+      "state": "OPEN",
+      "url": "https://github.com/whelllll/elderly-care-platform/pull/8",
+      "source": "公开PR页面；API匿名403限流",
+      "date": "2026-11-30"
+    }
+  ],
+  "er": {
+    "size": [
+      782,
+      722
+    ],
+    "embedded_mxGraphModel": true,
+    "new_attribute_labels": [
+      "允许服务半径",
+      "服务时长",
+      "服务地址",
+      "服务纬度",
+      "服务经度"
+    ],
+    "sha256": "27f1033f284e6ddaf4ebfede123729bfef5515b04800c42629839db65f515e0b"
+  },
+  "design_materials": {
+    "成员2数据字典.docx": "8639a2ab7c8c592202835be2ccba427b8d165ffbb1b9f2b2435a7661204386b3",
+    "成员2逻辑结构设计和物理结构设计.docx": "b3ae8bead3629caf45c0c9acdc5f5a63b9ed7fdf2ef8ed1134aba5f70cdcae56"
+  },
+  "deployed_definition_matches": {
+    "TR_M5_Rect_ReviewLog": true,
+    "TR_M5_Rect_SyncFlag": true,
+    "usp_M2_OrderAction": true,
+    "vw_M5_CaregiverBlocked": true,
+    "vw_M5_OrgBlocked": true
+  },
+  "history_fk": [
+    [
+      "FK_M5_rlog_rect",
+      false,
+      false
+    ],
+    [
+      "FK_M5_rlog_user",
+      false,
+      false
+    ]
+  ],
+  "history_indexes": [
+    [
+      "PK_M5_rect_review_log",
+      true
+    ],
+    [
+      "UQ_M5_rlog_rect_seq",
+      true
+    ],
+    [
+      "IX_M5_rlog_rect",
+      false
+    ]
+  ]
+}
