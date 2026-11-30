@@ -366,9 +366,14 @@ BEGIN TRY
             ON dbo.rectification (rectify_scope, org_id, caregiver_id, rectify_deadline)
             WHERE restrict_flag = 'Y';
 
-        -- ⑦ 整改复查留痕表（方案甲，2026-11-30 组长确认）：
-        --    同一张整改单允许多轮"不通过→重新提交→再次复查"，每次复查结论由
-        --    触发器 TR_M5_Rect_ReviewLog 自动写入本表，原结论永不覆盖、完整追溯。
+    -- ---------------------------------------------------------
+    -- 7. 整改复查留痕表（方案甲，2026-11-30 组长确认）：
+    --    同一张整改单允许多轮"不通过→重新提交→再次复查"，每次复查结论由
+    --    触发器 TR_M5_Rect_ReviewLog 自动写入本表，原结论永不覆盖、完整追溯。
+    --    与其余表一致采用存在性保护，支持在已建库上重复执行。
+    -- ---------------------------------------------------------
+    IF OBJECT_ID(N'dbo.rectification_review_log', N'U') IS NULL
+    BEGIN
         CREATE TABLE dbo.rectification_review_log (
             review_log_id INT IDENTITY(1,1) NOT NULL,
             rectify_id    INT          NOT NULL,
@@ -386,6 +391,7 @@ BEGIN TRY
         );
 
         CREATE INDEX IX_M5_rlog_rect ON dbo.rectification_review_log (rectify_id, review_seq);
+    END;
 
     COMMIT;
     PRINT N'成员5：7 张表与索引已就绪。';
