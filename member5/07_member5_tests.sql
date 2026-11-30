@@ -24,12 +24,13 @@ INSERT @cols VALUES
     (N'subsidy_application_item', 10),
     (N'subsidy_audit_log', 12),
     (N'quality_inspection', 18),
-    (N'rectification', 16);
+    (N'rectification', 16),
+    (N'rectification_review_log', 8);
 
 IF EXISTS (
     SELECT 1 FROM @cols AS c
     WHERE OBJECT_ID(N'dbo.' + c.table_name, N'U') IS NULL)
-    THROW 52301, N'6 张业务表未建全，请先执行 01_member5_tables.sql。', 1;
+    THROW 52301, N'7 张业务表未建全，请先执行 01_member5_tables.sql。', 1;
 
 IF EXISTS (
     SELECT 1 FROM @cols AS c
@@ -60,7 +61,8 @@ INSERT @fks VALUES
     (N'subsidy_application',      N'policy_id',       N'subsidy_policy',          N'policy_id'),
     (N'subsidy_application_item', N'application_id',  N'subsidy_application',     N'application_id'),
     (N'subsidy_audit_log',        N'application_id',  N'subsidy_application',     N'application_id'),
-    (N'rectification',            N'inspection_id',   N'quality_inspection',      N'inspection_id');
+    (N'rectification',            N'inspection_id',   N'quality_inspection',      N'inspection_id'),
+    (N'rectification_review_log', N'rectify_id',      N'rectification',           N'rectify_id');
 
 IF EXISTS (
     SELECT 1 FROM @fks AS l
@@ -88,7 +90,8 @@ INSERT @x VALUES
     (N'subsidy_application',     N'current_auditor_id', N'sys_user',   N'user_id'),
     (N'subsidy_audit_log',       N'auditor_id',      N'sys_user',      N'user_id'),
     (N'quality_inspection',      N'inspector_id',    N'sys_user',      N'user_id'),
-    (N'rectification',           N'reviewer_id',     N'sys_user',      N'user_id');
+    (N'rectification',           N'reviewer_id',     N'sys_user',      N'user_id'),
+    (N'rectification_review_log', N'reviewer_id',    N'sys_user',      N'user_id');
 
 DECLARE @miss NVARCHAR(MAX) = N'';
 SELECT @miss = @miss + N'  ' + l.child_table + N'.' + l.child_col + N' → ' +
@@ -119,6 +122,8 @@ IF OBJECT_ID(N'dbo.TR_M5_Item_Guard', N'TR') IS NULL
     THROW 52306, N'明细校验触发器 TR_M5_Item_Guard 不存在。', 1;
 IF OBJECT_ID(N'dbo.TR_M5_Rect_SyncFlag', N'TR') IS NULL
     THROW 52306, N'整改同步触发器 TR_M5_Rect_SyncFlag 不存在。', 1;
+IF OBJECT_ID(N'dbo.TR_M5_Rect_ReviewLog', N'TR') IS NULL
+    THROW 52306, N'复查留痕触发器 TR_M5_Rect_ReviewLog 不存在。', 1;
 
 IF OBJECT_ID(N'dbo.usp_M5_CreateApplication', N'P') IS NULL
    OR OBJECT_ID(N'dbo.usp_M5_RefreshTotals', N'P') IS NULL
@@ -131,7 +136,7 @@ IF OBJECT_ID(N'dbo.usp_M5_CreateApplication', N'P') IS NULL
    OR OBJECT_ID(N'dbo.usp_M5_AuditAdvance', N'P') IS NULL
     THROW 52307, N'9 个存储过程未建全，请先执行 06_member5_procedures.sql。', 1;
 
-PRINT N'【PASS】结构验收：6 表 91 字段、主键、内部外键、4 视图、2 触发器、9 存储过程齐备。';
+PRINT N'【PASS】结构验收：7 表 99 字段、主键、内部外键、4 视图、3 触发器、9 存储过程齐备。';
 GO
 
 -- =============================================================
@@ -807,6 +812,88 @@ BEGIN
     INSERT #res (case_name, result, detail)
     VALUES (N'T13 复查不通过重新提交',
             CASE WHEN @ok13 = 1 THEN N'PASS' ELSE N'FAIL' END, @det13);
+END
+
+-- T14 方案甲：多轮复查历史留痕（不通过→重新提交→再不通过→重新提交→通过）
+--    验证 TR_M5_Rect_ReviewLog 逐轮写入 rectification_review_log：
+--    ① 日志 3 行、seq 连续、结论顺序 = 不通过/不通过/通过（原结论不被覆盖）；
+--    ② 主表最终为 复查通过 + 最新结论，restrict_flag='N'（限制解除不受留痕影响）。
+DECLARE @ok14 BIT = 0, @det14 NVARCHAR(200) = N'',
+        @org14 INT, @ins14 INT, @rid14 INT, @ord14 INT, @u14 INT,
+        @rows14 INT, @bad14 INT, @flag14 CHAR(1), @st14 NVARCHAR(10), @res14 NVARCHAR(6);
+IF (SELECT COUNT(*) FROM dbo.sys_user) = 0
+   OR (SELECT COUNT(*) FROM dbo.service_order) = 0
+   OR (SELECT COUNT(*) FROM dbo.service_org) = 0
+    INSERT #res (case_name, result, detail)
+    VALUES (N'T14 多轮复查历史留痕', N'SKIP', N'缺 sys_user / service_order / service_org，跳过');
+ELSE
+BEGIN
+    SELECT @u14 = MIN(user_id) FROM dbo.sys_user;
+    SELECT @ord14 = MIN(order_id) FROM dbo.service_order;
+    SELECT TOP 1 @org14 = org_id FROM dbo.service_org ORDER BY org_id;
+
+    BEGIN TRY
+        BEGIN TRAN;
+        INSERT dbo.quality_inspection
+            (object_type, order_id, caregiver_id, inspect_method, inspect_source, inspect_time,
+             inspector_id, inspector_org, score, authenticity, inspect_result, inspect_status)
+        VALUES
+            (N'订单', @ord14, NULL, N'系统稽核', N'专项整治', SYSDATETIME(),
+             @u14, N'区民政局监管科', 50, N'真实', N'不合格', N'已完成');
+        SET @ins14 = SCOPE_IDENTITY();
+
+        EXEC dbo.usp_M5_CreateRectification
+             @inspection_id = @ins14, @caregiver_id = NULL, @org_id = @org14,
+             @problem_desc = N'验收脚本：T14 多轮复查历史验证', @rectify_id = @rid14 OUTPUT;
+
+        -- 第 1 轮：提交 → 复查不通过
+        EXEC dbo.usp_M5_SubmitRectification @rectify_id = @rid14, @submit_note = N'T14 第1轮提交';
+        EXEC dbo.usp_M5_ReviewRectification @rectify_id = @rid14, @reviewer_id = @u14,
+             @review_result = N'不通过', @remark = N'T14 第1轮复查不通过';
+        -- 第 2 轮：重新提交 → 再次复查不通过
+        EXEC dbo.usp_M5_SubmitRectification @rectify_id = @rid14, @submit_note = N'T14 第2轮提交';
+        EXEC dbo.usp_M5_ReviewRectification @rectify_id = @rid14, @reviewer_id = @u14,
+             @review_result = N'不通过', @remark = N'T14 第2轮复查不通过';
+        -- 第 3 轮：重新提交 → 复查通过
+        EXEC dbo.usp_M5_SubmitRectification @rectify_id = @rid14, @submit_note = N'T14 第3轮提交';
+        EXEC dbo.usp_M5_ReviewRectification @rectify_id = @rid14, @reviewer_id = @u14,
+             @review_result = N'通过', @remark = N'T14 第3轮复查通过';
+
+        SELECT @rows14 = COUNT(*) FROM dbo.rectification_review_log WHERE rectify_id = @rid14;
+        SELECT @bad14 = COUNT(*) FROM (
+            SELECT review_seq, review_result,
+                   ROW_NUMBER() OVER (ORDER BY review_seq) AS rn
+            FROM dbo.rectification_review_log WHERE rectify_id = @rid14) AS h
+        WHERE h.review_seq <> h.rn
+           OR h.review_result <> CASE h.review_seq WHEN 1 THEN N'不通过'
+                                                   WHEN 2 THEN N'不通过'
+                                                   ELSE N'通过' END;
+
+        SELECT @st14 = rectify_status, @flag14 = restrict_flag, @res14 = review_result
+        FROM dbo.rectification WHERE rectify_id = @rid14;
+
+        IF @rows14 = 3 AND @bad14 = 0 AND @st14 = N'复查通过' AND @res14 = N'通过'
+           AND @flag14 = 'N'
+        BEGIN
+            SET @ok14 = 1;
+            SELECT @det14 = N'留痕 ' + CAST(@rows14 AS NVARCHAR(4)) + N' 轮（seq 1-3 = 不通过/不通过/通过），'
+                             + N'原结论未被覆盖；主表 复查通过/通过，restrict_flag=N';
+        END;
+        ELSE
+            SET @det14 = N'日志 ' + CAST(@rows14 AS NVARCHAR(4)) + N' 行、错序/错果 ' +
+                         CAST(@bad14 AS NVARCHAR(4)) + N'，主表 ' + ISNULL(@st14, N'NULL') +
+                         N'/' + ISNULL(@res14, N'NULL') + N'，flag ' + ISNULL(@flag14, N'NULL');
+        ROLLBACK;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK;
+        SET @ok14 = 0;   -- 任何异常一律不判 PASS
+        SET @det14 = N'异常：' + LEFT(ERROR_MESSAGE(), 120);
+    END CATCH;
+
+    INSERT #res (case_name, result, detail)
+    VALUES (N'T14 多轮复查历史留痕',
+            CASE WHEN @ok14 = 1 THEN N'PASS' ELSE N'FAIL' END, @det14);
 END
 
 -- 汇总

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pyodbc
 import pytest
-from sqlalchemy import delete, select, text
+from sqlalchemy import column, delete, select, table, text
 
 from .base_dao import BaseDAO
 from .errors import AccessDenied
@@ -327,6 +327,11 @@ def committed_env(database):
             inspection_condition = (QualityInspection.order_id.in_(order_ids)
                                     | QualityInspection.caregiver_id.in_(cg_ids))
             inspection_ids = select(QualityInspection.inspection_id).where(inspection_condition)
+            # 方案甲：复查触发器会向留痕表写历史，先于整改主表删除（该表无 ORM 模型）
+            rlog_t = table("rectification_review_log", column("rectify_id"))
+            rect_t = table("rectification", column("rectify_id"), column("inspection_id"))
+            session.execute(delete(rlog_t).where(rlog_t.c.rectify_id.in_(
+                select(rect_t.c.rectify_id).where(rect_t.c.inspection_id.in_(inspection_ids)))))
             for model, condition in [
                 (Rectification, Rectification.inspection_id.in_(inspection_ids)),
                 (QualityInspection, inspection_condition),

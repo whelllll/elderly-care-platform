@@ -46,7 +46,9 @@ BEGIN TRY
         (N'FK_M5_insp_user',          N'quality_inspection',      N'inspector_id',     N'sys_user',          N'user_id'),
         (N'FK_M5_rect_caregiver',     N'rectification',           N'caregiver_id',     N'caregiver',         N'caregiver_id'),
         (N'FK_M5_rect_org',           N'rectification',           N'org_id',           N'service_org',       N'org_id'),
-        (N'FK_M5_rect_reviewer',      N'rectification',           N'reviewer_id',      N'sys_user',          N'user_id');
+        (N'FK_M5_rect_reviewer',      N'rectification',           N'reviewer_id',      N'sys_user',          N'user_id'),
+        (N'FK_M5_rlog_rect',          N'rectification_review_log', N'rectify_id',      N'rectification',     N'rectify_id'),
+        (N'FK_M5_rlog_user',          N'rectification_review_log', N'reviewer_id',     N'sys_user',          N'user_id');
 
     IF @work_table IS NOT NULL
         INSERT @links (fk_name, child_table, child_column, parent_table, parent_column)
