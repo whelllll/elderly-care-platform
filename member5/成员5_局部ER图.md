@@ -30,7 +30,7 @@ erDiagram
     SERVICE_ORG ||--o{ RECTIFICATION : "org_id 机构级整改"
     CAREGIVER ||--o{ RECTIFICATION : "caregiver_id 护工级整改"
     SYS_USER ||--o{ RECTIFICATION : "reviewer_id 复查人"
-    RECTIFICATION ||--|{ RECTIFICATION_REVIEW_LOG : "rectify_id 多轮复查留痕(1..N)"
+    RECTIFICATION ||--o{ RECTIFICATION_REVIEW_LOG : "rectify_id 多轮复查留痕(0..N)"
     SYS_USER ||--o{ RECTIFICATION_REVIEW_LOG : "reviewer_id 复查经办"
 
     SUBSIDY_POLICY {
@@ -99,7 +99,7 @@ erDiagram
 | 订单/护工 → 质量抽查 | 1 : 0..N | 对象互斥 `CK_M5_insp_object_exclusive`（订单 XOR 护工） |
 | 抽查 → 整改单 | 1 : 0..1 | 仅"不合格/基本合格"且 `rectify_flag='Y'` 转整改 |
 | 机构/护工 → 整改单 | 1 : 0..N | 二选一：机构级（org_id 非空）或护工级（caregiver_id 非空），决定限制扩散范围 |
-| 整改单 → 复查留痕 | 1 : 1..N | **方案甲**：每轮复查（通过/部分通过/不通过）由 `TR_M5_Rect_ReviewLog` 自动写入，seq 递增、原结论永不覆盖 |
+| 整改单 → 复查留痕 | 1 : 0..N | **方案甲**：每轮复查（通过/部分通过/不通过）由 `TR_M5_Rect_ReviewLog` 自动写入，seq 递增、原结论永不覆盖；**未复查的单为 0 条**（实测整合库 20 张整改单、0 条留痕），复查动作才从 1 开始逐轮累积 |
 
 ## 状态机要点（跨实体）
 
