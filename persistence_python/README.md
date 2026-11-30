@@ -116,7 +116,7 @@ with db.session() as session:
 
 `assign_auditor(session, actor, application_id, assignee_id)`封装正式`usp_M5_AssignAuditor`并返回整数`assigned_to`，复用调用方事务及数据库行锁。发起人限`COMMUNITY_ADMIN`和`STREET_SUPERVISOR`，在申请行锁内分别核验“待社区初审”和“街道复审中”节点，错节点返回403。过程层继续校验被指派角色；保留重新指派及并发指派最后一次成功生效的行为。
 
-抽查、整改复查和整改创建不使用补贴预分配策略；角色、状态、数据归属、单位和共同锁检查保留。`submit_rectification`已在共同锁内调用正式`usp_M5_SubmitRectification`，现有复查不通过重提路径由正式过程处理；不能继续沿用“Python尚未切换提交过程”的旧状态。方案甲历史表及SQL T14已交付；成员2已通过`rectification_history`查询完整历史，Python兼容和9项跨模块联合专项已完成。历史表的重复部署及旧结构升级方式另待成员5确认，不影响已记录的独立库专项结论。
+抽查、整改复查和整改创建不使用补贴预分配策略；角色、状态、数据归属、单位和共同锁检查保留。`submit_rectification`已在共同锁内调用正式`usp_M5_SubmitRectification`，现有复查不通过重提路径由正式过程处理；不能继续沿用“Python尚未切换提交过程”的旧状态。方案甲历史表及SQL T14已交付；成员2已通过`rectification_history`查询完整历史，Python兼容和9项跨模块联合专项已完成。历史表重复部署已由成员5在`e708bc9`增加存在性守卫；旧`rectification`升级位于其建表脚本6.x段。2026-11-30成员2在独立库`Codex_Persistence_PR8_20261130_1646`验证最新main `c24881e`与成员2差异的组合版本：历史查询9项、成员2 SQL8项、成员5 T1—T14通过，成员5建表脚本连续重复执行两轮成功；这不是全组最终整合验收。
 
 操作人统一取服务端`Principal.user_id`，审核单位取`LoginService(..., organization_names={username: 单位名称})`配置，不接受冒填操作人，不以用户名替代单位名。测试中的`TestOnlyAssignmentPolicy`仅用于运行真实SQL业务流程，不证明真实任务归属安全。
 
