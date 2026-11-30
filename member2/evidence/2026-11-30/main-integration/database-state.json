@@ -1,0 +1,41 @@
+{
+  "database": "Codex_Persistence_Main_20261130_01",
+  "version": "17.0.1000.7",
+  "tables": {
+    "ability_assessment": 8,
+    "care_plan": 8,
+    "care_plan_item": 3,
+    "caregiver": 6,
+    "caregiver_certificate": 9,
+    "caregiver_schedule": 6,
+    "dispatch_record": 10,
+    "elder_profile": 12,
+    "emergency_event": 13,
+    "monitor_device": 10,
+    "quality_inspection": 18,
+    "rectification": 16,
+    "rectification_review_log": 8,
+    "service_item": 9,
+    "service_order": 15,
+    "service_org": 8,
+    "subsidy_application": 18,
+    "subsidy_application_item": 10,
+    "subsidy_audit_log": 12,
+    "subsidy_policy": 17,
+    "sys_user": 18,
+    "vital_sign": 9,
+    "work_record": 11
+  },
+  "total_tables": 23,
+  "total_columns": 254,
+  "foreign_keys": 42,
+  "untrusted_or_disabled_fk": 0,
+  "triggers": 4,
+  "fixture_residue": {
+    "service_org": 0,
+    "elder_profile": 0,
+    "caregiver": 0,
+    "service_item": 0,
+    "sys_user": 0
+  }
+}

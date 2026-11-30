@@ -1,0 +1,151 @@
+{
+  "review_date": "2026-11-30",
+  "credential_scan_flags": [],
+  "junit": {
+    "pytest-full": {
+      "count": 222,
+      "passed": 222,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "86.349",
+      "duplicate_case_keys": 0
+    },
+    "pytest-joint": {
+      "count": 9,
+      "passed": 0,
+      "failures": 0,
+      "errors": 9,
+      "skipped": 0,
+      "seconds": "0.995",
+      "duplicate_case_keys": 0
+    },
+    "pytest-joint-final": {
+      "count": 9,
+      "passed": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "12.322",
+      "duplicate_case_keys": 0
+    },
+    "pytest-full-final": {
+      "count": 231,
+      "passed": 231,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "70.250",
+      "duplicate_case_keys": 0
+    }
+  },
+  "joint_in_final": true,
+  "joint_cases": [
+    [
+      "persistence_python.test_rectification_history",
+      "test_concurrent_python_reviews_keep_one_history_sequence[commit]"
+    ],
+    [
+      "persistence_python.test_rectification_history",
+      "test_concurrent_python_reviews_keep_one_history_sequence[rollback]"
+    ],
+    [
+      "persistence_python.test_rectification_history",
+      "test_history_does_not_expand_read_permissions[ELDER]"
+    ],
+    [
+      "persistence_python.test_rectification_history",
+      "test_history_does_not_expand_read_permissions[FAMILY]"
+    ],
+    [
+      "persistence_python.test_rectification_history",
+      "test_history_rejects_other_organization_and_missing_record"
+    ],
+    [
+      "persistence_python.test_rectification_history",
+      "test_python_review_rollback_removes_history_and_restores_latest[caregiver]"
+    ],
+    [
+      "persistence_python.test_rectification_history",
+      "test_python_review_rollback_removes_history_and_restores_latest[organization]"
+    ],
+    [
+      "persistence_python.test_rectification_history",
+      "test_python_three_reviews_history_and_accept_recovery[caregiver]"
+    ],
+    [
+      "persistence_python.test_rectification_history",
+      "test_python_three_reviews_history_and_accept_recovery[organization]"
+    ]
+  ],
+  "source_execution_hashes_match": true,
+  "existing_evidence_hashes_match": true,
+  "source_lf_sha256": {
+    "persistence_python/base_dao.py": "a82b22d1f875f93efa58689fa87f69315d216aa31ce0085c750fbcfbe87b1641",
+    "persistence_python/conftest.py": "96269e961784860d7131887be16e8a40bad442ec317a1d617379ef978b3d5413",
+    "persistence_python/db.py": "9b110bcbfa84b5e1186c4702b35fbf0f9dddb06e28731f3df94baa8a02c11a0b",
+    "persistence_python/errors.py": "f5fb39fcd2784a239975b0f8302814c43652da34c92169709abcef7679dc3ce0",
+    "persistence_python/member1_dao.py": "8528df4a7eaf38f5c9963a728636980dd41b073e9d19c0735e9cb6dfad0e1ec9",
+    "persistence_python/member2_dao.py": "aa882be63cf8a246855a06e8ccc49c0650f82811eaf56f60bc4c71ec05004dc5",
+    "persistence_python/member3_dao.py": "f15f33fd989110efc18ff5ec23e75033d05e003f4c36c5b0611a609256645fba",
+    "persistence_python/member4_dao.py": "5b948fb21dacf3b17c19fd58986cf0d331a3cbdb687b4cf1dcf5605d9ebb5168",
+    "persistence_python/member5_dao.py": "c92a2d0244546ca5fae5f268bbcae40428a7221d1e803bb22eac5bf08fd225ed",
+    "persistence_python/order_batch.py": "5d05d4547f0b7b5e0956bb45b872ecb3aa0b0add937405755986ada4557b1991",
+    "persistence_python/order_validation.py": "fe86e96b278a29e56e9bb1a82764ad8788dd508df8bfe2395dec6eae7ebc733d",
+    "persistence_python/procedures.py": "88721f6cd74d4a4c84e0943c1fb76f9ce78f3bf44c28454f090bced44d8fa612",
+    "persistence_python/test_accounts.py": "711a2dc8e5aa5343c9801d49d7f17a428e4aacbe28f7973f9f48d9f419280145",
+    "persistence_python/test_audit_tasks.py": "90eb2889dbc49eb2eec0b13f4a7fdac3b56d8e5cdbf3a507c158c15264d439ac",
+    "persistence_python/test_b3_credentials.py": "f78245aa8827a9e9245e3e860e2f34d7b011c18bfe02c7965d8e60e77e4e7bcb",
+    "persistence_python/test_business.py": "4f0617355cba6ec9a649ac82421f794071504621a4c7846269cfece51e199dcd",
+    "persistence_python/test_concurrency.py": "e90f53e955fb20c563c0d61522d6506d951d689a46a5b5d3b20140aff6df7eda",
+    "persistence_python/test_connection.py": "4d833f682c65fae09fb6af0fbcdbb159408ed5ab386478ff573be91ec1efa734",
+    "persistence_python/test_crud.py": "6f34e30e78138643af96641e8babbdb83dcd850ac464799a2a6bc1d9f1cd72ab",
+    "persistence_python/test_http.py": "72cdc200b3102bc26125e899fac68c160ba6d52ac5ed0092947602c26b74dcc5",
+    "persistence_python/test_member2_delivery.py": "55e0b8ec0930b29db5713d6aa99411df542fcc0cf5e4747320e41c194b2aeabf",
+    "persistence_python/test_rectification_history.py": "313669b252d4e90822ea73eab27f52bc56cf42c3eeb0de5520e757b26f6dd78d",
+    "persistence_python/test_security.py": "779cf6e08d00a1c50c13ee46af0a0e73900c1bddea9bcda84fd6aadeb3da1488",
+    "persistence_python/test_transaction.py": "44347dfb7d03749b1fd1ce516e68d098199eb5d1871006412db34afc367af87c",
+    "persistence_python/__init__.py": "7c85f8851098c03d5e18f90abd96079a8dafd34f77f267dbf239b339bec028f1",
+    "persistence_python/models/base.py": "aaf5ebdfee044d4dc4842515e697909000a9a6b8ea92956ad918809eef4a0533",
+    "persistence_python/models/member1.py": "b53f8cb4596d45ef60d668c1cd1685eb586902c811a8fd02cf16ef35bd550021",
+    "persistence_python/models/member2.py": "ee5def0dc853796cfc38cb29f0da5e083782448b79589d0497e816460bc93668",
+    "persistence_python/models/member3.py": "2a6daa2ca64b8ae15d067506f39d20acf1ea2cad01c7d697da475e0b7e9cb394",
+    "persistence_python/models/member4.py": "d8b2ac16f7c41f576cc12ddde99de8cc2bb92a937b7c401013d41ea760a3b3e7",
+    "persistence_python/models/member5.py": "d5d5c4c5c79b4b46af37760cee7389749067630c40ae4c735e5555bf8b32ca31",
+    "persistence_python/models/__init__.py": "989987a20eefd192e34c15d85d3c5998f3dfc73a8a3dce9d61451844500b57c2",
+    "persistence_python/permissions/data_scope.py": "70188e53314c866016871f9ab462828f1ae87ef391029a1c697546aeb724ffdb",
+    "persistence_python/permissions/guards.py": "582ce46a66da78366dc16babecb4b592be515e7a3d55adebed9a95adb204ec0b",
+    "persistence_python/permissions/roles.py": "c13469b44f9f2ca3abd980b2b611ec9835a4be32d059cd01b1c1ac4650fa8caa",
+    "persistence_python/permissions/tasks.py": "53bc785d6741af0f8570db52c040ae5a6a13cbd710f1faababa0a048f469ec63",
+    "persistence_python/permissions/types.py": "83f6bdecedf9c5a28bd10dc5e3f82c318dee88089e410dd2c5ddae6cc1035982",
+    "persistence_python/permissions/__init__.py": "813cd97e6c6f1719d39eac536f50d1e17dff6679dfd1ac1f6e77ecfa7df7f170",
+    "persistence_python/security/accounts.py": "10850f32c3561c5739c35f1bbabcf6c554148305cfbe92c5de567018d0744eb2",
+    "persistence_python/security/credentials.py": "56d65bf25765e34baa1cb4d3e55fb2214ee3d2498ec538961eaa67456551f02b",
+    "persistence_python/security/http.py": "99f919cfcfee11cd1e6b0032de6a3f00cfbd7f5139b9623103b0cab8ee8470ab",
+    "persistence_python/security/login.py": "ba7e0985312350303addd4c6627af968c5ccaf7f9c652a87e4a71ba60a3e0a6a",
+    "persistence_python/security/password.py": "7f15d6c75de14b3fdbd5cb8c0b391b24082576fdb896d4632c14b0c23b2135db",
+    "persistence_python/security/session.py": "289d2368051a37215fa87a4a6d3f8caaae8e7210afd8aac82574772b96ae3699",
+    "persistence_python/security/verify_b3.py": "57c7bcc1557de3b2436119baf2e22a63d37342c612c96e6cb1d4010e36fc99ec",
+    "persistence_python/security/__init__.py": "a7816805bd1ed0c0720554006f5a8536f65a2255ac531964082f380c8941afd6"
+  },
+  "sql-integrated.log": {
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0
+  },
+  "sql-member5.log": {
+    "passed": 14,
+    "failed": 0,
+    "skipped": 0
+  },
+  "design_consistency": {
+    "member2_columns": 34,
+    "word_documents_unchanged": true,
+    "word_contains_all_fields": true,
+    "v2_embedded_five_attributes": true
+  },
+  "diagnostic_source_verified": true,
+  "exact_duplicate_files": [],
+  "stage": "precommit file-only review; no tests rerun and no database connection",
+  "source_hash_note": "Original raw-byte execution hashes verified; LF hashes added to distinguish ordinary Git source line-ending normalization."
+}
