@@ -1,0 +1,9 @@
+# 项目记忆补充（2026-11-22）
+- 项目：社区居家养老智慧服务平台（数据库系统课程设计，5人协作，用户接替成员5）
+- 仓库：c:\work\elderly-care-platform（GitHub whelllll/elderly-care-platform，成员5=zyx/3235576812@qq.com）
+- 本地环境：SQL Server 2022 Express（实例 MSSQLSERVER，Windows 认证），ODBC Driver 18，Python+pyodbc+SQLAlchemy
+- 整合库：ElderCareIntegration；成员5 模块 07 验收测试 10/10 PASS
+- 已修复（未提交，在 main 工作区）：03 地址违反 CK_M2_order_address、03 补足循环差一错误并预留3张空闲订单给T2/T3、05 视图 org_id 归属错误、06 补 usp_M5_SubmitRectification、07 同步 d8afdad 新版
+- 已知缺口：成员1老人档案"正常"仅18条（成员4需20）；成员2 03_member2_test_data.sql 需专用订单参数未跑
+- 交付物：c:\work\shujuku\成员5_0107执行日志_ElderCareIntegration.txt（含实例/库名/commit/01-07日志/订单证据）
+- 用户角色：成员5=补贴核算+质量监管模块，并与成员2做三态+并发联合测试；另负责文档汇总+PPT
