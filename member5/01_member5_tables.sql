@@ -389,9 +389,15 @@ BEGIN TRY
             CONSTRAINT CK_M5_rlog_result CHECK (review_result IN (N'通过', N'部分通过', N'不通过')),
             CONSTRAINT CK_M5_rlog_seq CHECK (review_seq >= 1)
         );
-
-        CREATE INDEX IX_M5_rlog_rect ON dbo.rectification_review_log (rectify_id, review_seq);
     END;
+
+    -- 索引独立守卫：历史表已存在但索引缺失时（如手工误删），重跑本段即可恢复
+    -- （2026-11-30 组长要求核对脚本恢复能力）
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes
+                   WHERE name = N'IX_M5_rlog_rect'
+                     AND object_id = OBJECT_ID(N'dbo.rectification_review_log'))
+        CREATE INDEX IX_M5_rlog_rect
+            ON dbo.rectification_review_log (rectify_id, review_seq);
 
     COMMIT;
     PRINT N'成员5：7 张表与索引已就绪。';

@@ -234,6 +234,7 @@ GO
 --    rectification_review_log（review_seq 递增），原结论永不丢失、完整追溯。
 --    触发条件：状态从「待复查」流转为其它状态且 review_result / review_time 已写——
 --    即 ⑨ usp_M5_ReviewRectification 的复查动作（通过 / 部分通过→待整改 / 不通过）。
+--    旁路防护：非待复查原状态下修改复查列直接 52177 拒绝（结论唯一写入路径=⑨）。
 --    创建（INSERT）与提交（待整改→待复查）不触发留痕；TR_M5_Rect_SyncFlag 的
 --    回写 UPDATE 由 TRIGGER_NESTLEVEL 守卫排除，不会产生重复记录。
 IF OBJECT_ID(N'dbo.TR_M5_Rect_ReviewLog', N'TR') IS NOT NULL
@@ -247,6 +248,18 @@ BEGIN
     SET NOCOUNT ON;
 
     IF TRIGGER_NESTLEVEL() > 1 RETURN;
+
+    -- 旁路拒绝（2026-11-30 组长要求）：复查列被直接 UPDATE 而原状态不是「待复查」
+    -- （即未走 ⑨ 过程）一律 52177 拒绝，防止主表结论被覆盖而历史表不留痕。
+    -- 过程路径的 UPDATE 原状态必为待复查，不会命中本分支。
+    IF EXISTS (SELECT 1 FROM inserted AS i
+               JOIN deleted AS d ON d.rectify_id = i.rectify_id
+               WHERE ISNULL(i.review_result, N'') <> ISNULL(d.review_result, N'')
+                  OR ISNULL(i.review_time, CONVERT(DATETIME2(0), '19000101'))
+                     <> ISNULL(d.review_time, CONVERT(DATETIME2(0), '19000101'))
+                  OR ISNULL(i.reviewer_id, -1) <> ISNULL(d.reviewer_id, -1))
+       AND EXISTS (SELECT 1 FROM deleted WHERE rectify_status <> N'待复查')
+        THROW 52177, N'复查结论只能通过 usp_M5_ReviewRectification 更新（旁路直接修改被拒绝）。', 1;
 
     INSERT dbo.rectification_review_log
            (rectify_id, review_seq, review_result, reviewer_id, review_time, remark)
@@ -467,6 +480,8 @@ GO
 -- =============================================================
 -- ⑨ usp_M5_ReviewRectification  整改复查
 --    事务 + 行级锁（机构 → 护工）→ 更新复查结论 → 触发器同步 restrict_flag
+--    严格「待复查」前置校验：非待复查状态一律 52162 拒绝（含重复复查），
+--    复查不通过必须经 ⑧ 重新提交回到待复查后才可再次复查
 --    「通过」＝ 复查通过 → restrict_flag 转 'N'；其余结论继续保持限制
 --    限制只影响新派单与新改派，**不触碰任何已有订单**（service_order 只读）
 -- =============================================================
@@ -516,8 +531,10 @@ BEGIN
         WHERE rectify_id = @rectify_id;
 
         IF @status IS NULL THROW 52160, N'整改记录不存在。', 1;
-        IF @status = N'复查通过'
-            THROW 52162, N'该整改已复查通过，不能重复复查。', 1;
+        -- 严格「待复查」校验（2026-11-30 组长要求）：只有待复查状态可复查；
+        -- 复查不通过必须先重新提交，防止主表结论被更新而历史表不留痕
+        IF @status <> N'待复查'
+            THROW 52162, N'复查仅允许在「待复查」状态下进行；复查不通过请先重新提交整改。', 1;
 
         UPDATE dbo.rectification
            SET rectify_status = @new_status,

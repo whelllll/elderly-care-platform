@@ -297,24 +297,34 @@ BEGIN
 END
 
 -- T5 整改复查通过 → restrict_flag 由触发器自动转 'N'（不手工赋值、不调用同步过程）
-SELECT TOP 1 @rectify_id = rectify_id, @insp_id = inspection_id
+-- （2026-11-30 新规：复查结论唯一写入路径 = ⑨ usp_M5_ReviewRectification，
+--   原直接 UPDATE 复查列的写法现在会被 TR_M5_Rect_ReviewLog 以 52177 旁路拒绝，
+--   本测试改为 ⑧ 提交整改 → ⑨ 复查通过；标志同步依旧完全交给触发器）
+SELECT TOP 1 @rectify_id = rectify_id
 FROM dbo.rectification
 WHERE restrict_flag = 'Y' AND rectify_status <> N'复查通过'
+  -- 走 ⑧/⑨ 须经 usp_M5_LockScope 护工归属校验，故只选护工属于该机构（或机构级）的整改单
+  AND (caregiver_id IS NULL
+       OR EXISTS (SELECT 1 FROM dbo.caregiver AS c
+                  WHERE c.caregiver_id = rectification.caregiver_id
+                    AND c.org_id = rectification.org_id))
 ORDER BY rectify_id DESC;
 
 IF @rectify_id IS NULL
     INSERT #res (case_name, result, detail) VALUES (N'T5 整改解除限制', N'SKIP', N'无处于限制中的整改记录，跳过');
 ELSE
 BEGIN
-    DECLARE @ok5 BIT = 0, @flag5 CHAR(1), @rel5 DATETIME2(0);
+    DECLARE @ok5 BIT = 0, @flag5 CHAR(1), @rel5 DATETIME2(0), @u5 INT;
+    SELECT @u5 = MIN(user_id) FROM dbo.sys_user;
     BEGIN TRY
         BEGIN TRAN;
-        -- 只改状态与结论，restrict_flag 与 release_time 完全交给触发器
-        UPDATE dbo.rectification
-           SET rectify_status = N'复查通过',
-               review_result  = N'通过',
-               review_time    = SYSDATETIME()
-         WHERE rectify_id = @rectify_id;
+        -- 非「待复查」状态先经 ⑧ 提交整改（方案A：四种状态均可提交）
+        IF (SELECT rectify_status FROM dbo.rectification WHERE rectify_id = @rectify_id) <> N'待复查'
+            EXEC dbo.usp_M5_SubmitRectification @rectify_id = @rectify_id,
+                 @submit_note = N'T5 验收：提交整改';
+        -- ⑨ 复查通过；restrict_flag / release_time 完全交给 TR_M5_Rect_SyncFlag
+        EXEC dbo.usp_M5_ReviewRectification @rectify_id = @rectify_id, @reviewer_id = @u5,
+             @review_result = N'通过', @remark = N'T5 验收：复查通过';
         SELECT @flag5 = restrict_flag, @rel5 = release_time
         FROM dbo.rectification WHERE rectify_id = @rectify_id;
         IF @flag5 = 'N' AND @rel5 IS NOT NULL SET @ok5 = 1;
@@ -325,7 +335,7 @@ BEGIN
     END CATCH;
     INSERT #res (case_name, result, detail)
     VALUES (N'T5 整改解除限制', CASE WHEN @ok5 = 1 THEN N'PASS' ELSE N'FAIL' END,
-            CASE WHEN @ok5 = 1 THEN N'触发器 TR_M5_Rect_SyncFlag 同步置 N 并写 release_time'
+            CASE WHEN @ok5 = 1 THEN N'⑨ 复查通过后触发器 TR_M5_Rect_SyncFlag 同步置 N 并写 release_time'
                  ELSE N'restrict_flag 或 release_time 未联动' END);
 END
 
@@ -894,6 +904,154 @@ BEGIN
     INSERT #res (case_name, result, detail)
     VALUES (N'T14 多轮复查历史留痕',
             CASE WHEN @ok14 = 1 THEN N'PASS' ELSE N'FAIL' END, @det14);
+END
+
+-- T15 复查严格待复查校验与旁路拒绝（2026-11-30 组长要求）：
+--    ① 复查不通过后未重新提交直接再复查 → 52162 拦截（独立事务：
+--      ⑨ 内部 XACT_ABORT ON，THROW 后事务不可提交，须捕获后立即回滚）；
+--    ② 绕过过程直接 UPDATE 复查列 → 触发器 52177 拒绝且事务被强制置为
+--       不可提交（XACT_STATE=-1），旁路覆盖与历史表留痕均无法提交持久化，
+--       回滚后不留任何痕迹（历史记录不变由此保证）；
+--    ③ 重新提交 → 复查通过 → 正常成功，历史表新增 1 行（seq 递增）。
+DECLARE @ok15 BIT = 0, @det15 NVARCHAR(200) = N'',
+        @org15 INT, @ins15 INT, @rid15 INT, @ord15 INT, @u15 INT,
+        @rows15 INT, @st15 NVARCHAR(10), @res15 NVARCHAR(6), @err15 INT, @errb15 INT,
+        @xs15 INT;
+IF (SELECT COUNT(*) FROM dbo.sys_user) = 0
+   OR (SELECT COUNT(*) FROM dbo.service_order) = 0
+   OR (SELECT COUNT(*) FROM dbo.service_org) = 0
+    INSERT #res (case_name, result, detail)
+    VALUES (N'T15 复查待复查校验与旁路拒绝', N'SKIP', N'缺 sys_user / service_order / service_org，跳过');
+ELSE
+BEGIN
+    SELECT @u15 = MIN(user_id) FROM dbo.sys_user;
+    SELECT @ord15 = MIN(order_id) FROM dbo.service_order;
+    SELECT TOP 1 @org15 = org_id FROM dbo.service_org ORDER BY org_id;
+
+    BEGIN TRY
+        -- ── 阶段1：① 未重新提交直接再复查 → 52162（独立事务）──────────────
+        -- ⑨ 过程内部 SET XACT_ABORT ON，THROW 52162 会把调用者的事务置为
+        -- 不可提交（XACT_STATE=-1），因此本阶段单独建事务、捕获后立即回滚，
+        -- 不与后续断言共用事务，避免 3930 干扰。
+        BEGIN TRAN;
+        INSERT dbo.quality_inspection
+            (object_type, order_id, caregiver_id, inspect_method, inspect_source, inspect_time,
+             inspector_id, inspector_org, score, authenticity, inspect_result, inspect_status)
+        VALUES
+            (N'订单', @ord15, NULL, N'系统稽核', N'专项整治', SYSDATETIME(),
+             @u15, N'区民政局监管科', 50, N'真实', N'不合格', N'已完成');
+        SET @ins15 = SCOPE_IDENTITY();
+
+        EXEC dbo.usp_M5_CreateRectification
+             @inspection_id = @ins15, @caregiver_id = NULL, @org_id = @org15,
+             @problem_desc = N'验收脚本：T15 阶段1 越权复查', @rectify_id = @rid15 OUTPUT;
+
+        EXEC dbo.usp_M5_SubmitRectification @rectify_id = @rid15, @submit_note = N'T15 阶段1 提交';
+        EXEC dbo.usp_M5_ReviewRectification @rectify_id = @rid15, @reviewer_id = @u15,
+             @review_result = N'不通过', @remark = N'T15 阶段1 复查不通过';
+        SET @err15 = 0;
+        BEGIN TRY
+            EXEC dbo.usp_M5_ReviewRectification @rectify_id = @rid15, @reviewer_id = @u15,
+                 @review_result = N'通过', @remark = N'T15 未重新提交的越权复查';
+        END TRY
+        BEGIN CATCH
+            SET @err15 = ERROR_NUMBER();
+        END CATCH;
+        ROLLBACK;   -- 事务可能已被 ⑨ 的 THROW 置为不可提交，立即回滚
+        IF @err15 <> 52162
+            THROW 52311, N'T15①：非待复查状态再次复查未被 52162 拦截。', 1;
+
+        -- ── 阶段2：② 旁路拒绝（独立事务）──────────────────────────────
+        -- 触发器内 THROW 52177 会把事务置为不可提交（XACT_STATE=-1）：
+        -- 旁路直改连提交都不可能，主表覆盖与历史表新增均无法持久化，
+        -- 回滚后不留任何痕迹（历史记录不变由此保证）。
+        BEGIN TRAN;
+        INSERT dbo.quality_inspection
+            (object_type, order_id, caregiver_id, inspect_method, inspect_source, inspect_time,
+             inspector_id, inspector_org, score, authenticity, inspect_result, inspect_status)
+        VALUES
+            (N'订单', @ord15, NULL, N'系统稽核', N'专项整治', SYSDATETIME(),
+             @u15, N'区民政局监管科', 50, N'真实', N'不合格', N'已完成');
+        SET @ins15 = SCOPE_IDENTITY();
+
+        EXEC dbo.usp_M5_CreateRectification
+             @inspection_id = @ins15, @caregiver_id = NULL, @org_id = @org15,
+             @problem_desc = N'验收脚本：T15 旁路拒绝验证', @rectify_id = @rid15 OUTPUT;
+
+        EXEC dbo.usp_M5_SubmitRectification @rectify_id = @rid15, @submit_note = N'T15 第1轮提交';
+        EXEC dbo.usp_M5_ReviewRectification @rectify_id = @rid15, @reviewer_id = @u15,
+             @review_result = N'不通过', @remark = N'T15 第1轮复查不通过';
+
+        -- ② 旁路直接 UPDATE 复查列 → 触发器 52177 拒绝 + 事务强制不可提交
+        SET @errb15 = 0;
+        SET @xs15 = 0;
+        BEGIN TRY
+            UPDATE dbo.rectification
+               SET review_result = N'通过', review_time = SYSDATETIME(), reviewer_id = @u15
+             WHERE rectify_id = @rid15;
+        END TRY
+        BEGIN CATCH
+            SET @errb15 = ERROR_NUMBER();
+        END CATCH;
+        SET @xs15 = XACT_STATE();
+        ROLLBACK;   -- 旁路尝试连同本轮全部数据一并撤销，不持久化
+        IF @errb15 <> 52177 OR @xs15 <> -1
+            THROW 52312, N'T15②：绕过过程的复查列直改未被 52177 拒绝并强制不可提交。', 1;
+
+        -- ── 阶段3：③ 重新提交 → 复查通过 → 正常成功，历史表新增 1 行（独立事务）──
+        BEGIN TRAN;
+        INSERT dbo.quality_inspection
+            (object_type, order_id, caregiver_id, inspect_method, inspect_source, inspect_time,
+             inspector_id, inspector_org, score, authenticity, inspect_result, inspect_status)
+        VALUES
+            (N'订单', @ord15, NULL, N'系统稽核', N'专项整治', SYSDATETIME(),
+             @u15, N'区民政局监管科', 50, N'真实', N'不合格', N'已完成');
+        SET @ins15 = SCOPE_IDENTITY();
+
+        EXEC dbo.usp_M5_CreateRectification
+             @inspection_id = @ins15, @caregiver_id = NULL, @org_id = @org15,
+             @problem_desc = N'验收脚本：T15 重新提交后正常复查', @rectify_id = @rid15 OUTPUT;
+
+        EXEC dbo.usp_M5_SubmitRectification @rectify_id = @rid15, @submit_note = N'T15 第1轮提交';
+        EXEC dbo.usp_M5_ReviewRectification @rectify_id = @rid15, @reviewer_id = @u15,
+             @review_result = N'不通过', @remark = N'T15 第1轮复查不通过';
+        SELECT @rows15 = COUNT(*) FROM dbo.rectification_review_log WHERE rectify_id = @rid15;
+
+        -- ③ 重新提交 → 复查通过 → 正常成功，历史表新增 1 行
+        EXEC dbo.usp_M5_SubmitRectification @rectify_id = @rid15, @submit_note = N'T15 第2轮提交';
+        EXEC dbo.usp_M5_ReviewRectification @rectify_id = @rid15, @reviewer_id = @u15,
+             @review_result = N'通过', @remark = N'T15 第2轮复查通过';
+
+        SELECT @st15 = rectify_status, @res15 = review_result
+        FROM dbo.rectification WHERE rectify_id = @rid15;
+        DECLARE @rows15b INT = (SELECT COUNT(*)
+                                FROM dbo.rectification_review_log WHERE rectify_id = @rid15);
+        DECLARE @seq2 NVARCHAR(6) = (SELECT STRING_AGG(review_result, N'/') WITHIN GROUP (ORDER BY review_seq)
+                                     FROM dbo.rectification_review_log WHERE rectify_id = @rid15);
+
+        IF @st15 = N'复查通过' AND @res15 = N'通过' AND @rows15b = @rows15 + 1
+           AND @seq2 = N'不通过/通过'
+        BEGIN
+            SET @ok15 = 1;
+            SELECT @det15 = N'①越权复查被 52162 拦截 ②旁路直改被 52177 拒绝且事务强制不可提交、'
+                             + N'回滚后覆盖与留痕均未持久化；'
+                             + N'③重新提交后复查通过，历史表 ' + CAST(@rows15b AS NVARCHAR(4))
+                             + N' 行（' + @seq2 + N'）';
+        END;
+        ELSE
+            SET @det15 = N'③重提后 主表 ' + ISNULL(@st15, N'NULL') + N'/' + ISNULL(@res15, N'NULL')
+                         + N'，历史 ' + CAST(@rows15b AS NVARCHAR(4)) + N' 行（' + ISNULL(@seq2, N'NULL') + N'）';
+        ROLLBACK;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK;
+        SET @ok15 = 0;   -- 任何异常一律不判 PASS
+        SET @det15 = N'异常：' + LEFT(ERROR_MESSAGE(), 120);
+    END CATCH;
+
+    INSERT #res (case_name, result, detail)
+    VALUES (N'T15 复查待复查校验与旁路拒绝',
+            CASE WHEN @ok15 = 1 THEN N'PASS' ELSE N'FAIL' END, @det15);
 END
 
 -- 汇总
