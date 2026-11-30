@@ -366,8 +366,29 @@ BEGIN TRY
             ON dbo.rectification (rectify_scope, org_id, caregiver_id, rectify_deadline)
             WHERE restrict_flag = 'Y';
 
+        -- ⑦ 整改复查留痕表（方案甲，2026-11-30 组长确认）：
+        --    同一张整改单允许多轮"不通过→重新提交→再次复查"，每次复查结论由
+        --    触发器 TR_M5_Rect_ReviewLog 自动写入本表，原结论永不覆盖、完整追溯。
+        CREATE TABLE dbo.rectification_review_log (
+            review_log_id INT IDENTITY(1,1) NOT NULL,
+            rectify_id    INT          NOT NULL,
+            review_seq    INT          NOT NULL,
+            review_result NVARCHAR(6)  NOT NULL,
+            reviewer_id   INT          NULL,
+            review_time   DATETIME2(0) NOT NULL,
+            remark        NVARCHAR(200) NULL,
+            logged_at     DATETIME2(0) NOT NULL
+                CONSTRAINT DF_M5_rlog_logged DEFAULT SYSDATETIME(),
+            CONSTRAINT PK_M5_rect_review_log PRIMARY KEY CLUSTERED (review_log_id),
+            CONSTRAINT UQ_M5_rlog_rect_seq UNIQUE (rectify_id, review_seq),
+            CONSTRAINT CK_M5_rlog_result CHECK (review_result IN (N'通过', N'部分通过', N'不通过')),
+            CONSTRAINT CK_M5_rlog_seq CHECK (review_seq >= 1)
+        );
+
+        CREATE INDEX IX_M5_rlog_rect ON dbo.rectification_review_log (rectify_id, review_seq);
+
     COMMIT;
-    PRINT N'成员5：6 张表与索引已就绪。';
+    PRINT N'成员5：7 张表与索引已就绪。';
 END TRY
 BEGIN CATCH
     IF XACT_STATE() <> 0 ROLLBACK;

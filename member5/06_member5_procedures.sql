@@ -228,6 +228,41 @@ BEGIN
 END;
 GO
 
+-- TR_M5_Rect_ReviewLog  整改复查结论留痕（方案甲，2026-11-30 组长确认）
+--    rectification 的 review_result / review_time / reviewer_id / remark 为单列，
+--    多轮复查会覆盖上一轮结论；本触发器在复查发生时把该轮结论自动写入
+--    rectification_review_log（review_seq 递增），原结论永不丢失、完整追溯。
+--    触发条件：状态从「待复查」流转为其它状态且 review_result / review_time 已写——
+--    即 ⑨ usp_M5_ReviewRectification 的复查动作（通过 / 部分通过→待整改 / 不通过）。
+--    创建（INSERT）与提交（待整改→待复查）不触发留痕；TR_M5_Rect_SyncFlag 的
+--    回写 UPDATE 由 TRIGGER_NESTLEVEL 守卫排除，不会产生重复记录。
+IF OBJECT_ID(N'dbo.TR_M5_Rect_ReviewLog', N'TR') IS NOT NULL
+    DROP TRIGGER dbo.TR_M5_Rect_ReviewLog;
+GO
+CREATE TRIGGER dbo.TR_M5_Rect_ReviewLog
+ON dbo.rectification
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF TRIGGER_NESTLEVEL() > 1 RETURN;
+
+    INSERT dbo.rectification_review_log
+           (rectify_id, review_seq, review_result, reviewer_id, review_time, remark)
+    SELECT i.rectify_id,
+           ISNULL((SELECT MAX(l.review_seq) FROM dbo.rectification_review_log AS l
+                   WHERE l.rectify_id = i.rectify_id), 0) + 1,
+           i.review_result, i.reviewer_id, i.review_time, i.remark
+    FROM inserted AS i
+    JOIN deleted AS d ON d.rectify_id = i.rectify_id
+    WHERE d.rectify_status = N'待复查'
+      AND i.rectify_status <> N'待复查'
+      AND i.review_result IS NOT NULL
+      AND i.review_time IS NOT NULL;
+END;
+GO
+
 -- =============================================================
 -- ⑥ usp_M5_LockScope  统一加锁顺序（机构 → 护工）
 --    与成员2 派单/改派模块共用同一顺序，避免两边交叉加锁产生死锁。
