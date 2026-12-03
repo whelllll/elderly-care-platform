@@ -1,0 +1,6 @@
+﻿=== 成员5 索引缺失恢复能力实测 | 库 ElderCareIntegration | 表 dbo.rectification_review_log ===
+[步骤1] 初始状态（01 建表后应存在）（IX_M5_rlog_rect 当前数量 = 1）
+[步骤2] DROP INDEX IX_M5_rlog_rect 之后（模拟索引缺失）（IX_M5_rlog_rect 当前数量 = 0）
+[步骤3] 重跑 01_member5_tables.sql 之前（IX_M5_rlog_rect 当前数量 = 0）
+[步骤4] 重跑 01_member5_tables.sql 之后（应自动恢复）（IX_M5_rlog_rect 当前数量 = 1）
+[结论] 索引缺失恢复能力实测：PASS（删后0 → 重跑01后1，脚本可自动恢复）

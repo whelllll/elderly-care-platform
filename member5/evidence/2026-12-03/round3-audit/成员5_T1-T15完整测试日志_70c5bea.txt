@@ -1,0 +1,22 @@
+﻿# 成员5 T1-T15 完整测试日志（专项提取）
+# 来源：成员5_0107执行日志_70c5bea.txt（commit 70c5bea4331e1019b449ea9b09ce9e27f4274915）
+# 执行方式：python rebuild_db.py ElderCareIntegration 全新重建整合库后跑 07_member5_tests.sql
+# 执行环境：SQL Server 2022 (RTM) 16.0.1000.6 / 实例 PC-20250525BWKB / Windows 认证
+# 前置：01→02→06→05→03→04 逐脚本 [OK]（见来源日志），含成员1/2/3/4 前置脚本与成员3 BASE 种子
+   msg: ('[01000] (0)', '[Microsoft][ODBC Driver 18 for SQL Server][SQL Server]【PASS】结构验收：7 表 99 字段、主键、内部外键、4 视图、3 触发器、9 存储过程齐备。')
+   1 | T1 重复申报拦截 | PASS | 唯一约束 UQ_M5_app_once 生效
+   2 | T2 金额勾稽拦截 | PASS | CHECK 约束 CK_M5_item_reconcile 拦截（547，先于触发器求值）
+   3 | T3 工时缺失标记 | PASS | 无工时明细 verify_result 已置为「工时缺失」
+   4 | T4 抽查对象互斥 | PASS | 对象互斥 CHECK 约束生效
+   5 | T5 整改解除限制 | PASS | ⑨ 复查通过后触发器 TR_M5_Rect_SyncFlag 同步置 N 并写 release_time
+   6 | T6 限制接单视图 | PASS | vw_M5_CaregiverBlocked 可查询，block_level 合法且无空护工
+   7 | T7 计价口径校验 | PASS | charge_unit=次 与补贴方式矛盾时被 52116 拦截
+   8 | T8 机构级限制扩散 | PASS | 机构 护工 22 名，视图命中 22 名（block_level 含机构级）
+   9 | T9 机构级解除 | PASS | 提交后 待复查/Y；解除前机构级命中 22 名，复查通过后 0 名
+   10 | T10 已有订单不受影响 | PASS | 机构级整改创建前后订单表校验和一致，仅影响新派单判断
+   11 | T11 审核任务预分配 | PASS | 角色不匹配被 52173 拦截；匹配指派写入 current_auditor_id
+   12 | T12 节点流转清空指派 | PASS | 流转后 current_auditor_id 清空且日志保留审核人；状态不符被 52175 拦截
+   13 | T13 复查不通过重新提交 | PASS | 复查不通过 → 重新提交成功（待复查），限制保持 Y，可再次复查
+   14 | T14 多轮复查历史留痕 | PASS | 留痕 3 轮（seq 1-3 = 不通过/不通过/通过），原结论未被覆盖；主表 复查通过/通过，restrict_flag=N
+   15 | T15 复查待复查校验与旁路拒绝 | PASS | ①越权复查被 52162 拦截 ②旁路直改被 52177 拒绝且事务强制不可提交、回滚后覆盖与留痕均未持久化；③重新提交后复查通过，历史表 2 行（不通过/通过）
+   msg: ('[01000] (0)', '[Microsoft][ODBC Driver 18 for SQL Server][SQL Server]成员5 业务测试汇总：PASS 15 / FAIL 0 / SKIP 0')

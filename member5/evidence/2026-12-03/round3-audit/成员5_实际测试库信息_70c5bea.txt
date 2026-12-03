@@ -1,0 +1,31 @@
+# 成员5 实际测试库信息（commit 70c5bea4331e1019b449ea9b09ce9e27f4274915）
+
+【数据库实例】
+- SQL Server 2022 (RTM) - 16.0.1000.6 (X64)
+- 实例名：PC-20250525BWKB（脚本内以 localhost 连接）
+- 认证方式：Windows 集成认证（Trusted_Connection=yes）
+- 驱动：ODBC Driver 18 for SQL Server + pyodbc（TrustServerCertificate=yes）
+
+【本轮两个测试库（均独立于正式库，正式 Data 库零写入）】
+1. ElderCareIntegration —— 整合验收库
+   - 由 scripts_local/rebuild_db.py 全新重建（先 DROP 再 CREATE），非在旧库上叠加
+   - 重建顺序：成员1 01/03 → 成员3 01/02/03/08/11 → 成员2 01/02/06/03 → 成员1 02
+     → 成员4 09/10/12/01/02/03 → 成员3 05 BASE 种子 → 成员5 01→02→06→05→03→04→07
+   - 执行日志：成员5_0107执行日志_70c5bea.txt（头部即含实例/版本/库/commit 自动打印）
+   - 结果：成员5 业务测试汇总 PASS 15 / FAIL 0 / SKIP 0，全链路 [ALL DONE]
+
+2. Codex_Persistence_T12 —— pytest 专用隔离库（前缀强约束，conftest 校验）
+   - 由 rebuild_db.py Codex_Persistence_T12 重建 + deploy_extra.py 补成员1 过程/成员2 视图
+   - 连接串（环境变量 ELDERCARE_TEST_DATABASE_URL）：
+     mssql+pyodbc://localhost/Codex_Persistence_T12?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes
+   - 回归日志：成员5_pytest回归日志_70c5bea.txt
+   - 结果：222 passed in 85.97s
+
+【专项实测日志】
+- 索引缺失恢复能力（组长要求③）：成员5_索引恢复实测_70c5bea.txt
+  （DROP INDEX 后 0 条 → 重跑 01 后恢复 1 条 → PASS）
+
+【证据与代码对应关系】
+- 源码 commit：70c5bea（main 分支，父提交 c24881e，已推入 origin/main 并经祖先校验）
+- 变更文件：member5/01、06、07 + 两份 README（+202/-17）
+- 验收口径：07_member5_tests.sql 共 15 项（T1–T15），T15 为本轮新增

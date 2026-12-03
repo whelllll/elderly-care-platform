@@ -1,0 +1,19 @@
+﻿============================= test session starts =============================
+collected 222 items
+
+persistence_python\test_accounts.py ....................                 [  9%]
+persistence_python\test_audit_tasks.py ................................. [ 23%]
+...........................                                              [ 36%]
+persistence_python\test_b3_credentials.py .............................. [ 49%]
+.                                                                        [ 50%]
+persistence_python\test_business.py ...............                      [ 56%]
+persistence_python\test_concurrency.py ..                                [ 57%]
+persistence_python\test_connection.py ..........                         [ 62%]
+persistence_python\test_crud.py .................                        [ 69%]
+persistence_python\test_http.py .....                                    [ 72%]
+persistence_python\test_member2_delivery.py ............................ [ 84%]
+                                                                         [ 84%]
+persistence_python\test_security.py ..............................       [ 98%]
+persistence_python\test_transaction.py ....                              [100%]
+
+======================= 222 passed in 85.97s (0:01:25) ========================
