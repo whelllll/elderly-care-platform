@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>健康监测 · 颐养通</title>
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-page="health" data-protected="true">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="page">
+        <div class="page-head">
+          <div>
+            <h1>健康监测</h1>
+            <p>设备绑定、体征上传、异常告警与应急事件闭环 · M4 前端（Mock）</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn" onclick="App.toast('设备绑定待接入')">+ 绑定设备</button>
+            <button class="btn btn-primary" onclick="openEventModal()">+ 登记事件</button>
+          </div>
+        </div>
+
+        <section class="grid grid-4">
+          <article class="card kpi"><div class="label">在用设备</div><div class="value">4</div><div class="trend">正常 3 · 故障 1</div><div class="kpi-icon">⌁</div></article>
+          <article class="card kpi"><div class="label">今日体征</div><div class="value">20</div><div class="trend warn">异常 3 条</div><div class="kpi-icon">♡</div></article>
+          <article class="card kpi"><div class="label">未闭环事件</div><div class="value">3</div><div class="trend warn">待响应 1 · 处置中 2</div><div class="kpi-icon">⚑</div></article>
+          <article class="card kpi"><div class="label">平均响应</div><div class="value">18<span style="font-size:14px;">分钟</span></div><div class="trend">目标：紧急 15 分钟</div><div class="kpi-icon">◷</div></article>
+        </section>
+
+        <section class="card" style="margin-top:16px;">
+          <div class="card-head">
+            <div class="tabs" id="healthTabs">
+              <button class="tab active" data-tab="events">应急事件</button>
+              <button class="tab" data-tab="vitals">体征记录</button>
+              <button class="tab" data-tab="devices">设备管理</button>
+            </div>
+            <span class="small muted">演示数据 · 独立测试库</span>
+          </div>
+
+          <div class="table-wrap" id="tab-events">
+            <table>
+              <thead><tr><th>事件</th><th>老人</th><th>等级</th><th>触发来源</th><th>响应截止</th><th>响应人</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody id="eventsBody"></tbody>
+            </table>
+          </div>
+
+          <div class="table-wrap hidden" id="tab-vitals">
+            <table>
+              <thead><tr><th>采集时间</th><th>老人</th><th>指标</th><th>指标值</th><th>异常</th><th>设备</th></tr></thead>
+              <tbody id="vitalsBody"></tbody>
+            </table>
+          </div>
+
+          <div class="table-wrap hidden" id="tab-devices">
+            <table>
+              <thead><tr><th>设备编号</th><th>序列号</th><th>绑定老人</th><th>类型</th><th>安装位置</th><th>绑定时间</th><th>状态</th></tr></thead>
+              <tbody id="devicesBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="eventModal">
+    <div class="modal">
+      <div class="modal-head"><h3>登记应急事件</h3><button class="icon-btn" onclick="closeModal('eventModal')">×</button></div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field full"><label>老人</label><select><option>M3T2030阳光老人02</option><option>M3T2030阳光老人03</option></select></div>
+          <div class="field"><label>触发来源</label><select><option>设备告警</option><option>家属呼叫</option><option>主动上报</option></select></div>
+          <div class="field"><label>事件等级</label><select><option>紧急（15分钟）</option><option>重要（60分钟）</option><option>一般（120分钟）</option></select></div>
+          <div class="field full"><label>发生时间</label><input type="datetime-local" value="2030-01-05T09:20"></div>
+          <div class="field full"><label>备注</label><textarea rows="3" placeholder="现场情况、家属描述等"></textarea></div>
+        </div>
+        <p class="small muted" style="margin:8px 0 0;">正式联调由 sp_raise_emergency 按等级写 response_deadline，前端不自行计算截止时间。</p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal('eventModal')">取消</button>
+        <button class="btn btn-primary" onclick="closeModal('eventModal');App.toast('演示版未写入，接入接口后生效','success')">提交</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/js/mock.js"></script>
+  <script>
+    window.initHealthPage = function () {
+      document.getElementById("eventsBody").innerHTML = MOCK.events.map(e => `
+        <tr><td><span class="mono">${e.id}</span></td><td>${e.elder}</td><td>${e.level}</td><td>${e.source}</td>
+        <td>${e.deadline}</td><td>${e.responder}</td><td>${App.statusBadge(e.status)}</td>
+        <td><button class="btn btn-sm" onclick="App.toast('事件详情待接入')">详情</button></td></tr>`).join("");
+      document.getElementById("vitalsBody").innerHTML = MOCK.vitals.map(v => `
+        <tr><td>${v.time}</td><td>${v.elder}</td><td>${v.type}</td><td>${v.value}</td>
+        <td>${v.abnormal ? '<span class="badge danger">异常</span>' : '<span class="badge success">正常</span>'}</td><td class="mono">${v.device}</td></tr>`).join("");
+      document.getElementById("devicesBody").innerHTML = MOCK.devices.map(d => `
+        <tr><td class="mono">${d.id}</td><td>${d.sn}</td><td>${d.elder}</td><td>${d.type}</td><td>${d.position}</td><td>${d.bind}</td><td>${App.statusBadge(d.status)}</td></tr>`).join("");
+
+      document.querySelectorAll("#healthTabs .tab").forEach(tab => {
+        tab.addEventListener("click", () => {
+          document.querySelectorAll("#healthTabs .tab").forEach(x => x.classList.remove("active"));
+          tab.classList.add("active");
+          ["events", "vitals", "devices"].forEach(name => {
+            document.getElementById("tab-" + name).classList.toggle("hidden", name !== tab.dataset.tab);
+          });
+        });
+      });
+    };
+    function openEventModal() { document.getElementById("eventModal").classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+  </script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>首页概览 · 颐养通</title>
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-page="dashboard" data-protected="true">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="page">
+        <div class="page-head">
+          <div>
+            <h1>社区服务总览</h1>
+            <p>阳光社区 · 2030年1月5日 · 当前为演示数据，正式联调后替换为真实统计接口</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn" onclick="App.toast('导出功能待接入')">导出概览</button>
+            <a class="btn btn-primary" href="orders.html">查看订单</a>
+          </div>
+        </div>
+
+        <section class="grid grid-4">
+          <article class="card kpi">
+            <div class="label">老人档案</div>
+            <div class="value" id="kpiElders">36</div>
+            <div class="trend">正常档案 34 · 注销/迁出 2</div>
+            <div class="kpi-icon">♡</div>
+          </article>
+          <article class="card kpi">
+            <div class="label">在岗护工</div>
+            <div class="value" id="kpiCaregivers">20</div>
+            <div class="trend">M3 BASE · 20 组排班映射</div>
+            <div class="kpi-icon">◷</div>
+          </article>
+          <article class="card kpi">
+            <div class="label">进行中订单</div>
+            <div class="value" id="kpiOrders">12</div>
+            <div class="trend warn">待派单 2 · 待接单 2 · 服务中 2</div>
+            <div class="kpi-icon">▤</div>
+          </article>
+          <article class="card kpi">
+            <div class="label">未闭环事件</div>
+            <div class="value" id="kpiEvents">3</div>
+            <div class="trend warn">待响应 1 · 处置中 2</div>
+            <div class="kpi-icon">⌁</div>
+          </article>
+        </section>
+
+        <section class="grid grid-main" style="margin-top:16px;">
+          <div class="card">
+            <div class="card-head">
+              <div><h3>近期服务订单</h3><div class="sub">订单—派单—工时—补贴链路起点</div></div>
+              <a class="btn btn-sm btn-soft" href="orders.html">全部订单</a>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>订单</th><th>老人</th><th>服务项目</th><th>预约时间</th><th>状态</th></tr></thead>
+                <tbody id="recentOrders"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div class="card">
+              <div class="card-head"><div><h3>健康预警</h3><div class="sub">异常体征与未闭环事件</div></div><a class="btn btn-sm btn-soft" href="health.html">查看</a></div>
+              <div class="card-body">
+                <ul class="list-clean" id="healthAlerts"></ul>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>快捷操作</h3></div>
+              <div class="card-body">
+                <div class="quick-actions">
+                  <button class="quick-action" onclick="location.href='orders.html'"><b>+ 新建订单</b><span>选择老人和服务项目</span></button>
+                  <button class="quick-action" onclick="location.href='orders.html'"><b>派单 / 接单</b><span>按护工与班次匹配</span></button>
+                  <button class="quick-action" onclick="location.href='health.html'"><b>登记事件</b><span>设备告警或家属呼叫</span></button>
+                  <button class="quick-action" onclick="App.toast('补贴申报页面由成员5接入')"><b>补贴申报</b><span>订单与工时关联</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="page-foot">
+          <span>演示数据：M3T2030 联调批次 · 不连接正式 Data 库</span>
+          <span class="mono">main · frontend shell</span>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/js/mock.js"></script>
+  <script>
+    window.initDashboardPage = function () {
+      const orders = MOCK.orders.slice(0, 6);
+      document.getElementById("recentOrders").innerHTML = orders.map(o => `
+        <tr>
+          <td><span class="mono">${o.id}</span><span class="sub">${o.remark}</span></td>
+          <td>${o.elder}</td>
+          <td>${o.service}</td>
+          <td>${o.appointment}</td>
+          <td>${App.statusBadge(o.status)}</td>
+        </tr>`).join("");
+      const alerts = [
+        ["danger", "M3T2030阳光老人02 · 跌倒告警", "紧急事件待响应 · 截止 09:35", "2分钟前"],
+        ["warn", "M3T2030阳光老人01 · 收缩压 148 mmHg", "已标记异常，待复核", "12分钟前"],
+        ["warn", "M3T2030阳光老人03 · 血氧 91%", "设备告警，处置中", "26分钟前"]
+      ];
+      document.getElementById("healthAlerts").innerHTML = alerts.map(([type, title, desc, time]) => `
+        <li><span class="dot ${type}"></span><div><b>${title}</b><span>${desc}</span></div><time>${time}</time></li>`).join("");
+    };
+  </script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
