@@ -1,17 +1,20 @@
-# M5 后端查询接口（初版 · 只读）
+# M5 后端查询接口（只读 · 已对齐组长 2026-12-04 公共规范）
 
-成员5 交付的 M5 基础查询接口，契约见 `frontend/docs/m5-接口契约.md`。
+路由前缀 `/api/m5/`（组长模块前缀方案）；分页 `page`/`page_size`；成功响应
+`code/message/data`（code=0），错误响应 `code/message/details`。契约见 `frontend/docs/m5-接口契约.md`（v0.2）。
 
 ## 接口清单（全部只读）
 
 | 方法+路径 | 数据来源 | 说明 |
 |---|---|---|
-| `GET /api/subsidy/applications` | `vw_M5_ApplicationProgress` | 申报列表，分页 `page/page_size` + `settle_cycle/audit_status/pay_status/progress_stage/keyword` 筛选 |
-| `GET /api/subsidy/applications/{id}` | 同上 | 申报详情主表，404 不存在 |
-| `GET /api/subsidy/applications/{id}/items` | `vw_M5_SubsidyTrace` | 申报明细追溯（trace_result / reconcile_gap / actual_ratio） |
-| `GET /api/quality/rectifications` | `dbo.rectification`（JOIN sys_user/caregiver/service_org） | 整改列表，状态/范围/限制/机构/护工筛选 + 留痕轮数 |
-| `GET /api/quality/rectifications/{id}/logs` | `dbo.rectification_review_log` | 复查留痕（1:0..N，空数组=未复查，正常态） |
-| `GET /api/quality/blocks` | `vw_M5_OrgBlocked` + `vw_M5_CaregiverBlocked` | 机构/护工限制看板，M2 派单可复用 |
+| `GET /api/m5/subsidy/applications` | `vw_M5_ApplicationProgress` | 申报列表，分页 + `settle_cycle/audit_status/pay_status/progress_stage/keyword` 筛选 |
+| `GET /api/m5/subsidy/applications/{id}` | 同上 | 申报详情主表，404 不存在 |
+| `GET /api/m5/subsidy/applications/{id}/items` | `vw_M5_SubsidyTrace` | 申报明细追溯（trace_result / reconcile_gap / actual_ratio） |
+| `GET /api/m5/quality/rectifications` | `dbo.rectification`（JOIN sys_user/caregiver/service_org） | 整改列表，状态/范围/限制/机构/护工筛选 + 留痕轮数 |
+| `GET /api/m5/quality/rectifications/{id}/logs` | `dbo.rectification_review_log` | 复查留痕（1:0..N，空数组=未复查，正常态） |
+| `GET /api/m5/quality/blocks` | `vw_M5_OrgBlocked` + `vw_M5_CaregiverBlocked` | 机构/护工限制看板，M2 派单可复用 |
+
+成功响应示例：`{"code": 0, "message": "ok", "data": {"items": [...], "total": 20, "page": 1, "page_size": 5}}`
 
 ## 运行（独立自测）
 

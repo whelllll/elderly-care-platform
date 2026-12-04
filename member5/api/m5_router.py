@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
 """M5 补贴与质量管理 · 基础查询接口（只读）。
 
-对应 frontend/docs/m5-接口契约.md §一/§二 的查询部分：
-  GET /api/subsidy/applications               申报列表   ← vw_M5_ApplicationProgress
-  GET /api/subsidy/applications/{id}          申报详情   ← vw_M5_ApplicationProgress
-  GET /api/subsidy/applications/{id}/items    申报明细   ← vw_M5_SubsidyTrace
-  GET /api/quality/rectifications             整改列表   ← dbo.rectification
-  GET /api/quality/rectifications/{id}/logs   复查留痕   ← dbo.rectification_review_log
-  GET /api/quality/blocks                     限制看板   ← vw_M5_OrgBlocked + vw_M5_CaregiverBlocked
+对应 frontend/docs/m5-接口契约.md §一/§二 的查询部分（路由前缀 /api/m5/ 按组长
+2026-12-04 公共后端规范；成功响应统一 code/message/data，错误 code/message/details）：
+  GET /api/m5/subsidy/applications               申报列表   ← vw_M5_ApplicationProgress
+  GET /api/m5/subsidy/applications/{id}          申报详情   ← vw_M5_ApplicationProgress
+  GET /api/m5/subsidy/applications/{id}/items    申报明细   ← vw_M5_SubsidyTrace
+  GET /api/m5/quality/rectifications             整改列表   ← dbo.rectification
+  GET /api/m5/quality/rectifications/{id}/logs   复查留痕   ← dbo.rectification_review_log
+  GET /api/m5/quality/blocks                     限制看板   ← vw_M5_OrgBlocked + vw_M5_CaregiverBlocked
 
 写入接口（新建申报/审核流转/整改提交复查）在成员2 统一鉴权与事务规范就绪后接入，
 必须走 usp_M5_* 存储过程（52162/52177 等校验在过程内），禁止旁路直改表。
@@ -20,15 +21,24 @@ try:  # 并入公共工程（包导入）与独立自测（顶层模块）双兼
 except ImportError:
     from db import fetch_all
 
-router = APIRouter(prefix="/api", tags=["M5-补贴与质量"])
+router = APIRouter(prefix="/api/m5", tags=["M5-补贴与质量"])
 
 PAGE_MAX = 200
 
 
+def ok(data):
+    """成功响应统一包装：code/message/data（组长 2026-12-04 公共后端规范）。"""
+    return {"code": 0, "message": "ok", "data": data}
+
+
+def fail(status: int, code: int, message: str, details=None):
+    """错误响应统一结构：code/message/details。"""
+    raise HTTPException(status, detail={"code": code, "message": message, "details": details or {}})
+
+
 def _page(page: int, page_size: int) -> tuple[int, int]:
     if page < 1 or page_size < 1 or page_size > PAGE_MAX:
-        raise HTTPException(422, detail={"code": 422, "message": "分页参数非法",
-                                         "details": {"page": page, "page_size": page_size}})
+        fail(422, 422, "分页参数非法", {"page": page, "page_size": page_size})
     return page, page_size
 
 
@@ -80,7 +90,7 @@ def list_applications(
             ORDER BY settle_cycle DESC, application_id
             OFFSET ? ROWS FETCH NEXT ? ROWS ONLY""",
         (*params, offset, page_size))
-    return {"items": items, "total": total, "page": page, "page_size": page_size}
+    return ok({"items": items, "total": total, "page": page, "page_size": page_size})
 
 
 @router.get("/subsidy/applications/{application_id}")
@@ -96,9 +106,8 @@ def get_application(application_id: int):
            FROM vw_M5_ApplicationProgress WHERE application_id = ?""",
         (application_id,))
     if not rows:
-        raise HTTPException(404, detail={"code": 404, "message": "申报单不存在",
-                                         "details": {"application_id": application_id}})
-    return rows[0]
+        fail(404, 404, "申报单不存在", {"application_id": application_id})
+    return ok(rows[0])
 
 
 @router.get("/subsidy/applications/{application_id}/items")
@@ -106,8 +115,7 @@ def list_application_items(application_id: int):
     """申报明细追溯（vw_M5_SubsidyTrace 口径：订单→工时→补贴，含 trace_result/reconcile_gap）。"""
     if not fetch_all("SELECT 1 AS ok FROM subsidy_application WHERE application_id = ?",
                      (application_id,)):
-        raise HTTPException(404, detail={"code": 404, "message": "申报单不存在",
-                                         "details": {"application_id": application_id}})
+        fail(404, 404, "申报单不存在", {"application_id": application_id})
     items = fetch_all(
         """SELECT item_id, application_id, settle_cycle, elder_id, order_id,
                   service_id, service_name, charge_unit, is_subsidizable,
@@ -117,7 +125,7 @@ def list_application_items(application_id: int):
                   trace_result, reconcile_gap, actual_ratio
            FROM vw_M5_SubsidyTrace WHERE application_id = ? ORDER BY item_id""",
         (application_id,))
-    return {"items": items, "total": len(items)}
+    return ok({"items": items, "total": len(items)})
 
 
 # ---------- 二、质量监管 ----------
@@ -176,15 +184,14 @@ def list_rectifications(
             ORDER BY r.rectify_id DESC
             OFFSET ? ROWS FETCH NEXT ? ROWS ONLY""",
         (*params, offset, page_size))
-    return {"items": items, "total": total, "page": page, "page_size": page_size}
+    return ok({"items": items, "total": total, "page": page, "page_size": page_size})
 
 
 @router.get("/quality/rectifications/{rectify_id}/logs")
 def list_rectification_logs(rectify_id: int):
     """复查留痕（基数 1:0..N，未复查单返回空数组是正常态；review_seq 递增）。"""
     if not fetch_all("SELECT 1 AS ok FROM dbo.rectification WHERE rectify_id = ?", (rectify_id,)):
-        raise HTTPException(404, detail={"code": 404, "message": "整改单不存在",
-                                         "details": {"rectify_id": rectify_id}})
+        fail(404, 404, "整改单不存在", {"rectify_id": rectify_id})
     logs = fetch_all(
         """SELECT lg.review_log_id AS log_id, lg.rectify_id, lg.review_seq, lg.review_result,
                   lg.review_time, lg.reviewer_id, u.real_name AS reviewer_name,
@@ -193,7 +200,7 @@ def list_rectification_logs(rectify_id: int):
            LEFT JOIN dbo.sys_user AS u ON u.user_id = lg.reviewer_id
            WHERE lg.rectify_id = ? ORDER BY lg.review_seq""",
         (rectify_id,))
-    return {"items": logs, "total": len(logs)}
+    return ok({"items": logs, "total": len(logs)})
 
 
 @router.get("/quality/blocks")
@@ -215,4 +222,4 @@ def list_blocks():
            LEFT JOIN dbo.caregiver AS c ON c.caregiver_id = b.caregiver_id
            LEFT JOIN dbo.service_org AS g ON g.org_id = b.org_id
            ORDER BY b.caregiver_id""")
-    return {"org_blocked": org_blocked, "caregiver_blocked": caregiver_blocked}
+    return ok({"org_blocked": org_blocked, "caregiver_blocked": caregiver_blocked})
