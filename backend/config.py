@@ -51,13 +51,15 @@ class ResponseCodes(BaseModel):
 
 class Settings(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
-    # 仅 bootstrap/test 两档。真实资源档位与 Runtime 工厂属 P0.5b，尚未引入；
-    # 现在把 profile 设为 "server" 会直接构造失败，属于预期的显式拒绝。
-    profile: Literal["bootstrap", "test"] = "bootstrap"
+    # bootstrap：不读数据库、不装配任何资源（默认）
+    # test     ：只允许注入替身资源，供无数据库测试使用
+    # server   ：装配真实 Database + SessionStore，需要显式启用（P0.5b）
+    profile: Literal["bootstrap", "test", "server"] = "bootstrap"
     api_prefix: str = "/api"
     enabled_modules: tuple[str, ...] = ()
-    # 以下三项对外部尚无行为影响，属 P0.5b 装配时才接线的候选配置。
-    # strict=True：只接受真正的 int，避免 "1800" 这类字符串被静默强转。
+    # server profile 下由 runtime_factory 读取，用于 LoginService(organization_names=...)。
+    # 该值决定 Principal.audit_org（审核单位留痕），必须是服务端配置，不接受客户端提交。
+    organization_names_file: str | None = None
     cors_origins: tuple[str, ...] = ()
     session_idle_seconds: int = Field(default=MAX_IDLE_SECONDS, strict=True)
     session_max_seconds: int = Field(default=MAX_LIFETIME_SECONDS, strict=True)
@@ -115,6 +117,15 @@ class Settings(BaseModel):
             raise ValueError("会话最长有效期不得短于空闲期限。")
         return self
 
+    @field_validator("organization_names_file")
+    @classmethod
+    def existing_optional_path(cls, value):
+        if value is None:
+            return None
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("organization_names_file 必须是非空路径或 null。")
+        return value
+
     @classmethod
     def from_env(cls):
         modules = _split_env("ELDERCARE_ENABLED_MODULES")
@@ -125,6 +136,7 @@ class Settings(BaseModel):
         return cls(profile=os.environ.get("ELDERCARE_API_PROFILE", "bootstrap"),
                    api_prefix=os.environ.get("ELDERCARE_API_PREFIX", "/api"),
                    enabled_modules=modules,
+                   organization_names_file=(os.environ.get("ELDERCARE_ORGANIZATION_NAMES_FILE") or "").strip() or None,
                    cors_origins=_split_env("ELDERCARE_CORS_ORIGINS"),
                    session_idle_seconds=_int_env("ELDERCARE_SESSION_IDLE_SECONDS", MAX_IDLE_SECONDS),
                    session_max_seconds=_int_env("ELDERCARE_SESSION_MAX_SECONDS", MAX_LIFETIME_SECONDS))

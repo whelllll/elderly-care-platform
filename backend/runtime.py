@@ -5,6 +5,15 @@ from typing import Callable, ContextManager, Protocol, Any
 from persistence_python.permissions.types import Principal
 
 
+class RuntimeConfigurationError(RuntimeError):
+    """真实资源装配失败。
+
+    只在启动期抛出，用于"环境变量缺失 / 配置非法 / 模块未实现"这类**必须让进程起不来**的情况。
+    故意不被任何宽的 ``except Exception`` 吞掉：静默降级成 bootstrap 会让"以为在跑真库、
+    实际全 503"的事故完全看不出来。
+    """
+
+
 class DatabaseResource(Protocol):
     def session(self) -> ContextManager[Any]: ...
     def close(self) -> None: ...
