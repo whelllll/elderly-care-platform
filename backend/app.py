@@ -1,4 +1,13 @@
-"""Application factory. A1 intentionally provides no real DB runtime factory."""
+"""Application factory.
+
+三档运行模式：
+
+* ``bootstrap``（默认）：不读数据库、不装配资源，``/health/ready`` 恒 503。
+* ``test``：只允许注入替身资源，供无数据库测试使用。
+* ``server``：由 ``runtime_factory.build_runtime`` 装配真实 Database + SessionStore。
+
+``server`` 档位的装配失败**必须让进程起不来**，绝不降级为 bootstrap。
+"""
 from contextlib import asynccontextmanager
 from collections.abc import Callable, Sequence
 
@@ -6,11 +15,37 @@ from fastapi import FastAPI
 from starlette.concurrency import run_in_threadpool
 
 from .config import Settings
-from .runtime import Runtime
+from .runtime import Runtime, RuntimeConfigurationError
 from .registry import RouterProvider, register_modules
 from .logging import RequestLogMiddleware
 from .errors import register_handlers
 from .modules.health import router as health_router
+
+
+def _collect_providers(settings: Settings,
+                       router_providers: Sequence[RouterProvider]) -> list[RouterProvider]:
+    """补齐模块路由。
+
+    bootstrap/test 保持"只认显式传入"（既有测试依赖该语义）；
+    server 额外从 ``module_index`` 取已实现的模块，缺实现则显式报错。
+    """
+    providers = list(router_providers)
+    if settings.profile != "server":
+        return providers
+
+    from .module_index import available_providers      # 延迟导入：非 server 路径不引入
+    index = available_providers()
+    supplied = {provider.name for provider in providers}
+    for name in settings.enabled_modules:
+        if name in supplied:
+            continue
+        provider = index.get(name)
+        if provider is None:
+            raise RuntimeConfigurationError(
+                f"模块 {name!r} 尚无路由实现，不能启用；已实现模块：{sorted(index) or '无'}")
+        providers.append(provider)
+        supplied.add(name)
+    return providers
 
 
 def create_app(settings: Settings | None = None, *,
@@ -20,15 +55,22 @@ def create_app(settings: Settings | None = None, *,
     if runtime_factory is not None and settings.profile != "test":
         raise ValueError("A1 accepts injected resources only in the explicit test profile")
 
+    providers = _collect_providers(settings, router_providers)
+
     @asynccontextmanager
     async def lifespan(app):
         runtime = None
         app.state.runtime = None
+        factory = runtime_factory
+        if factory is None and settings.profile == "server":
+            # 延迟导入：bootstrap 路径不应把持久层依赖带进来。
+            from .runtime_factory import build_runtime
+            factory = lambda: build_runtime(settings)
         try:
-            if settings.enabled_modules and runtime_factory is None:
+            if settings.enabled_modules and factory is None:
                 raise ValueError("Enabled protected modules require explicit test resources in A1")
-            if runtime_factory is not None:
-                runtime = await run_in_threadpool(runtime_factory)
+            if factory is not None:
+                runtime = await run_in_threadpool(factory)
                 await run_in_threadpool(runtime.start)
                 app.state.runtime = runtime
             yield
@@ -43,5 +85,5 @@ def create_app(settings: Settings | None = None, *,
     register_handlers(app)
     app.add_middleware(RequestLogMiddleware)
     app.include_router(health_router, tags=["health"])
-    register_modules(app, settings, router_providers)
+    register_modules(app, settings, providers)
     return app
