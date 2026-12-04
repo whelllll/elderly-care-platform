@@ -163,14 +163,22 @@ curl.exe -s "http://127.0.0.1:8000/api/demo/orders?page=0" -H "Authorization: Be
 
 未列出的状态按 4xx→`VALIDATION_ERROR`、5xx→`INTERNAL_ERROR` 归类兜底。
 
-### 三个需要说明的取舍
+### 三处取舍（均 **待组长确认**，当前按现有实现保留）
 
-1. **`INTERNAL_ERROR` 是兜底码，不在 6 个业务码里。** 任务书给的 6 个码没有"服务端自身出错"这一档；
+> 状态标记：`待组长确认`。在确认前不得对外宣布为最终规范；调整时只改
+> `ResponseCodes` 与 `HTTP_STATUS_POLICY` 两处，路由无需改动。
+
+1. **`INTERNAL_ERROR` 是兜底码，不在 6 个业务码里。** `待组长确认`。
+   任务书给的 6 个码没有"服务端自身出错"这一档；
    若把 500 也映射成 `DEPENDENCY_UNAVAILABLE`,会把程序缺陷伪装成"依赖抖动"，排障时误导最深。
    若组长要求严格只保留 6 个码，需要明确 500 的归属，本模块不私自决定。
-2. **405 没有独立业务码。** 方法不被支持属于"请求形式不被接受",归 `VALIDATION_ERROR`。
+2. **405 没有独立业务码。** `待组长确认`。方法不被支持属于"请求形式不被接受",归 `VALIDATION_ERROR`。
    要区分 404/405 的客户端，请看 HTTP 状态码；业务码层面不为此新增第 7、8 个码。
-3. **`HTTP_ERROR` 已彻底移除。** 历史上 404/405/409 全落它，前端无法区分"路径写错"和"状态不允许"。
+3. **409 不携带业务说明。** `待组长确认`。`HTTPException.detail` 一律丢弃（可能含 SQL/连接串/内部路径），
+   因此冲突时前端只能显示固定文案。建议后续由路由通过受控 `details` 字段表达当前状态。
+
+已确定的部分（不属于待确认）：`HTTP_ERROR` 已彻底移除；`RESOURCE_UNAVAILABLE` 更名为
+`DEPENDENCY_UNAVAILABLE`;422 只回 `error_count`。
 
 ### details 规则
 
