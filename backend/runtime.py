@@ -11,7 +11,15 @@ class DatabaseResource(Protocol):
 
 
 class SessionResolver(Protocol):
+    """现有 SessionStore 的结构接口，不是替代实现。
+
+    ``resolve`` 供认证依赖使用；``login``/``logout`` 供公共认证路由使用（P0.5b 接线）。
+    三者都必须落在同一个 SessionStore 实例上——本层不缓存、不派生、不另存任何凭证。
+    """
+
+    def login(self, username: str, password: str) -> str: ...
     def resolve(self, session: Any, token: str) -> Principal: ...
+    def logout(self, token: str) -> None: ...
 
 
 @dataclass

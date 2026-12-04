@@ -10,9 +10,18 @@ from .dependencies import get_principal
 
 @dataclass(frozen=True)
 class RouterProvider:
+    """一个模块的路由包及其挂载前缀。
+
+    ``require_auth`` 默认 True：注册层给该模块每条路由加 ``get_principal`` 兜底认证。
+    仅当模块内**部分**路由必须匿名可访问时（例如 /api/common/login）才置 False；
+    置 False 不等于放行——保护仍需由路由自身依赖（CurrentPrincipal / extract_token）提供，
+    tests/api/contract/test_registry_auth.py 与公共路由白名单测试共同守住这一点。
+    """
+
     name: str
     router: APIRouter
     prefix: str
+    require_auth: bool = True
 
 
 def _template_marker(prefix: str):
@@ -35,5 +44,8 @@ def register_modules(app: FastAPI, settings: Settings, providers: Sequence[Route
         if not provider.prefix.startswith("/") or provider.prefix.endswith("/"):
             raise ValueError("Invalid module prefix")
         prefix = settings.api_prefix + provider.prefix
+        dependencies = [Depends(_template_marker(prefix))]
+        if provider.require_auth:
+            dependencies.append(Depends(get_principal))
         app.include_router(provider.router, prefix=prefix, tags=[name],
-                           dependencies=[Depends(_template_marker(prefix)), Depends(get_principal)])
+                           dependencies=dependencies)
