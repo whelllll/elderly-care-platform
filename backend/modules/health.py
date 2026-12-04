@@ -30,7 +30,7 @@ def ready(request: Request):
             "profile": settings.profile,
             "enabled_modules": list(settings.enabled_modules),
         })
-    return error(request, 503, "unavailable", "真实资源尚未验证就绪。", {
+    return error(request, 503, "dependency_unavailable", "真实资源尚未验证就绪。", {
         "ready": False,
         "profile": settings.profile,
         "injected_resources_initialized": initialized,

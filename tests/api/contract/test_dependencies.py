@@ -76,7 +76,7 @@ def test_unavailable_resource_has_uniform_503_without_opening_session(harness, a
     app.dependency_overrides[get_runtime] = unavailable
     response = client.get("/api/probe/ok", headers=auth)
     assert response.status_code == 503
-    assert response.json()["code"] == "RESOURCE_UNAVAILABLE"
+    assert response.json()["code"] == "DEPENDENCY_UNAVAILABLE"
     assert "SECRET" not in response.text
     assert db.events == []
 
