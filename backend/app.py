@@ -73,10 +73,15 @@ def create_app(settings: Settings | None = None, *,
                 try:
                     runtime = await run_in_threadpool(factory)
                     await run_in_threadpool(runtime.start)
+                except RuntimeConfigurationError:
+                    # 装配层已输出"固定文案 + 已切断异常链"的可操作错误
+                    # （缺 URL / 单 Worker 被拒 / 初始化失败等）。再泛化一次会把
+                    # "请检查 --workers" 变成"请检查数据库"，反而误导运维。
+                    raise
                 except Exception:
                     if settings.profile == "server":
                         raise RuntimeConfigurationError(
-                            "server Runtime 启动失败，请检查 ELDERCARE_DATABASE_URL 和服务端配置。") from None
+                            "server Runtime 启动失败，详情已脱敏；请检查服务端配置。") from None
                     raise
                 app.state.runtime = runtime
             yield
@@ -85,6 +90,8 @@ def create_app(settings: Settings | None = None, *,
             if runtime is not None:
                 try:
                     await run_in_threadpool(runtime.close)
+                except RuntimeConfigurationError:
+                    raise
                 except Exception:
                     if settings.profile == "server":
                         raise RuntimeConfigurationError("server Runtime 资源关闭失败。") from None

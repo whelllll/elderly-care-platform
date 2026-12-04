@@ -65,6 +65,15 @@ def load_organization_names(settings: Settings) -> dict[str, str]:
     return data
 
 
+def _close_safely(database) -> None:
+    """构造失败后的回收。清理本身失败也不得掩盖原始错误。"""
+    try:
+        database.close()
+    except Exception:
+        # 清理失败也可能包含驱动凭据；仍以固定错误退出，不输出异常链。
+        pass
+
+
 def build_runtime(settings: Settings) -> Runtime:
     """装配真实 Database + LoginService + SessionStore。
 
@@ -74,6 +83,8 @@ def build_runtime(settings: Settings) -> Runtime:
     if settings.profile != "server":
         raise RuntimeConfigurationError("build_runtime 只用于 server profile。")
 
+    # 单 Worker 护栏必须在读取连接串之前：spawn 子进程应当在这里就被拒绝，
+    # 不该先读 URL（否则日志/错误里会暴露"它已经走到读配置这一步"）。
     ensure_single_worker()
     url = database_url()
     organization_names = load_organization_names(settings)
@@ -85,11 +96,12 @@ def build_runtime(settings: Settings) -> Runtime:
                                 ttl_seconds=settings.session_idle_seconds,
                                 max_lifetime_seconds=settings.session_max_seconds)
         return Runtime(database, sessions, initializer=database.initialize)
+    except RuntimeConfigurationError:
+        # 已经是脱敏后的可操作错误，保留文案（仍需回收已建引擎）。
+        if database is not None:
+            _close_safely(database)
+        raise
     except Exception:
         if database is not None:
-            try:
-                database.close()
-            except Exception:
-                # 清理失败也可能包含驱动凭据；仍以固定错误退出，不输出异常链。
-                pass
+            _close_safely(database)
         raise RuntimeConfigurationError("server Runtime 资源装配失败，请检查数据库及服务端配置。") from None
