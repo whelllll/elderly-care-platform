@@ -104,10 +104,14 @@ def test_server_profile_rejects_unimplemented_module_before_start():
         create_app(Settings(profile="server", enabled_modules=("m2",)))
 
 
-def test_module_index_is_empty_until_m2_lands():
-    # 这条断言是"诚实性守卫"：M2 落地时必须同步修改这里与登记表，
-    # 否则会出现"以为启用了 m2、其实是空表"。
-    assert available_providers() == {}
+def test_module_index_registers_common_but_not_m2_yet():
+    # 诚实性守卫：只有已实现且有测试覆盖的模块才能登记。
+    # common 已实现（login/logout/me）；m2 尚未实现，启用它必须仍然报错。
+    index = available_providers()
+    assert "common" in index
+    assert "m2" not in index
+    # common 含匿名端点（login），因此不得给它加注册层兜底认证。
+    assert index["common"].require_auth is False
 
 
 def test_bootstrap_profile_is_unchanged():
