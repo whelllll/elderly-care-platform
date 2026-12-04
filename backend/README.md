@@ -137,6 +137,52 @@ curl.exe -s "http://127.0.0.1:8000/api/demo/orders?page=0" -H "Authorization: Be
 
 示例不占用 `/api/m1`..`/api/m5` 与 `/api/common` 的任何路径；`/api/m2/orders` 与 `/api/common/login` 仍为 404。
 
+## 统一错误码（B0）
+
+业务码只有一处定义：`backend/config.py` 的 `ResponseCodes`。状态码→业务码的翻译只有一处：
+`backend/errors.py` 的 `HTTP_STATUS_POLICY`。**路由与其它模块不得硬编码业务码字符串。**
+
+信封：
+
+```
+成功 200/201  {"code":"SUCCESS","message":"成功","data":{...}}
+失败 4xx/5xx  {"code":"<业务码>","message":"<固定文案>","details":{...}}
+```
+
+| HTTP | 业务码 | 固定文案 | 触发 |
+| --- | --- | --- | --- |
+| 200/201 | `SUCCESS` | 成功 | 正常 |
+| 401 | `AUTHENTICATION_REQUIRED` | 需要有效登录会话。 | 无 / 坏 / 过期 token；登录失败 |
+| 403 | `ACCESS_DENIED` | 不允许访问该资源。 | RBAC 拒绝、越权、对象不存在 |
+| 404 | `NOT_FOUND` | 请求的资源不存在。 | 路由不存在 |
+| 405 | `VALIDATION_ERROR` | 该资源不支持此请求方法。 | 方法不匹配（见下） |
+| 409 | `CONFLICT` | 当前状态不允许该操作。 | 业务状态冲突 |
+| 422 | `VALIDATION_ERROR` | 请求参数不合法。 | 参数/查询模型校验失败 |
+| 500 | `INTERNAL_ERROR` | 服务器暂时无法完成请求。 | 未识别异常 / SQLAlchemy 异常 |
+| 503 | `DEPENDENCY_UNAVAILABLE` | 依赖服务不可用，请稍后重试。 | Runtime 未就绪等 |
+
+未列出的状态按 4xx→`VALIDATION_ERROR`、5xx→`INTERNAL_ERROR` 归类兜底。
+
+### 三个需要说明的取舍
+
+1. **`INTERNAL_ERROR` 是兜底码，不在 6 个业务码里。** 任务书给的 6 个码没有"服务端自身出错"这一档；
+   若把 500 也映射成 `DEPENDENCY_UNAVAILABLE`,会把程序缺陷伪装成"依赖抖动"，排障时误导最深。
+   若组长要求严格只保留 6 个码，需要明确 500 的归属，本模块不私自决定。
+2. **405 没有独立业务码。** 方法不被支持属于"请求形式不被接受",归 `VALIDATION_ERROR`。
+   要区分 404/405 的客户端，请看 HTTP 状态码；业务码层面不为此新增第 7、8 个码。
+3. **`HTTP_ERROR` 已彻底移除。** 历史上 404/405/409 全落它，前端无法区分"路径写错"和"状态不允许"。
+
+### details 规则
+
+| 场景 | details |
+| --- | --- |
+| 422 | `{"error_count": n}` —— **只给条数**。Pydantic 的 `input`/`msg` 可能包含请求体原值（密码、Token），一律不回显 |
+| 503（Runtime 未就绪） | `{"ready": false}` |
+| 其余 4xx/5xx | `{}` |
+
+`HTTPException.detail` **一律丢弃**：它可能被人塞进 SQL、连接串或内部路径。
+业务冲突的具体说明应由路由通过受控字段表达，而不是异常文本。
+
 ## 组件及扩展契约
 
 - Runtime接收兼容现有Database.session()/close()、SessionStore.resolve(session,token)的结构接口，不实现第二套事务/登录逻辑。工厂只组装容器，资源获取放start/initializer，close清理部分初始化资源。

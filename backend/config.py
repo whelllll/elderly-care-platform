@@ -39,14 +39,22 @@ def _int_env(name: str, default: int) -> int:
 
 
 class ResponseCodes(BaseModel):
+    """对外业务码。与 HTTP 状态码分离：状态码表达协议语义，业务码表达可判断的原因。
+
+    字段名是内部键（``error()`` 用它做 getattr），值才是对客户端的字符串码。
+    业务码只在这里定义一处，路由与异常处理都不得硬编码字符串。
+    """
+
     model_config = ConfigDict(frozen=True)
     success: str = "SUCCESS"
     authentication: str = "AUTHENTICATION_REQUIRED"
     access_denied: str = "ACCESS_DENIED"
     validation: str = "VALIDATION_ERROR"
-    unavailable: str = "RESOURCE_UNAVAILABLE"
+    not_found: str = "NOT_FOUND"
+    conflict: str = "CONFLICT"
+    dependency_unavailable: str = "DEPENDENCY_UNAVAILABLE"
+    # 500 兜底码：6 个业务码里没有"服务端自身出错"这一档，见 README「错误码」一节。
     internal: str = "INTERNAL_ERROR"
-    http_error: str = "HTTP_ERROR"
 
 
 class Settings(BaseModel):
