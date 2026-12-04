@@ -100,11 +100,22 @@ def test_out_of_scope_detail_is_403_not_404(demo):
     assert response.json()["code"] == "ACCESS_DENIED"
 
 
-def test_forged_client_identity_is_ignored(demo):
+def test_forged_identity_in_query_string_is_rejected(demo):
+    # PageParams 系模型 extra="forbid"：身份参数不属于查询契约，直接 422。
     client, _ = demo
     response = client.get("/api/demo/orders?user_id=999&role_code=SYS_ADMIN", headers=CAREGIVER)
-    # 查询串里的身份参数要么被拒绝（422），要么被忽略；绝不能扩大范围。
-    assert response.status_code == 422 or response.json()["data"]["total"] == 2
+    assert response.status_code == 422
+    assert response.json()["details"] == {"error_count": 2}
+
+
+def test_forged_identity_in_headers_is_ignored(demo):
+    # 请求头伪装角色不得扩大范围：身份只来自服务端 SessionStore.resolve。
+    client, state = demo
+    response = client.get("/api/demo/orders", headers={
+        **CAREGIVER, "X-Role-Code": "SYS_ADMIN", "X-User-Id": "999", "Cookie": "role=SYS_ADMIN"})
+    assert response.status_code == 200
+    assert response.json()["data"]["total"] == 2
+    assert {item["order_id"] for item in response.json()["data"]["items"]} == {502, 503}
 
 
 # ---------------------------------------------------------------- 401
