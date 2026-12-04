@@ -70,14 +70,25 @@ def create_app(settings: Settings | None = None, *,
             if settings.enabled_modules and factory is None:
                 raise ValueError("Enabled protected modules require explicit test resources in A1")
             if factory is not None:
-                runtime = await run_in_threadpool(factory)
-                await run_in_threadpool(runtime.start)
+                try:
+                    runtime = await run_in_threadpool(factory)
+                    await run_in_threadpool(runtime.start)
+                except Exception:
+                    if settings.profile == "server":
+                        raise RuntimeConfigurationError(
+                            "server Runtime 启动失败，请检查 ELDERCARE_DATABASE_URL 和服务端配置。") from None
+                    raise
                 app.state.runtime = runtime
             yield
         finally:
             app.state.runtime = None
             if runtime is not None:
-                await run_in_threadpool(runtime.close)
+                try:
+                    await run_in_threadpool(runtime.close)
+                except Exception:
+                    if settings.profile == "server":
+                        raise RuntimeConfigurationError("server Runtime 资源关闭失败。") from None
+                    raise
 
     app = FastAPI(title="ElderCare API bootstrap (A1)", lifespan=lifespan)
     app.state.settings = settings

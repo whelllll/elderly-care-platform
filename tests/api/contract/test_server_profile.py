@@ -81,7 +81,7 @@ def test_server_startup_failure_is_not_swallowed(monkeypatch):
     monkeypatch.setattr(rf, "build_runtime", lambda settings: runtime)
 
     app = create_app(Settings(profile="server"))
-    with pytest.raises(RuntimeError, match="database unreachable"):
+    with pytest.raises(RuntimeConfigurationError, match="server Runtime 启动失败"):
         with TestClient(app):
             pass
     # 启动失败后 app 不得残留"半初始化"的 runtime。

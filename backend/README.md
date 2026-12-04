@@ -35,7 +35,7 @@ $env:ELDERCARE_ENABLED_MODULES = ''            # 留空 = 不启用任何业务�
 # 可选：审核单位名称（服务端配置，决定 Principal.audit_org，绝不接受客户端提交）
 # $env:ELDERCARE_ORGANIZATION_NAMES_FILE = 'C:\cfg\organization_names.json'
 
-python -m uvicorn backend.app:create_app --factory --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
+python -m backend.server --host 127.0.0.1 --port 8000
 ```
 
 `organization_names_file` 是 `{"username": "审核单位名称"}` 的 JSON。文件缺失或格式非法 → 启动期失败（错误的值会静默污染 M3/M5 审核单位留痕）。
@@ -59,6 +59,12 @@ python -m uvicorn backend.app:create_app --factory --host 127.0.0.1 --port 8000 
 `SessionStore` 是**进程内字典**（`persistence_python/security/session.py`）。多 worker 时令牌只在其中一个进程有效，表现为**随机 401 且不可复现**。
 单进程下这是安全的；多进程需要共享会话存储，属未决架构变更，本阶段不做，也不假装支持。
 
+server 部署使用 `python -m backend.server`：入口固定 `workers=1`、关闭 reload、强制 lifespan，
+传入 `--workers 2` 或设置 `WEB_CONCURRENCY` 为非 `1` 值会在启动前非零退出。
+Runtime 也会在读取数据库 URL 前拒绝 multiprocessing 派生进程（包括 Uvicorn 多 Worker）。
+不要直接用多 Worker 的 Uvicorn 命令：虽然子进程会拒绝初始化，其 supervisor 仍可能重启子进程。
+此护栏针对支持的单进程启动方式，不提供跨主机/多个独立实例的会话一致性。
+
 ### 仍未接线（不得宣称已具备）
 
 | 项 | 状态 |
@@ -77,11 +83,16 @@ backend.runtime.RuntimeConfigurationError: 模块 'm2' 尚无路由实现，不�
 
 ```powershell
 $env:ELDERCARE_API_PROFILE = 'server'   # 不设 ELDERCARE_DATABASE_URL
-python -m uvicorn backend.app:create_app --factory --port 8011 --workers 1
-# 退出码 3；stderr: RuntimeConfigurationError: server profile 必须提供 ELDERCARE_DATABASE_URL；拒绝以缺省配置启动。
+python -m backend.server --port 8011
+# 退出码 3；stderr: RuntimeConfigurationError: server Runtime 启动失败，请检查 ELDERCARE_DATABASE_URL 和服务端配置。
 # ERROR: Application startup failed. Exiting.
 # 端口不监听
 ```
+
+连接串解析、资源装配、初始化和关闭失败均只向启动日志输出固定脱敏错误，抑制底层异常链；
+不输出驱动原文、连接串或密码。构造失败会关闭已创建的 Database，且不会降级为 bootstrap。
+`tests/api/contract/test_runtime_safety.py` 覆盖真实 URL 解析、真实 Uvicorn stderr/非零退出、
+单 Worker 入口及真实 spawn 拒绝；资源初始化/关闭失败采用替身，未验证真实数据库。
 
 `/health/ready` 的 200 是**启动期一次性证据**（`Database.initialize()` 曾成功），不是持续连通性探针：运行中数据库掉线不会让它立刻变 503。
 
