@@ -1,6 +1,6 @@
 # 公共 FastAPI A1 最小底座
 
-本阶段只有公共组装及无数据库测试。没有M2订单列表、登录/注销或任何业务写端点；A2须另行批准。原DAO、SQL、DataScope规则及未提交Reason修复未改。
+本阶段提供公共组装、无数据库测试，以及 `server` 档位的真实资源装配（P0.5b）。**仍没有M2订单列表、登录/注销或任何业务写端点**；M2 须另行批准。原DAO、SQL、DataScope规则及未提交Reason修复未改。
 
 ## 环境与运行
 
@@ -15,6 +15,75 @@ python -m uvicorn backend.app:create_app --factory --host 127.0.0.1 --port 8600 
 从仓库根目录运行。默认bootstrap不读数据库URL、不初始化Database、不建库迁移、不调用真实SessionStore认证；`GET /health/live`只说明进程存活；`GET /health/ready`固定503并标ready=false，测试资源也不能伪装真实数据库ready。
 
 > 端口说明：上面的 `8600` 是 A0 阶段一次性冒烟端口，仅作历史记录。**开发联调端口统一为 8000**（前端 8090），与成员4 已对齐。
+
+## 三档运行模式（P0.5b）
+
+| profile | 触发方式 | 资源来源 | `/health/ready` | 是否读数据库 |
+| --- | --- | --- | --- | --- |
+| `bootstrap` | 默认（不设环境变量） | 无 | 恒定 **503** | ❌ |
+| `test` | `ELDERCARE_API_PROFILE=test` | 由测试注入替身 | 恒定 **503**（替身就绪 ≠ 真实就绪） | ❌ |
+| `server` | `ELDERCARE_API_PROFILE=server` | `backend/runtime_factory.build_runtime` | 初始化成功 **200**，否则 503 | ✅ |
+
+`server` 档位的装配失败**必须让进程起不来**，不会降级为 `bootstrap`——静默降级会造成"以为在跑真库、实际所有接口 503"的事故且无从发现。
+
+### 启动 server profile
+
+```powershell
+$env:ELDERCARE_API_PROFILE = 'server'
+$env:ELDERCARE_DATABASE_URL = 'mssql+pyodbc://<user>:<password>@<host>:1433/<BusinessDb>?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes'
+$env:ELDERCARE_ENABLED_MODULES = ''            # 留空 = 不启用任何业务模块
+# 可选：审核单位名称（服务端配置，决定 Principal.audit_org，绝不接受客户端提交）
+# $env:ELDERCARE_ORGANIZATION_NAMES_FILE = 'C:\cfg\organization_names.json'
+
+python -m uvicorn backend.app:create_app --factory --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
+```
+
+`organization_names_file` 是 `{"username": "审核单位名称"}` 的 JSON。文件缺失或格式非法 → 启动期失败（错误的值会静默污染 M3/M5 审核单位留痕）。
+
+### 环境变量
+
+| 变量 | 默认 | 说明 |
+| --- | --- | --- |
+| `ELDERCARE_API_PROFILE` | `bootstrap` | 只接受 `bootstrap` / `test` / `server` |
+| `ELDERCARE_DATABASE_URL` | 无 | **server 必填**；只支持 `mssql+pyodbc`，拒绝系统库（master/tempdb/model/msdb） |
+| `ELDERCARE_ENABLED_MODULES` | 空 | 逗号分隔，只接受 `common`/`m1`..`m5`；默认空 = 不挂任何业务模块 |
+| `ELDERCARE_ORGANIZATION_NAMES_FILE` | 无 | 见上 |
+| `ELDERCARE_CORS_ORIGINS` | 空 | 逗号分隔；空 = 不启用 CORS（**中间件尚未接线**，见下） |
+| `ELDERCARE_SESSION_IDLE_SECONDS` | 1800 | 空闲期限，上限 1800 |
+| `ELDERCARE_SESSION_MAX_SECONDS` | 28800 | 绝对期限，上限 28800，且不得短于空闲期限 |
+
+`ELDERCARE_DATABASE_URL` 刻意**不进入** `Settings` 对象：它是凭据，而 `Settings` 会被打印、被断言、进测试快照。
+
+### 必须 `--workers 1`
+
+`SessionStore` 是**进程内字典**（`persistence_python/security/session.py`）。多 worker 时令牌只在其中一个进程有效，表现为**随机 401 且不可复现**。
+单进程下这是安全的；多进程需要共享会话存储，属未决架构变更，本阶段不做，也不假装支持。
+
+### 仍未接线（不得宣称已具备）
+
+| 项 | 状态 |
+| --- | --- |
+| `/api/common/login`、`/me`、`/logout` | ❌ 未实现（因此**当前无法取得真实令牌**） |
+| M2 业务路由 `/api/m2/*` | ❌ 未实现（`module_index.available_providers()` 为空，启用 `m2` 会启动期报错） |
+| `CORSMiddleware` | ❌ 未接线（`ELDERCARE_CORS_ORIGINS` 目前无效果） |
+
+启用未实现的模块会得到明确错误而不是 404：
+
+```text
+backend.runtime.RuntimeConfigurationError: 模块 'm2' 尚无路由实现，不能启用；已实现模块：无
+```
+
+### server profile 的失败语义（真实进程已验证）
+
+```powershell
+$env:ELDERCARE_API_PROFILE = 'server'   # 不设 ELDERCARE_DATABASE_URL
+python -m uvicorn backend.app:create_app --factory --port 8011 --workers 1
+# 退出码 3；stderr: RuntimeConfigurationError: server profile 必须提供 ELDERCARE_DATABASE_URL；拒绝以缺省配置启动。
+# ERROR: Application startup failed. Exiting.
+# 端口不监听
+```
+
+`/health/ready` 的 200 是**启动期一次性证据**（`Database.initialize()` 曾成功），不是持续连通性探针：运行中数据库掉线不会让它立刻变 503。
 
 ## 标准受控 Router 示例（P0.5a）
 
@@ -60,7 +129,7 @@ curl.exe -s "http://127.0.0.1:8000/api/demo/orders?page=0" -H "Authorization: Be
 ## 组件及扩展契约
 
 - Runtime接收兼容现有Database.session()/close()、SessionStore.resolve(session,token)的结构接口，不实现第二套事务/登录逻辑。工厂只组装容器，资源获取放start/initializer，close清理部分初始化资源。
-- 只有显式test profile允许runtime_factory注入。A1没有真实资源工厂；注入只供无DB测试，不是上线认证旁路。
+- 只有显式test profile允许 `runtime_factory` 注入；`server` profile 反向禁止注入（真实档位不接受任何外部资源，避免上线认证旁路）。`server` 的资源由 `backend/runtime_factory.py` 自行装配，见上文「三档运行模式」。
 - get_session包现有session上下文，不调用begin/commit；RequestSession采用function scope，所有依赖复用同一引用，响应发送前提交/关闭。DTO在会话内物化/验证，不返回懒加载ORM，不跨后台/并发任务共享Session。
 - get_principal调用resolve；require_action调用原require，DAO内部RBAC/DataScope不替代、不修改。候选Bearer只作不透明凭据，不解析JWT。WSGI认证适配器不挂到ASGI。
 - RouterProvider显式注册，仅启用清单中的已提供模块，缺模块报错。注册层有认证兜底，模块还需require_action及DAO权限。A1未交付M1-M5，不注册占位业务路由。
