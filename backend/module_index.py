@@ -20,8 +20,11 @@ def available_providers() -> dict[str, RouterProvider]:
     只需改本函数与 ``app._collect_providers`` 一处，路由本身不动。
     """
     from .modules.common import router as common_router
+    from .modules.m2.router import router as m2_router
 
     providers: dict[str, RouterProvider] = {
         "common": RouterProvider("common", common_router, "/common", require_auth=False),
+        # M2 只读接口；生命周期接口（派单/接单/START/COMPLETE/取消）尚未实现。
+        "m2": RouterProvider("m2", m2_router, "/m2"),
     }
     return providers

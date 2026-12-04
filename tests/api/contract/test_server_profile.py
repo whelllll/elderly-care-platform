@@ -99,19 +99,22 @@ def test_server_profile_without_database_url_fails_at_startup(monkeypatch):
 
 
 def test_server_profile_rejects_unimplemented_module_before_start():
-    # 配置里启用 m2，但代码里没有 m2 路由：必须在 create_app 阶段报错，不能静默 404。
+    # 配置里启用 m3（成员3 的模块，本仓库未实现）：必须在 create_app 阶段报错，不能静默 404。
     with pytest.raises(RuntimeConfigurationError, match="尚无路由实现"):
-        create_app(Settings(profile="server", enabled_modules=("m2",)))
+        create_app(Settings(profile="server", enabled_modules=("m3",)))
 
 
-def test_module_index_registers_common_but_not_m2_yet():
+def test_module_index_registers_only_implemented_modules():
     # 诚实性守卫：只有已实现且有测试覆盖的模块才能登记。
-    # common 已实现（login/logout/me）；m2 尚未实现，启用它必须仍然报错。
     index = available_providers()
-    assert "common" in index
-    assert "m2" not in index
-    # common 含匿名端点（login），因此不得给它加注册层兜底认证。
+    assert "common" in index and "m2" in index
+    # m1 / m3 / m4 / m5 属其他成员，本仓库未实现，不得登记。
+    for absent in ("m1", "m3", "m4", "m5"):
+        assert absent not in index
+    # common 含匿名端点（login），因此不得给它加注册层兜底认证；
+    # m2 全部需要认证，必须保留兜底（默认 True）。
     assert index["common"].require_auth is False
+    assert index["m2"].require_auth is True
 
 
 def test_bootstrap_profile_is_unchanged():

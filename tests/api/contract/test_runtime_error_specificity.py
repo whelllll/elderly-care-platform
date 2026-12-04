@@ -1,4 +1,4 @@
-"""P0.5b 修复的质量回归：**可操作错误不得被泛化，未知错误必须脱敏**。
+﻿"""P0.5b 修复的质量回归：**可操作错误不得被泛化，未知错误必须脱敏**。
 
 背景：`app.py` 与 `runtime_factory.build_runtime` 都用 `except Exception` 兜底生成
 固定脱敏文案。如果这个兜底连"装配层已经产出的脱敏错误"一起吃掉，就会出现：
@@ -90,7 +90,7 @@ def test_missing_database_url_message_names_the_variable(monkeypatch):
 
 def test_unimplemented_module_error_is_not_flattened():
     with pytest.raises(RuntimeConfigurationError, match="尚无路由实现"):
-        create_app(Settings(profile="server", enabled_modules=("m2",)))
+        create_app(Settings(profile="server", enabled_modules=("m3",)))
 
 
 # ---------------------------------------------------------------- 泛化未知错误

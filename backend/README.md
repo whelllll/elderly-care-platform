@@ -302,6 +302,65 @@ curl.exe -s -X POST http://127.0.0.1:8000/api/common/logout -H "Authorization: B
 
 **因此不得宣称"登录已打通"**,只能说"认证接口的 HTTP 契约与 Session 集成已实现并通过替身测试"。
 
+## M2 订单只读接口（列表 / 详情）
+
+`backend/modules/m2/`,启用后挂载在 `/api/m2/`:
+
+```ini
+ELDERCARE_ENABLED_MODULES=common,m2
+```
+
+| 端点 | 说明 |
+| --- | --- |
+| `GET /api/m2/orders` | 分页列表；`page`、`page_size`、`order_status` |
+| `GET /api/m2/orders/{order_id}` | 详情 21 字段 |
+
+**第一阶段明确不支持**（`261204-11` F-06 / F-10,传入即 422 或不下发）：
+`keyword`、`org_id` 筛选；`caregiver_name`、`org_name`、`work_review_status` 字段。
+
+### 三层权限分工（都不新造）
+
+| 层 | 位置 | 失败 |
+| --- | --- | --- |
+| 注册层兜底认证 | `RouterProvider("m2", …, "/m2")`（`require_auth` 默认 True） | 401，**在开会话之前** |
+| 路由层 RBAC | `require(actor, "service_order:read")` | 403 |
+| SQL 层 DataScope | `read_adapter.build_where` 里的 `predicate("service_order", …)` | 行级过滤 |
+
+### 列表实现要点
+
+| 要点 | 做法 | 原因 |
+| --- | --- | --- |
+| 参数模型 | `OrderListParams(PageParams)` **子类** | `PageParams` 的 `extra="forbid"` 会把独立声明的筛选参数当未知字段 422 |
+| 投影 | 显式 17 列 + `label()`,不 `select(ORM 实体)` | 白名单可控，不泄漏多余列 |
+| 关联 | `LEFT OUTER JOIN` elder_profile / service_item | 展示字段不能让订单行消失（否则 items 与 total 不一致） |
+| 排序 | `ORDER BY order_id`（PK 唯一，无需 tie-breaker） | 分页稳定 |
+| COUNT | 单表 `count(*)` + **同一份** `build_where` | 范围条件对 `service_order` 是 `IN(子查询)`,不产生 JOIN;单表计数与带 JOIN 行数相同 |
+| 金额 | `f"{Decimal(v):.2f}"` | `jsonable_encoder` 会把 `Decimal("68.00")` 变成 `68.0` |
+| 经纬度 | `format(Decimal(v), "f")` | 保留库内标度，不出现科学计数法 |
+
+**核心不变量**：列表与 COUNT 必须共用 `build_where()`。
+`test_m2_sql_builder` 断言两条语句的 WHERE 编译文本逐字相同——任何人给列表加筛选却忘了给 COUNT 加，测试立刻失败。
+
+### 详情实现要点
+
+复用 `Member2DAO.order_details()`（内含 `orders.required()` → 越权与不存在**都是 403**,不区分，防探测），再补一次查询取 `elder_name` + `remark`（视图里没有这两列）。共 21 字段。
+
+`service_end` 是 `appointment_time + duration_minutes` 推导的**预约预计结束时间**,不是 M3 的真实签退时间，不得当工时依据。
+
+路径参数用 `Path(gt=0, le=2147483647)`。**不要**改用 `order_validation.positive_id()`:它抛普通 `ValueError`,会被映射成 500 而不是 422。
+
+### 证据强度
+
+| 维度 | 状态 |
+| --- | --- |
+| SQL 结构（投影白名单 / JOIN 类型 / COUNT 与列表 WHERE 一致） | ✅ `test_m2_sql_builder`（stub 表） |
+| HTTP 契约（信封 / 401 / 403 / 422 / total≠当前页） | ✅ `test_m2_orders`（替身仓储） |
+| **真实 SQL Server 执行结果** | ❌ 未验证（无测试库） |
+| **真实 DataScope 行过滤效果** | ❌ 未验证 |
+
+SQL 结构测试用的是 stub 表，因为 `DeferredReflection` 未反射前真实表列数为 0；
+**结构正确不等于执行正确**，行数、去重与范围收窄仍需真实库。
+
 ## 组件及扩展契约
 
 - Runtime接收兼容现有Database.session()/close()、SessionStore.resolve(session,token)的结构接口，不实现第二套事务/登录逻辑。工厂只组装容器，资源获取放start/initializer，close清理部分初始化资源。
