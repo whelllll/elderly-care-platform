@@ -29,18 +29,7 @@
     if (typeof window.M2_REQUEST !== 'function') throw Error('M2公共请求封装尚未接入');
     return window.M2_REQUEST(path, options);
   };
-  const normalize = o => ({
-    ...o,
-    id: o.order_no || String(o.order_id),
-    elder: o.elder_name,
-    service: o.service_name,
-    appointment: o.appointment_time,
-    caregiver: o.caregiver_name,
-    org: o.org_name,
-    amount: Number(o.total_amount),
-    status: o.order_status,
-    address: o.service_address
-  });
+  const normalize = M2Contract.normalizeOrder;
   async function load() {
     const ticket = ++version;
     syncTabs();
@@ -48,10 +37,10 @@
     try {
       let list;
       if (api) {
-        const data = await request('/api/orders?' + new URLSearchParams({
-          ...f,
+        const data = await request(M2Contract.listPath({
           page,
-          page_size: 10
+          page_size: 10,
+          order_status: f.status
         }));
         list = data.items.map(normalize);
         total = data.total;
@@ -65,7 +54,7 @@
       document.getElementById('ordersBody').innerHTML = list.map(o => {
         const time = String(o.appointment || '').replace('T', ' ').split(' ');
         const stateClass = o.status === '已完成' ? '' : ['待派单', '待接单', '待服务'].includes(o.status) ? 'pending' : o.status === '服务中' ? 'ongoing' : 'inactive';
-        return `<tr><td><span class="cell-primary">${esc(o.service)}</span><span class="cell-secondary cell-code">${esc(o.id)}</span></td><td><span class="cell-primary">${esc(o.elder)}</span><span class="cell-secondary">上门服务</span></td><td><span class="cell-primary">${esc(time[0])}</span><span class="cell-secondary">${esc(time[1]?.slice(0,5))}</span></td><td><span class="cell-primary">${esc(o.caregiver || '待分配')}</span><span class="cell-secondary" title="${esc(o.org)}">${esc(o.org)}</span></td><td class="amount-cell"><span class="money-value">¥ ${Number(o.amount).toFixed(2)}</span></td><td><span class="record-tag ${stateClass}">${esc(o.status)}</span>${o.work_review_status?'<span class="cell-secondary">工时待审核</span>':''}</td><td class="action-cell"><button class="row-action" data-order="${Number(o.order_id)}">查看</button></td></tr>`;
+        return `<tr><td><span class="cell-primary">${esc(o.service)}</span><span class="cell-secondary cell-code">${esc(o.id)}</span></td><td><span class="cell-primary">${esc(o.elder)}</span><span class="cell-secondary">上门服务</span></td><td><span class="cell-primary">${esc(time[0])}</span><span class="cell-secondary">${esc(time[1]?.slice(0,5))}</span></td><td><span class="cell-primary">${esc(o.caregiver || (api?'暂未提供':'待分配'))}</span><span class="cell-secondary" title="${esc(o.org)}">${esc(o.org)}</span></td><td class="amount-cell"><span class="money-value">¥ ${Number(o.amount).toFixed(2)}</span></td><td><span class="record-tag ${stateClass}">${esc(o.status)}</span>${o.work_review_status?`<span class="cell-secondary">工时${esc(o.work_review_status)}</span>`:''}</td><td class="action-cell"><button class="row-action" data-order="${Number(o.order_id)}">查看</button></td></tr>`;
       }).join('') || '<tr><td colspan="7" class="table-empty">暂无符合条件的订单</td></tr>';
       document.getElementById('orderPrev').disabled = page === 1;
       document.getElementById('orderNext').disabled = page * 10 >= total;
@@ -94,11 +83,11 @@
   };
   window.openCreateOrder = async () => {
     try {
-      const elders = api ? (await request('/api/elders?status=正常&page_size=200')).items : orders.map((o, i) => ({
+      const elders = api ? (await request('/api/m1/elders?status=正常&page_size=200')).items : orders.map((o, i) => ({
         elder_id: 2001 + i,
         elder_name: o.elder
       }));
-      const services = api ? (await request('/api/service-items?status=上架&page_size=200')).items : [{
+      const services = api ? (await request(M2Contract.base + '/service-items?status=上架&page_size=200')).items : [{
         service_id: 9001,
         service_name: '上门做饭'
       }];
@@ -128,7 +117,7 @@
         service_address: address,
         order_channel: '社区代下单'
       };
-      if (api) await request('/api/orders', {
+      if (api) await request(M2Contract.base + '/orders', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -158,6 +147,15 @@
     }
   };
   window.initOrdersPage = () => {
+    if (api) {
+      for (const field of ['keyword', 'org']) {
+        const element = document.getElementById('orderFilter').elements[field];
+        element.disabled = true;
+        element.title = '第一阶段真实接口暂不支持此筛选';
+        if (field === 'keyword') element.placeholder = '关键词筛选暂不支持';
+        else element.options[0].textContent = '机构筛选暂不支持';
+      }
+    }
     document.getElementById('createModal').addEventListener('keydown', event => {
       if (event.key === 'Escape') {
         closeModal('createModal');
@@ -201,7 +199,7 @@
       const id = Number(e.target.dataset.order);
       if (!id) return;
       try {
-        const data = api ? await request('/api/orders/' + id) : orders.find(o => o.order_id === id);
+        const data = api ? await request(M2Contract.base + '/orders/' + id) : orders.find(o => o.order_id === id);
         const item = api ? normalize(data) : data;
         document.getElementById('orderDetailBody').innerHTML = Object.entries({
           id: '订单编号',
@@ -215,7 +213,7 @@
           amount: '金额',
           remark: '备注',
           work_review_status: '工时审核状态'
-        }).map(([key, label]) => '<dt>' + label + '</dt><dd>' + esc(item[key]) + '</dd>').join('');
+        }).map(([key, label]) => '<dt>' + label + '</dt><dd>' + esc(key === 'work_review_status' && api ? item[key] ?? '暂未提供' : item[key]) + '</dd>').join('');
         document.getElementById('orderDetail').showModal();
       } catch (err) {
         App.toast(err.message);

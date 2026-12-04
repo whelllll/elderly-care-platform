@@ -5,13 +5,13 @@
     "version": "0.1.0"
   },
   "paths": {
-    "/api/elders": {
+    "/api/m1/elders": {
       "get": {
         "tags": [
           "M1老人档案"
         ],
         "summary": "Elders",
-        "operationId": "elders_api_elders_get",
+        "operationId": "elders_api_m1_elders_get",
         "parameters": [
           {
             "name": "page",
@@ -106,7 +106,7 @@
           "M1老人档案"
         ],
         "summary": "Create",
-        "operationId": "create_api_elders_post",
+        "operationId": "create_api_m1_elders_post",
         "requestBody": {
           "required": true,
           "content": {
@@ -139,13 +139,13 @@
         }
       }
     },
-    "/api/elders/{elder_id}": {
+    "/api/m1/elders/{elder_id}": {
       "get": {
         "tags": [
           "M1老人档案"
         ],
         "summary": "Detail",
-        "operationId": "detail_api_elders__elder_id__get",
+        "operationId": "detail_api_m1_elders__elder_id__get",
         "parameters": [
           {
             "name": "elder_id",
@@ -183,7 +183,7 @@
           "M1老人档案"
         ],
         "summary": "Update",
-        "operationId": "update_api_elders__elder_id__put",
+        "operationId": "update_api_m1_elders__elder_id__put",
         "parameters": [
           {
             "name": "elder_id",
@@ -227,13 +227,13 @@
         }
       }
     },
-    "/api/elders/{elder_id}/assessments": {
+    "/api/m1/elders/{elder_id}/assessments": {
       "get": {
         "tags": [
           "M1老人档案"
         ],
         "summary": "Assessments",
-        "operationId": "assessments_api_elders__elder_id__assessments_get",
+        "operationId": "assessments_api_m1_elders__elder_id__assessments_get",
         "parameters": [
           {
             "name": "elder_id",
@@ -290,13 +290,13 @@
         }
       }
     },
-    "/api/elders/{elder_id}/care-plans": {
+    "/api/m1/elders/{elder_id}/care-plans": {
       "get": {
         "tags": [
           "M1老人档案"
         ],
         "summary": "Care Plans",
-        "operationId": "care_plans_api_elders__elder_id__care_plans_get",
+        "operationId": "care_plans_api_m1_elders__elder_id__care_plans_get",
         "parameters": [
           {
             "name": "elder_id",

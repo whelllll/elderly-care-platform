@@ -12,6 +12,8 @@ const context = {};
 context.window = context;
 vm.createContext(context);
 vm.runInContext(publicMock, context);
+const contractFile = path.join(root, 'frontend/assets/js/m2-contract.js');
+if (fs.existsSync(contractFile)) vm.runInContext(fs.readFileSync(contractFile, 'utf8'), context);
 vm.runInContext(moduleSource.replace(marker, '  globalThis.handoffOrders = orders;\n' + marker), context);
 const result = {
   note: '从现有M2模块实际初始化提取的合成Mock；不是数据库数据，也不是已冻结HTTP响应',

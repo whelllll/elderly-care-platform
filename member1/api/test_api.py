@@ -41,40 +41,41 @@ def fixture_client(service=None, actor=None, commit_error=None):
 
 
 def test_default_application_fails_closed():
-    response=TestClient(create_app()).get("/api/elders")
+    response=TestClient(create_app()).get("/api/m1/elders")
     assert response.status_code==503
     assert response.json()["code"]=="M1_NOT_CONFIGURED"
 
 
 def test_openapi_documents_all_operations():
     spec=TestClient(create_app()).get("/openapi.json").json()
-    assert {"get","post"} <= spec["paths"]["/api/elders"].keys()
-    assert {"get","put"} <= spec["paths"]["/api/elders/{elder_id}"].keys()
+    assert {"get","post"} <= spec["paths"]["/api/m1/elders"].keys()
+    assert {"get","put"} <= spec["paths"]["/api/m1/elders/{elder_id}"].keys()
 
 
 @pytest.mark.parametrize("query",["page=0","page_size=201","status=删除","keyword="+"a"*51])
 def test_invalid_query_rejected_before_session(query):
     client,events=fixture_client(actor=object())
-    assert client.get("/api/elders?"+query).status_code==422
+    assert client.get("/api/m1/elders?"+query).status_code==422
     assert not events
 
 
 def test_no_client_role_or_id_can_authorize_request():
     client,events=fixture_client()
-    response=client.get("/api/elders",headers={"X-Role":"COMMUNITY_ADMIN","X-User-ID":"1"})
+    response=client.get("/api/m1/elders",headers={"X-Role":"COMMUNITY_ADMIN","X-User-ID":"1"})
     assert response.status_code==401 and events==["begin","rollback"]
 
 
 def test_list_contract_and_filters():
     service=Mock();service.list.return_value={"items":[],"total":0,"page":2,"page_size":10}
     actor=object();client,events=fixture_client(service,actor)
-    response=client.get("/api/elders?page=2&page_size=10&keyword= 合成 &status=正常")
-    assert response.status_code==200 and response.json()["total"]==0
+    response=client.get("/api/m1/elders?page=2&page_size=10&keyword= 合成 &status=正常")
+    assert response.status_code==200 and response.json()["data"]["total"]==0
+    assert response.json()["code"]=="SUCCESS" and "message" in response.json()
     assert service.list.call_args.kwargs["keyword"]=="合成"
     assert events==["begin","commit"]
 
 
-@pytest.mark.parametrize("path",["/api/elders/20","/api/elders/20/assessments","/api/elders/20/care-plans"])
+@pytest.mark.parametrize("path",["/api/m1/elders/20","/api/m1/elders/20/assessments","/api/m1/elders/20/care-plans"])
 def test_scoped_service_denial_not_existence_leak(path):
     service=Mock();service.detail.side_effect=AccessDenied("记录不存在或不在当前数据范围")
     service.related.side_effect=AccessDenied("记录不存在或不在当前数据范围")
@@ -85,30 +86,36 @@ def test_scoped_service_denial_not_existence_leak(path):
 def test_create_and_update_are_validated_and_commit():
     service=Mock();service.create.return_value={"elder_id":7};service.update.return_value={"elder_id":7}
     client,events=fixture_client(service,object())
-    assert client.post("/api/elders",json=DATA).status_code==201
+    assert client.post("/api/m1/elders",json=DATA).status_code==201
     body={k:v for k,v in DATA.items() if k!="id_card_no"}
-    assert client.put("/api/elders/7",json=body).status_code==200
+    assert client.put("/api/m1/elders/7",json=body).status_code==200
     assert events==["begin","commit","begin","commit"]
+
+
+def test_old_unprefixed_path_is_not_registered():
+    response=TestClient(create_app()).get("/api/elders")
+    assert response.status_code==404
+    assert set(response.json())=={"code","message","details"}
 
 
 @pytest.mark.parametrize("extra",[{"elder_id":1},{"archive_status":"注销"},{"user_id":1},{"role_code":"COMMUNITY_ADMIN"},{"birth_date":"2999-01-01"},{"elder_name":"  "}])
 def test_create_rejects_overposting_and_invalid_fields(extra):
     client,events=fixture_client(actor=object())
-    response=client.post("/api/elders",json={**DATA,**extra})
+    response=client.post("/api/m1/elders",json={**DATA,**extra})
     assert response.status_code==422 and not events
     assert DATA["id_card_no"] not in response.text
 
 
 def test_update_cannot_change_id_card():
     client,events=fixture_client(actor=object())
-    assert client.put("/api/elders/1",json=DATA).status_code==422
+    assert client.put("/api/m1/elders/1",json=DATA).status_code==422
     assert not events
 
 
 def test_commit_failure_does_not_return_success_or_sql():
     service=Mock();service.create.return_value={"elder_id":9}
     client,events=fixture_client(service,object(),IntegrityError("SECRET SQL",{},Exception("secret")))
-    response=client.post("/api/elders",json=DATA)
+    response=client.post("/api/m1/elders",json=DATA)
     assert response.status_code==409 and "SECRET" not in response.text
     assert events==["begin","rollback"]
 
@@ -129,7 +136,7 @@ def test_adapter_refuses_non_test_database_without_connecting(name):
 def test_adapter_write_requires_explicit_authorization_before_database():
     db=Mock(); service=Mock()
     client=TestClient(create_app(make_context(db,Mock(),expected_database="M1_Integration_Test_Offline"), service))
-    assert client.post("/api/elders",json=DATA,headers={"Authorization":"Bearer session-token"}).status_code==403
+    assert client.post("/api/m1/elders",json=DATA,headers={"Authorization":"Bearer session-token"}).status_code==403
     db.session.assert_not_called()
     service.create.assert_not_called()
 
@@ -144,7 +151,7 @@ def test_adapter_checks_actual_database_and_resolves_server_identity(actual,stat
     db.session=work
     service=Mock();service.list.return_value={"items":[],"total":0,"page":1,"page_size":20}
     client=TestClient(create_app(make_context(db,sessions,expected_database="M1_Integration_Test_Offline"), service))
-    response=client.get("/api/elders",headers={"Authorization":"Bearer session-token"})
+    response=client.get("/api/m1/elders",headers={"Authorization":"Bearer session-token"})
     assert response.status_code==status
     if status==200:
         sessions.resolve.assert_called_once_with(session,"session-token")

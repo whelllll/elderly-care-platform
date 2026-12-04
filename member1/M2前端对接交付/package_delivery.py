@@ -27,7 +27,8 @@ for directory in ['v2-20261204','v2-ui-20261204']:
  files+=list((ROOT/'member1/evidence'/directory).glob('*.*'))
 files=sorted(set(p for p in files if p.is_file()))
 manifest={p.relative_to(ROOT).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
-out=ROOT/'member1/交付材料/M2前端对接_20261204.zip'
+version=subprocess.check_output(['git','rev-parse','--short','HEAD'],cwd=ROOT,text=True).strip()
+out=ROOT/f'member1/交付材料/M2前端对接_20261204_{version}.zip'
 out.parent.mkdir(parents=True,exist_ok=True)
 with ZipFile(out,'w',ZIP_DEFLATED) as archive:
  for file in files:archive.write(file,file.relative_to(ROOT).as_posix())

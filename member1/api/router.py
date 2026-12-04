@@ -23,7 +23,7 @@ def unavailable(request):
 
 def create_router(open_context=unavailable, service=None):
     """open_context(request)必须返回contextmanager：服务端身份+事务，正常退出提交，异常回滚。"""
-    api = APIRouter(prefix="/api/elders", tags=["M1老人档案"])
+    api = APIRouter(prefix="/api/m1/elders", tags=["M1老人档案"])
     service = service or ElderService()
 
     def invoke(request, operation):
@@ -31,9 +31,9 @@ def create_router(open_context=unavailable, service=None):
             # 在退出工作单元（提交成功）后返回，提交失败不能先发送成功响应。
             with open_context(request) as ctx:
                 result = operation(ctx.session, ctx.actor)
-            return result
+            return {"code": "SUCCESS", "message": "成功", "data": result}
         except (AccessDenied, AuthenticationError) as exc:
-            raise HTTPException(exc.status_code, detail={"code": "AUTH_REQUIRED" if exc.status_code == 401 else "FORBIDDEN", "message": str(exc), "details": None}) from exc
+            raise HTTPException(exc.status_code, detail={"code": "AUTHENTICATION_REQUIRED" if exc.status_code == 401 else "ACCESS_DENIED", "message": str(exc), "details": None}) from exc
         except IntegrityError as exc:
             raise HTTPException(409, detail={"code": "DATA_CONFLICT", "message": "身份证重复或数据不满足数据库约束", "details": None}) from exc
         except SQLAlchemyError as exc:

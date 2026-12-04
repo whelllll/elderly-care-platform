@@ -89,10 +89,10 @@
       return request(p, o);
     };
     return {
-      list: p => call('/api/elders?' + new URLSearchParams(Object.entries(p).filter(([, v]) => v !== ''))),
-      detail: id => call('/api/elders/' + id),
-      related: (id, k) => call(`/api/elders/${id}/${k}`),
-      save: (id, data) => call('/api/elders' + (id ? '/' + id : ''), {
+      list: p => call('/api/m1/elders?' + new URLSearchParams(Object.entries(p).filter(([, v]) => v !== ''))),
+      detail: id => call('/api/m1/elders/' + id),
+      related: (id, k) => call(`/api/m1/elders/${id}/${k}`),
+      save: (id, data) => call('/api/m1/elders' + (id ? '/' + id : ''), {
         method: id ? 'PUT' : 'POST',
         headers: {
           'Content-Type': 'application/json'
