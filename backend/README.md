@@ -14,6 +14,49 @@ python -m uvicorn backend.app:create_app --factory --host 127.0.0.1 --port 8600 
 
 从仓库根目录运行。默认bootstrap不读数据库URL、不初始化Database、不建库迁移、不调用真实SessionStore认证；`GET /health/live`只说明进程存活；`GET /health/ready`固定503并标ready=false，测试资源也不能伪装真实数据库ready。
 
+> 端口说明：上面的 `8600` 是 A0 阶段一次性冒烟端口，仅作历史记录。**开发联调端口统一为 8000**（前端 8090），与成员4 已对齐。
+
+## 标准受控 Router 示例（P0.5a）
+
+`backend/examples/controlled_router_demo.py` 是一个**可真实启动、可真实 curl** 的完整应用，用来演示
+`HTTP → Bearer → Principal → RBAC → DataScope → Session → 事务 → 统一响应` 整条链路，供 M1-M5 照抄结构。
+
+```powershell
+python -m uvicorn backend.examples.controlled_router_demo:create_demo_app --factory --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+演示令牌（仅示例，非真实账号，`login` 未实现）：
+
+| 令牌 | 服务端身份 |
+| --- | --- |
+| `demo-admin-token` | COMMUNITY_ADMIN / org_id=21，可见全部 5 单 |
+| `demo-caregiver-token` | CAREGIVER / caregiver_id=401，仅见本人 2 单 |
+| `demo-elder-token` | ELDER / elder_id=301，仅见本人 2 单 |
+
+```powershell
+curl.exe -s "http://127.0.0.1:8000/api/demo/orders?page=1&page_size=2" -H "Authorization: Bearer demo-admin-token"
+curl.exe -s "http://127.0.0.1:8000/api/demo/orders"                                  # 401 无令牌
+curl.exe -s "http://127.0.0.1:8000/api/demo/orders/501" -H "Authorization: Bearer demo-caregiver-token"   # 403 越范围
+curl.exe -s "http://127.0.0.1:8000/api/demo/orders?page=0" -H "Authorization: Bearer demo-admin-token"    # 422 非法分页
+```
+
+**证据强度必须分清**：
+
+| 维度 | 状态 |
+| --- | --- |
+| 真实 HTTP 请求/响应 | ✅ 已抓取（17 例，见 `outputs/.../p0.5a-evidence/http-evidence.txt`） |
+| 真实 SQL Server | ❌ 未使用，数据来自内存替身 |
+| 真实账号认证 | ❌ 未使用，令牌为示例常量；`login` 未实现 |
+| 真实 DataScope 规则 | ❌ 未验证，示例只演示"过滤器必须在取数前生效"的位置，规则未复制 |
+| 真实 RBAC 规则 | ✅ 复用 `persistence_python.permissions.require()`,与业务同一函数 |
+
+因此 `/health/ready` 恒 503 —— 这不是缺陷，是"示例而非真实服务"的自证。
+
+**给 M2 实现留的坑**：`PageParams` 带 `extra="forbid"`,同路由上另起的查询参数会被它当未知字段拒掉（合法筛选也 422）。
+筛选字段必须并入同一查询模型（示例里的 `OrderListParams` 继承 `PageParams`），否则 `order_status` 直接不可用。
+
+示例不占用 `/api/m1`..`/api/m5` 与 `/api/common` 的任何路径；`/api/m2/orders` 与 `/api/common/login` 仍为 404。
+
 ## 组件及扩展契约
 
 - Runtime接收兼容现有Database.session()/close()、SessionStore.resolve(session,token)的结构接口，不实现第二套事务/登录逻辑。工厂只组装容器，资源获取放start/initializer，close清理部分初始化资源。
