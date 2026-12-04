@@ -13,6 +13,7 @@ from collections.abc import Callable, Sequence
 
 from fastapi import FastAPI
 from starlette.concurrency import run_in_threadpool
+from starlette.middleware.cors import CORSMiddleware
 
 from .config import Settings
 from .runtime import Runtime, RuntimeConfigurationError
@@ -102,6 +103,21 @@ def create_app(settings: Settings | None = None, *,
     app.state.runtime = None
     register_handlers(app)
     app.add_middleware(RequestLogMiddleware)
+    if settings.cors_origins:
+        # 后添加 = 更外层：预检在进入路由与鉴权依赖之前就被 CORS 中间件处理，
+        # 因此 OPTIONS 不会触发 401，也不会被业务日志记成一条失败请求。
+        # 来源、方法、请求头全部来自配置，且配置层已拒绝通配符。
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(settings.cors_origins),
+            # 凭据走 Authorization 头而非 Cookie，因此关闭 credentials：
+            # 一旦开启，浏览器会要求 ACAO 不能是通配，且会附带 Cookie，属不必要的放大。
+            allow_credentials=False,
+            allow_methods=list(settings.cors_allow_methods),
+            allow_headers=list(settings.cors_allow_headers),
+            expose_headers=["X-Request-ID"],
+            max_age=600,
+        )
     app.include_router(health_router, tags=["health"])
     register_modules(app, settings, providers)
     return app

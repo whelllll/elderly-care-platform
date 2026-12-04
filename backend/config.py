@@ -21,6 +21,12 @@ MODULE_NAMES = ("common", "m1", "m2", "m3", "m4", "m5")
 MAX_IDLE_SECONDS = 1800
 MAX_LIFETIME_SECONDS = 28800
 
+# CORS 默认值：只放行本项目前端实际使用的三个方法与两个头。
+# 不提供 "*" 默认，也不在配置里允许 "*"——通配会把来源限制整个作废。
+DEFAULT_CORS_METHODS = ("GET", "POST", "OPTIONS")
+DEFAULT_CORS_HEADERS = ("Authorization", "Content-Type")
+ALLOWED_CORS_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"})
+
 
 def _split_env(name: str) -> tuple[str, ...]:
     raw = os.environ.get(name)
@@ -69,6 +75,10 @@ class Settings(BaseModel):
     # 该值决定 Principal.audit_org（审核单位留痕），必须是服务端配置，不接受客户端提交。
     organization_names_file: str | None = None
     cors_origins: tuple[str, ...] = ()
+    # 显式列出的方法与请求头。不使用 "*"：允许列表一旦放宽到通配，
+    # 任何站点都能带着浏览器自动附带的凭据发起跨源请求。
+    cors_allow_methods: tuple[str, ...] = DEFAULT_CORS_METHODS
+    cors_allow_headers: tuple[str, ...] = DEFAULT_CORS_HEADERS
     session_idle_seconds: int = Field(default=MAX_IDLE_SECONDS, strict=True)
     session_max_seconds: int = Field(default=MAX_LIFETIME_SECONDS, strict=True)
     codes: ResponseCodes = ResponseCodes()
@@ -119,6 +129,32 @@ class Settings(BaseModel):
             raise ValueError(f"会话最长有效期必须在 1..{MAX_LIFETIME_SECONDS} 秒内。")
         return value
 
+    @field_validator("cors_allow_methods")
+    @classmethod
+    def valid_cors_methods(cls, value):
+        if not value:
+            raise ValueError("CORS 允许方法不能为空。")
+        for method in value:
+            if method == "*" or method not in ALLOWED_CORS_METHODS:
+                raise ValueError(f"不支持的 CORS 方法：{method}；不允许通配。")
+        if len(set(value)) != len(value):
+            raise ValueError("Duplicate CORS method")
+        return value
+
+    @field_validator("cors_allow_headers")
+    @classmethod
+    def valid_cors_headers(cls, value):
+        if not value:
+            raise ValueError("CORS 允许请求头不能为空。")
+        for header in value:
+            # 头名用 token 字符集校验，并拒绝通配。
+            forbidden = (" ", "\\", ",", ";", "*", "\t", "\r", "\n")
+            if header == "*" or not header or any(char in header for char in forbidden):
+                raise ValueError(f"非法的 CORS 请求头：{header}；不允许通配。")
+        if len(set(header.lower() for header in value)) != len(value):
+            raise ValueError("Duplicate CORS header")
+        return value
+
     @model_validator(mode="after")
     def lifetime_not_shorter_than_idle(self):
         if self.session_max_seconds < self.session_idle_seconds:
@@ -146,5 +182,7 @@ class Settings(BaseModel):
                    enabled_modules=modules,
                    organization_names_file=(os.environ.get("ELDERCARE_ORGANIZATION_NAMES_FILE") or "").strip() or None,
                    cors_origins=_split_env("ELDERCARE_CORS_ORIGINS"),
+                   cors_allow_methods=_split_env("ELDERCARE_CORS_ALLOW_METHODS") or DEFAULT_CORS_METHODS,
+                   cors_allow_headers=_split_env("ELDERCARE_CORS_ALLOW_HEADERS") or DEFAULT_CORS_HEADERS,
                    session_idle_seconds=_int_env("ELDERCARE_SESSION_IDLE_SECONDS", MAX_IDLE_SECONDS),
                    session_max_seconds=_int_env("ELDERCARE_SESSION_MAX_SECONDS", MAX_LIFETIME_SECONDS))

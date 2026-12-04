@@ -183,6 +183,43 @@ curl.exe -s "http://127.0.0.1:8000/api/demo/orders?page=0" -H "Authorization: Be
 `HTTPException.detail` **一律丢弃**：它可能被人塞进 SQL、连接串或内部路径。
 业务冲突的具体说明应由路由通过受控字段表达，而不是异常文本。
 
+## CORS（跨源）
+
+仅当 `ELDERCARE_CORS_ORIGINS` 非空时才**挂载** `CORSMiddleware`;默认空 = 完全不启用（生产同源时正是想要的，也不多一层开销）。
+
+```ini
+ELDERCARE_CORS_ORIGINS=http://localhost:8090,http://127.0.0.1:8090
+ELDERCARE_CORS_ALLOW_METHODS=GET,POST,OPTIONS            # 默认值
+ELDERCARE_CORS_ALLOW_HEADERS=Authorization,Content-Type  # 默认值
+```
+
+| 项 | 取值 | 说明 |
+| --- | --- | --- |
+| 允许来源 | 配置的精确 origin 列表 | **不支持 `*`**,配置层直接拒绝 |
+| 允许方法 | 默认 `GET/POST/OPTIONS` | 只接受 HTTP 方法名，拒绝 `*` 与未知方法 |
+| 允许请求头 | 默认 `Authorization`、`Content-Type` | 拒绝 `*`、空格、逗号、分号等非法字符 |
+| 凭据 | `allow_credentials=False` | 身份走 `Authorization` 头而非 Cookie，不需要 credentials 模式 |
+| 暴露响应头 | `X-Request-ID` | 前端报错时可带上请求号 |
+| 预检缓存 | `max_age=600` | — |
+
+### 行为
+
+| 场景 | 结果 |
+| --- | --- |
+| 允许来源的简单请求 | 200 + `Access-Control-Allow-Origin: <该来源>` + `Vary: Origin` |
+| 未授权来源的简单请求 | 请求照常处理（200），但**不含** `Access-Control-Allow-Origin`,浏览器据此拒绝把响应交给页面 |
+| 允许来源的 `OPTIONS` 预检 | 200，带 `Allow-Methods`/`Allow-Headers`/`Max-Age`;**在鉴权之前完成**，不会 401 |
+| 未授权来源的预检 | 400，**不含** `Access-Control-Allow-Origin` |
+| 来源合法但方法/请求头不在白名单 | 400 |
+| Bearer 请求 | 正常鉴权；跨源可见性只由来源是否在白名单决定 |
+
+**两点容易误判的地方**：
+
+1. **安全边界是"来源"**,不是方法/请求头。Starlette 对"来源合法、但方法或请求头不合规"的预检返回 400 时仍会带 `Access-Control-Allow-Origin`——因为来源本身已通过校验，浏览器仍会因 400 而拒绝。测试按此语义断言。
+2. **`Content-Type` 属 CORS 安全列表头**,即使没写进 `ELDERCARE_CORS_ALLOW_HEADERS` 也会被放行。要验证请求头白名单是否生效，必须用非安全列表头（如 `X-Custom-Header`）。
+
+中间件顺序：`RequestLogMiddleware` 先加（内层）、CORS 后加（外层），因此预检在进入路由与访问日志之前就被处理。
+
 ## 组件及扩展契约
 
 - Runtime接收兼容现有Database.session()/close()、SessionStore.resolve(session,token)的结构接口，不实现第二套事务/登录逻辑。工厂只组装容器，资源获取放start/initializer，close清理部分初始化资源。
