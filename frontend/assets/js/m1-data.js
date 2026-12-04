@@ -3,20 +3,22 @@
   const copy = x => JSON.parse(JSON.stringify(x));
 
   function memory() {
+    // 所有姓名与身份资料均为合成，用于页面展示，不对应实际服务对象。
+    const names = ['陈建国', '王秀兰', '李桂芳', '张德明', '刘淑珍', '赵文华', '周玉英', '吴志远', '徐惠芳', '孙国良', '朱秀英', '胡桂兰', '林德成', '郭淑华', '何文忠', '高玉珍', '罗志明', '郑惠兰', '梁国华', '宋美珍', '唐德生', '许秀芳', '韩文清', '冯玉兰', '邓志成', '曹桂英', '彭建华', '曾淑兰', '肖国安', '田惠珍', '董德荣', '袁秀华', '潘文海', '于玉芳', '蒋志忠', '蔡桂珍'];
     const rows = Array.from({
       length: 36
     }, (_, i) => ({
       elder_id: 2001 + i,
-      elder_name: `演示老人${i+1}`,
-      id_card_no: `11010119400101${String(i+1).padStart(3,'0')}X`,
-      birth_date: '1940-01-01',
+      elder_name: names[i],
+      id_card_no: `110101${1940+(i*3)%22}01${String(i%27+1).padStart(2,'0')}${String(i+1).padStart(3,'0')}X`,
+      birth_date: `${1940+(i*3)%22}-01-${String(i%27+1).padStart(2,'0')}`,
       community_name: i % 2 ? '幸福社区' : '阳光社区',
-      address: `阳光社区-合成住宅${i+1}号`,
+      address: `${i%2?'幸福社区':'阳光社区'}-合成住宅${i+1}号`,
       guardian_name: '合成监护人',
       guardian_phone: '00000000000',
-      is_living_alone: false,
-      is_disabled: false,
-      is_low_income: false,
+      is_living_alone: i % 4 === 0,
+      is_disabled: i % 5 === 1,
+      is_low_income: i % 7 === 2,
       archive_status: i === 34 ? '注销' : i === 35 ? '迁出' : '正常'
     }));
     return {

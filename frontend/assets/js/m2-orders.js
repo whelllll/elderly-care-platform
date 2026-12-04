@@ -13,10 +13,18 @@
     version = 0;
   let orders = MOCK.orders.map((o, i) => ({
     ...o,
+    elder: ['陈建国', '王秀兰', '李桂芳', '张德明', '刘淑珍', '赵文华', '周玉英', '吴志远', '徐惠芳', '孙国良', '朱秀英', '胡桂兰'][i] || o.elder,
+    caregiver: o.status === '待派单' ? null : ['陈敏', '刘芳', '张静', '李梅'][i % 4],
+    service: o.service.replace(/^M2测试-/, ''),
     order_id: 1001 + i,
     status: o.status === '待审核' ? '服务中' : o.status,
     work_review_status: o.status === '待审核' ? '待审核' : null
   }));
+  const syncTabs = () => document.querySelectorAll('#orderTabs button').forEach(button => {
+    const active = button.dataset.status === document.getElementById('orderFilter').elements.status.value;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
   const request = (path, options = {}) => {
     if (typeof window.M2_REQUEST !== 'function') throw Error('M2公共请求封装尚未接入');
     return window.M2_REQUEST(path, options);
@@ -35,6 +43,7 @@
   });
   async function load() {
     const ticket = ++version;
+    syncTabs();
     const f = Object.fromEntries(new FormData(document.getElementById('orderFilter')));
     try {
       let list;
@@ -53,18 +62,31 @@
       }
       if (ticket !== version) return;
       document.getElementById('orderCount').textContent = `共 ${total} 条 · 第 ${page} 页`;
-      document.getElementById('ordersBody').innerHTML = list.map(o => `<tr><td>${esc(o.id)}</td><td>${esc(o.elder)}</td><td>${esc(o.service)}</td><td>${esc(o.appointment)}</td><td>${esc(o.caregiver)}</td><td>${esc(o.org)}</td><td>¥${Number(o.amount).toFixed(2)}</td><td>${esc(o.status)}${o.work_review_status?'<small>（工时待审核）</small>':''}</td><td><button class="btn btn-sm" data-order="${Number(o.order_id)}">详情</button></td></tr>`).join('') || '<tr><td colspan="9">暂无符合条件的订单</td></tr>';
+      document.getElementById('ordersBody').innerHTML = list.map(o => {
+        const time = String(o.appointment || '').replace('T', ' ').split(' ');
+        const stateClass = o.status === '已完成' ? '' : ['待派单', '待接单', '待服务'].includes(o.status) ? 'pending' : o.status === '服务中' ? 'ongoing' : 'inactive';
+        return `<tr><td><span class="cell-primary">${esc(o.service)}</span><span class="cell-secondary cell-code">${esc(o.id)}</span></td><td><span class="cell-primary">${esc(o.elder)}</span><span class="cell-secondary">上门服务</span></td><td><span class="cell-primary">${esc(time[0])}</span><span class="cell-secondary">${esc(time[1]?.slice(0,5))}</span></td><td><span class="cell-primary">${esc(o.caregiver || '待分配')}</span><span class="cell-secondary" title="${esc(o.org)}">${esc(o.org)}</span></td><td class="amount-cell"><span class="money-value">¥ ${Number(o.amount).toFixed(2)}</span></td><td><span class="record-tag ${stateClass}">${esc(o.status)}</span>${o.work_review_status?'<span class="cell-secondary">工时待审核</span>':''}</td><td class="action-cell"><button class="row-action" data-order="${Number(o.order_id)}">查看</button></td></tr>`;
+      }).join('') || '<tr><td colspan="7" class="table-empty">暂无符合条件的订单</td></tr>';
       document.getElementById('orderPrev').disabled = page === 1;
       document.getElementById('orderNext').disabled = page * 10 >= total;
     } catch (e) {
       if (ticket === version) {
-        document.getElementById('ordersBody').innerHTML = '<tr><td colspan="9">加载失败，请重试</td></tr>';
+        document.getElementById('ordersBody').innerHTML = '<tr><td colspan="7" class="table-empty">加载失败，请重试</td></tr>';
         App.toast(e.message);
       }
     }
   }
-  window.openModal = id => document.getElementById(id).classList.add('open');
-  window.closeModal = id => document.getElementById(id).classList.remove('open');
+  let previousFocus = null;
+  window.openModal = id => {
+    previousFocus = document.activeElement;
+    const element = document.getElementById(id);
+    element.classList.add('open');
+    element.querySelector('select, input, button')?.focus();
+  };
+  window.closeModal = id => {
+    document.getElementById(id).classList.remove('open');
+    previousFocus?.focus();
+  };
   window.resetOrderFilter = () => {
     document.getElementById('orderFilter').reset();
     page = 1;
@@ -78,7 +100,7 @@
       }));
       const services = api ? (await request('/api/service-items?status=上架&page_size=200')).items : [{
         service_id: 9001,
-        service_name: 'M2测试-上门做饭'
+        service_name: '上门做饭'
       }];
       document.getElementById('newOrderElder').innerHTML = elders.map(e => `<option value="${Number(e.elder_id)}">${esc(e.elder_name)}</option>`).join('');
       document.getElementById('newOrderService').innerHTML = services.map(s => `<option value="${Number(s.service_id)}">${esc(s.service_name)}</option>`).join('');
@@ -136,7 +158,32 @@
     }
   };
   window.initOrdersPage = () => {
-    document.getElementById('orderMode').textContent = api ? '接口模式 · M2接口契约待成员2确认' : 'Mock演示 · 合成订单，仅当前页面内存生效';
+    document.getElementById('createModal').addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        closeModal('createModal');
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const elements = [...event.currentTarget.querySelectorAll('button, input, select')].filter(e => !e.disabled);
+      const first = elements[0],
+        last = elements.at(-1);
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+    document.getElementById('orderMode').textContent = api ? '业务数据' : '演示数据';
+    document.getElementById('orderMode').title = api ? '当前数据来自业务接口' : '合成订单，仅当前页面内存生效；未连接数据库';
+    document.getElementById('orderTabs').onclick = e => {
+      const button = e.target.closest('[data-status]');
+      if (!button) return;
+      document.getElementById('orderFilter').elements.status.value = button.dataset.status;
+      page = 1;
+      load();
+    };
     document.getElementById('orderFilter').onsubmit = e => {
       e.preventDefault();
       page = 1;

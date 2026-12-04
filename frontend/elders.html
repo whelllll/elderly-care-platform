@@ -2,9 +2,10 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>老人服务 · 颐养通</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>老人档案 · 颐养通</title>
   <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="stylesheet" href="assets/css/m1-business.css">
   <link rel="stylesheet" href="assets/css/m1.css">
 </head>
 <body data-page="elders" data-protected="true">
@@ -12,19 +13,65 @@
     <aside class="sidebar" id="sidebar"></aside>
     <div class="main">
       <header class="topbar" id="topbar"></header>
-      <main class="page">
-<div class="page-head"><div><h1>老人档案</h1><p>基本资料、能力评估与照护计划</p></div><button id="addElder" class="btn btn-primary">新增档案</button></div>
-<div id="dataMode" class="m1-notice" role="status"></div><div id="elderError" class="m1-error" role="alert"></div>
-<section class="card"><form id="elderFilter" class="m1-toolbar"><input name="keyword" placeholder="姓名或身份证" aria-label="姓名或身份证"><input name="community_name" placeholder="社区（精确匹配）" aria-label="社区"><select name="status" aria-label="状态"><option value="">全部状态</option><option>正常</option><option>注销</option><option>迁出</option></select><button class="btn btn-soft">查询</button><button class="btn" type="reset">重置</button></form>
-<div class="table-wrap"><table><thead><tr><th>姓名</th><th>身份证（脱敏）</th><th>社区</th><th>状态</th><th>操作</th></tr></thead><tbody id="elderRows"></tbody></table></div><div class="m1-toolbar"><span id="elderCount"></span><button class="btn" id="prevElder">上一页</button><button class="btn" id="nextElder">下一页</button></div></section>
-<section class="card m1-detail" id="elderDetail" hidden><div class="m1-toolbar"><h2>老人详情</h2><button class="btn" id="closeDetail">关闭</button></div><div class="m1-toolbar" id="detailTabs"><button class="btn" data-tab="basic">基本资料</button><button class="btn" data-tab="assessments">能力评估</button><button class="btn" data-tab="care-plans">照护计划</button></div><div id="detailBody" aria-live="polite"></div></section>
-<dialog id="elderEditor" class="m1-dialog" aria-labelledby="editorTitle"><h2 id="editorTitle">新增档案</h2><form id="elderForm"><div class="m1-form"><label>姓名<input name="elder_name" type="text" required maxlength="50" ></label><label>身份证<input name="id_card_no" type="text" required maxlength="18" pattern="[0-9]{17}[0-9Xx]" ></label><label>出生日期<input name="birth_date" type="date" required ></label><label>社区<input name="community_name" type="text" required maxlength="50" ></label><label>详细地址<input name="address" type="text" required maxlength="200" ></label><label>监护人<input name="guardian_name" type="text" maxlength="50" ></label><label>监护人电话<input name="guardian_phone" type="text" maxlength="20" ></label><label>独居<input type="checkbox" name="is_living_alone"></label><label>残疾<input type="checkbox" name="is_disabled"></label><label>低收入<input type="checkbox" name="is_low_income"></label></div><p id="editorError" class="m1-error" role="alert"></p><div class="m1-toolbar"><button class="btn btn-primary" id="saveElder">保存</button><button class="btn" type="button" id="cancelEdit">取消</button></div></form></dialog>
-</main>
+      <main class="page business-page">
+        <header class="workspace-head">
+          <div><div class="workspace-eyebrow">服务对象管理</div><h1>老人档案</h1><p>管理老人基本资料、监护信息与照护记录。</p></div>
+          <button id="addElder" class="btn btn-primary"><span aria-hidden="true">＋</span> 新增档案</button>
+        </header>
+        <section class="record-panel" aria-label="老人档案列表">
+          <div class="record-heading"><div><h2>档案名册</h2><span>基本资料与照护记录</span></div><span id="dataMode" class="environment-label" role="status"></span></div>
+          <nav class="record-tabs" id="archiveTabs" aria-label="按档案状态筛选">
+            <button type="button" class="active" data-status="" aria-pressed="true">全部档案</button><button type="button" data-status="正常" aria-pressed="false">正常</button><button type="button" data-status="迁出" aria-pressed="false">已迁出</button><button type="button" data-status="注销" aria-pressed="false">已注销</button>
+          </nav>
+          <form id="elderFilter" class="record-filter">
+            <label class="search-field"><span>查找老人</span><input name="keyword" placeholder="输入姓名或身份证号" aria-label="姓名或身份证"></label>
+            <label><span>所属社区</span><input name="community_name" placeholder="全部社区" aria-label="社区"></label>
+            <label><span>档案状态</span><select name="status" aria-label="状态"><option value="">全部状态</option><option>正常</option><option>注销</option><option>迁出</option></select></label>
+            <div class="filter-actions"><button class="btn btn-primary" type="submit">查询</button><button class="btn btn-outline" type="reset">重置</button></div>
+          </form>
+          <div id="elderError" class="m1-error" role="alert"></div>
+          <p class="mobile-table-hint">左右滑动查看完整表格</p>
+          <div class="table-wrap"><table class="record-table"><thead><tr><th>老人姓名</th><th>身份证号</th><th>所属社区</th><th>照护关注</th><th>档案状态</th><th class="action-cell">操作</th></tr></thead><tbody id="elderRows"></tbody></table></div>
+          <footer class="record-footer"><span id="elderCount"></span><div class="record-pagination"><span>10 条 / 页</span><button id="prevElder" class="btn btn-outline">上一页</button><button id="nextElder" class="btn btn-outline">下一页</button></div></footer>
+        </section>
+        <p class="workspace-note">老人资料仅用于授权的养老服务工作，请妥善保护个人信息。</p>
+      </main>
     </div>
   </div>
 
+  <dialog id="elderDetail" class="record-drawer" aria-labelledby="detailName">
+    <header class="drawer-heading"><div><span class="section-kicker">老人档案</span><h2 id="detailName">档案详情</h2></div><button id="closeDetail" class="close-button" aria-label="关闭老人详情">×</button></header>
+    <div class="drawer-profile"><span id="detailInitial" class="person-avatar large">档</span><div><strong id="detailPerson">档案资料</strong><p id="detailMeta">查看基本资料与照护记录</p></div></div>
+    <nav class="detail-tabs" id="detailTabs" aria-label="档案内容"><button class="active" data-tab="basic" aria-pressed="true">基本资料</button><button data-tab="assessments" aria-pressed="false">能力评估</button><button data-tab="care-plans" aria-pressed="false">照护计划</button></nav>
+    <div id="detailBody" class="drawer-body" aria-live="polite"></div>
+    <footer class="drawer-footer">资料仅限授权人员查看</footer>
+  </dialog>
+  <dialog id="elderEditor" class="record-dialog" aria-labelledby="editorTitle">
+    <header class="dialog-heading"><div><span class="section-kicker">老人档案</span><h2 id="editorTitle">新增档案</h2><p>请核对身份与联系信息，带 * 的项目为必填。</p></div><button type="button" id="cancelEdit" class="close-button" aria-label="关闭编辑">×</button></header>
+    <form id="elderForm">
+      <div class="dialog-content">
+        <fieldset><legend>基本信息</legend><div class="form-columns">
+          <label>老人姓名 <em>*</em><input name="elder_name" required maxlength="50" placeholder="请输入姓名" autocomplete="off"></label>
+          <label>身份证号 <em>*</em><input name="id_card_no" required maxlength="18" pattern="[0-9]{17}[0-9Xx]" placeholder="18 位身份证号码" autocomplete="off"></label>
+          <label>出生日期 <em>*</em><input name="birth_date" type="date" required></label>
+        </div></fieldset>
+        <fieldset><legend>居住信息</legend><div class="form-columns">
+          <label>所属社区 <em>*</em><input name="community_name" required maxlength="50" placeholder="请输入社区名称"></label>
+          <label>详细地址 <em>*</em><input name="address" required maxlength="200" placeholder="街道、楼栋及门牌号"></label>
+        </div></fieldset>
+        <fieldset><legend>监护联系</legend><div class="form-columns">
+          <label>监护人姓名<input name="guardian_name" maxlength="50" placeholder="选填"></label>
+          <label>联系电话<input name="guardian_phone" type="tel" maxlength="20" placeholder="选填"></label>
+        </div></fieldset>
+        <fieldset><legend>照护关注</legend><div class="check-options"><label><input type="checkbox" name="is_living_alone">独居老人</label><label><input type="checkbox" name="is_disabled">残疾老人</label><label><input type="checkbox" name="is_low_income">低收入老人</label></div></fieldset>
+        <p id="editorError" class="m1-error" role="alert"></p>
+      </div>
+      <footer class="dialog-footer"><span>请确认资料准确后保存</span><button class="btn btn-primary" id="saveElder">保存档案</button></footer>
+    </form>
+  </dialog>
   <script src="assets/js/mock.js"></script>
   <script src="assets/js/app.js"></script>
-<script src="assets/js/m1-data.js"></script><script src="assets/js/m1-elders.js"></script>
+  <script src="assets/js/m1-data.js"></script>
+  <script src="assets/js/m1-elders.js"></script>
 </body>
 </html>
