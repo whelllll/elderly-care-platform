@@ -115,8 +115,24 @@ def test_non_numeric_session_env_is_rejected(monkeypatch, name):
         Settings.from_env()
 
 
-def test_server_profile_is_explicitly_rejected_until_p0_5b(monkeypatch):
-    # P0.5b 之前不存在真实资源档位；设为 server 必须显式失败，不得静默降级为 bootstrap。
+def test_server_profile_is_accepted_but_still_needs_explicit_env(monkeypatch):
+    # P0.5b：server 档位已引入；缺 ELDERCARE_DATABASE_URL 时的失败由 runtime_factory
+    # 在启动期以 RuntimeConfigurationError 抛出，不在配置解析阶段静默兜底。
     monkeypatch.setenv("ELDERCARE_API_PROFILE", "server")
+    assert Settings.from_env().profile == "server"
+
+
+def test_unknown_profile_is_still_rejected(monkeypatch):
+    monkeypatch.setenv("ELDERCARE_API_PROFILE", "production")
     with pytest.raises(ValidationError):
         Settings.from_env()
+
+
+def test_organization_names_file_from_env(monkeypatch):
+    monkeypatch.setenv("ELDERCARE_ORGANIZATION_NAMES_FILE", r"C:\cfg\orgs.json")
+    assert Settings.from_env().organization_names_file == r"C:\cfg\orgs.json"
+
+
+def test_blank_organization_names_file_becomes_none(monkeypatch):
+    monkeypatch.setenv("ELDERCARE_ORGANIZATION_NAMES_FILE", "   ")
+    assert Settings.from_env().organization_names_file is None
