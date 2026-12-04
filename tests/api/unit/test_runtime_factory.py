@@ -48,14 +48,18 @@ def test_build_runtime_rejects_non_server_profile():
 def test_wrong_driver_is_rejected_explicitly(monkeypatch):
     # Database 在 create_engine 之前就校验驱动，因此不会触达真实连接。
     monkeypatch.setenv(rf.DATABASE_URL_ENV, "sqlite:///tmp/whatever.db")
-    with pytest.raises(ValueError, match="mssql\\+pyodbc"):
+    with pytest.raises(RuntimeConfigurationError, match="资源装配失败") as caught:
         rf.build_runtime(_server())
+    assert isinstance(caught.value.__context__, ValueError)
+    assert "mssql+pyodbc" in str(caught.value.__context__)
 
 
 def test_system_database_is_rejected_explicitly(monkeypatch):
     monkeypatch.setenv(rf.DATABASE_URL_ENV, "mssql+pyodbc://sa:pwd@localhost:1433/master")
-    with pytest.raises(ValueError, match="系统数据库"):
+    with pytest.raises(RuntimeConfigurationError, match="资源装配失败") as caught:
         rf.build_runtime(_server())
+    assert isinstance(caught.value.__context__, ValueError)
+    assert "系统数据库" in str(caught.value.__context__)
 
 
 # ---------------------------------------------------------------- 组织名配置

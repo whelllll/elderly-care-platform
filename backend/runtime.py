@@ -8,9 +8,8 @@ from persistence_python.permissions.types import Principal
 class RuntimeConfigurationError(RuntimeError):
     """真实资源装配失败。
 
-    只在启动期抛出，用于"环境变量缺失 / 配置非法 / 模块未实现"这类**必须让进程起不来**的情况。
-    故意不被任何宽的 ``except Exception`` 吞掉：静默降级成 bootstrap 会让"以为在跑真库、
-    实际全 503"的事故完全看不出来。
+    用于启动期配置/装配失败，以及资源关闭失败；不包含底层异常或凭据。
+    启动边界将底层异常转换为固定脱敏错误并抑制原异常链；错误仍向外传播，绝不降级。
     """
 
 

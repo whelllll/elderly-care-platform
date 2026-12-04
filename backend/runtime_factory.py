@@ -25,6 +25,7 @@ from pathlib import Path
 
 from .config import Settings
 from .runtime import Runtime, RuntimeConfigurationError
+from .server import ensure_single_worker
 from persistence_python.db import Database
 from persistence_python.security import LoginService, SessionStore
 
@@ -51,12 +52,12 @@ def load_organization_names(settings: Settings) -> dict[str, str]:
         return {}
     try:
         raw = Path(path).read_text(encoding="utf-8")
-    except OSError as exc:
-        raise RuntimeConfigurationError(f"无法读取 organization_names 文件：{path}") from exc
+    except (OSError, UnicodeError):
+        raise RuntimeConfigurationError("无法读取 organization_names 文件。") from None
     try:
         data = json.loads(raw)
-    except json.JSONDecodeError as exc:
-        raise RuntimeConfigurationError(f"organization_names 文件不是合法 JSON：{path}") from exc
+    except json.JSONDecodeError:
+        raise RuntimeConfigurationError("organization_names 文件不是合法 JSON。") from None
     if not isinstance(data, dict) or not all(
             isinstance(key, str) and isinstance(value, str) for key, value in data.items()):
         raise RuntimeConfigurationError(
@@ -73,9 +74,22 @@ def build_runtime(settings: Settings) -> Runtime:
     if settings.profile != "server":
         raise RuntimeConfigurationError("build_runtime 只用于 server profile。")
 
-    database = Database(database_url())
-    login = LoginService(database, organization_names=load_organization_names(settings))
-    sessions = SessionStore(login,
-                            ttl_seconds=settings.session_idle_seconds,
-                            max_lifetime_seconds=settings.session_max_seconds)
-    return Runtime(database, sessions, initializer=database.initialize)
+    ensure_single_worker()
+    url = database_url()
+    organization_names = load_organization_names(settings)
+    database = None
+    try:
+        database = Database(url)
+        login = LoginService(database, organization_names=organization_names)
+        sessions = SessionStore(login,
+                                ttl_seconds=settings.session_idle_seconds,
+                                max_lifetime_seconds=settings.session_max_seconds)
+        return Runtime(database, sessions, initializer=database.initialize)
+    except Exception:
+        if database is not None:
+            try:
+                database.close()
+            except Exception:
+                # 清理失败也可能包含驱动凭据；仍以固定错误退出，不输出异常链。
+                pass
+        raise RuntimeConfigurationError("server Runtime 资源装配失败，请检查数据库及服务端配置。") from None
