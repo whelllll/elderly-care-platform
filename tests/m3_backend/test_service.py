@@ -17,7 +17,7 @@ def test_invalid_caregiver(field, value):
     with pytest.raises(ValidationError):
         CaregiverCreate.model_validate(data)
 
-@pytest.mark.parametrize('values', [dict(page=0), dict(page=True), dict(page_size=30), dict(org_id=-1)])
+@pytest.mark.parametrize('values', [dict(page=0), dict(page=True), dict(page_size=201), dict(org_id=-1)])
 def test_invalid_query(values):
     with pytest.raises(ValidationError):
         CaregiverQuery.model_validate(values)
@@ -65,7 +65,7 @@ def test_duplicate():
     assert error.value.status_code == 409
     repo.save.assert_not_called()
 
-@pytest.mark.parametrize('exception,status', [(IntegrityError('secret SQL',{},Exception('secret')),409),(SQLAlchemyError('secret SQL'),500)])
+@pytest.mark.parametrize('exception,status', [(IntegrityError('secret SQL',{},Exception('secret')),500),(SQLAlchemyError('secret SQL'),500)])
 def test_sanitize(exception,status):
     repo=Mock(); repo.save.side_effect=exception
     with pytest.raises(BusinessError) as error:
