@@ -1,8 +1,41 @@
-"""Candidate HTTP policy. No database URL is loaded in the A1 bootstrap."""
+"""Candidate HTTP policy. No database URL is loaded in the A1 bootstrap.
+
+本模块只读取与 HTTP 行为有关的配置，刻意不读以下环境变量：
+
+* ``ELDERCARE_DATABASE_URL`` —— 连接串属凭据，不进入可打印/可断言的配置对象。
+* ``ELDERCARE_PROFILE`` —— 该变量由 ``persistence_python.db`` 用于 B3 凭据审计，
+  与这里的 API 运行档位是两件事，混用会静默改变行为。
+"""
 import os
 from typing import Literal
+from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+# 环境变量只允许启用已定义的模块名，避免拼写错误被当成"模块未提供"而绕到别处。
+# 显式构造 Settings 时不施加该白名单，以免测试替身（如 "probe"）被误拒。
+MODULE_NAMES = ("common", "m1", "m2", "m3", "m4", "m5")
+
+# SessionStore 构造函数自身强制 0<ttl<=1800 且 0<max_lifetime<=28800，这里提前拦住，
+# 避免配置错误在装配阶段才以 ValueError 形式出现。
+MAX_IDLE_SECONDS = 1800
+MAX_LIFETIME_SECONDS = 28800
+
+
+def _split_env(name: str) -> tuple[str, ...]:
+    raw = os.environ.get(name)
+    if raw is None:
+        return ()
+    return tuple(part.strip() for part in raw.split(",") if part.strip())
+
+
+def _int_env(name: str, default: int) -> int:
+    raw = os.environ.get(name)
+    if raw is None or not raw.strip():
+        return default
+    if not raw.strip().isdigit():
+        raise ValueError(f"{name} 必须是非负整数。")
+    return int(raw.strip())
 
 
 class ResponseCodes(BaseModel):
@@ -18,9 +51,16 @@ class ResponseCodes(BaseModel):
 
 class Settings(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
+    # 仅 bootstrap/test 两档。真实资源档位与 Runtime 工厂属 P0.5b，尚未引入；
+    # 现在把 profile 设为 "server" 会直接构造失败，属于预期的显式拒绝。
     profile: Literal["bootstrap", "test"] = "bootstrap"
     api_prefix: str = "/api"
     enabled_modules: tuple[str, ...] = ()
+    # 以下三项对外部尚无行为影响，属 P0.5b 装配时才接线的候选配置。
+    # strict=True：只接受真正的 int，避免 "1800" 这类字符串被静默强转。
+    cors_origins: tuple[str, ...] = ()
+    session_idle_seconds: int = Field(default=MAX_IDLE_SECONDS, strict=True)
+    session_max_seconds: int = Field(default=MAX_LIFETIME_SECONDS, strict=True)
     codes: ResponseCodes = ResponseCodes()
 
     @field_validator("api_prefix")
@@ -37,8 +77,54 @@ class Settings(BaseModel):
             raise ValueError("Duplicate module registration")
         return value
 
+    @field_validator("cors_origins")
+    @classmethod
+    def unique_origins(cls, value):
+        if len(set(value)) != len(value):
+            raise ValueError("Duplicate CORS origin")
+        return value
+
+    @field_validator("cors_origins")
+    @classmethod
+    def valid_origins(cls, value):
+        for origin in value:
+            parsed = urlsplit(origin)
+            if ("*" in origin or parsed.scheme not in {"http", "https"} or not parsed.hostname
+                    or parsed.path not in {"", "/"} or parsed.query or parsed.fragment
+                    or parsed.username or parsed.password):
+                raise ValueError("CORS origin must be scheme://host[:port] without path, query or wildcard")
+        return value
+
+    @field_validator("session_idle_seconds")
+    @classmethod
+    def idle_bounds(cls, value):
+        if isinstance(value, bool) or not 0 < value <= MAX_IDLE_SECONDS:
+            raise ValueError(f"会话空闲期限必须在 1..{MAX_IDLE_SECONDS} 秒内。")
+        return value
+
+    @field_validator("session_max_seconds")
+    @classmethod
+    def lifetime_bounds(cls, value):
+        if isinstance(value, bool) or not 0 < value <= MAX_LIFETIME_SECONDS:
+            raise ValueError(f"会话最长有效期必须在 1..{MAX_LIFETIME_SECONDS} 秒内。")
+        return value
+
+    @model_validator(mode="after")
+    def lifetime_not_shorter_than_idle(self):
+        if self.session_max_seconds < self.session_idle_seconds:
+            raise ValueError("会话最长有效期不得短于空闲期限。")
+        return self
+
     @classmethod
     def from_env(cls):
-        # Intentionally do not read ELDERCARE_DATABASE_URL or initialize persistence.
+        modules = _split_env("ELDERCARE_ENABLED_MODULES")
+        unknown = sorted({name for name in modules if name not in MODULE_NAMES})
+        if unknown:
+            raise ValueError("未知模块名：" + ",".join(unknown)
+                             + "；允许：" + ",".join(MODULE_NAMES))
         return cls(profile=os.environ.get("ELDERCARE_API_PROFILE", "bootstrap"),
-                   api_prefix=os.environ.get("ELDERCARE_API_PREFIX", "/api"))
+                   api_prefix=os.environ.get("ELDERCARE_API_PREFIX", "/api"),
+                   enabled_modules=modules,
+                   cors_origins=_split_env("ELDERCARE_CORS_ORIGINS"),
+                   session_idle_seconds=_int_env("ELDERCARE_SESSION_IDLE_SECONDS", MAX_IDLE_SECONDS),
+                   session_max_seconds=_int_env("ELDERCARE_SESSION_MAX_SECONDS", MAX_LIFETIME_SECONDS))
