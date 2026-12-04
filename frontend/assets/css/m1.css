@@ -1,0 +1,8 @@
+.m1-notice {padding:14px;border-radius:8px;background:#edf7fa;color:#275d70;margin-bottom:16px}
+.m1-error {padding:10px;color:#a52828;white-space:pre-wrap}
+.m1-toolbar {display:flex;gap:10px;padding:16px;flex-wrap:wrap;align-items:center}
+.m1-toolbar input,.m1-toolbar select,.m1-form input {padding:10px;border:1px solid #cedae0;border-radius:8px}
+.m1-detail {padding:20px;margin-top:20px}.m1-detail dl {display:grid;grid-template-columns:120px 1fr;gap:12px;overflow-wrap:anywhere}.m1-detail dd{margin:0}
+.m1-dialog{border:0;border-radius:14px;padding:24px;width:min(650px,90vw)}.m1-dialog::backdrop{background:#152b3d80}
+.m1-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}.m1-form label{display:flex;flex-direction:column;gap:6px}
+@media(max-width:600px){.m1-form{grid-template-columns:1fr}}

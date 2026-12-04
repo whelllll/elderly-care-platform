@@ -1,0 +1,7 @@
+/* 仅M2内容区，保留公共样式和导航。 */
+body[data-page="orders"] .pagination button {width:auto;min-width:70px;white-space:nowrap;padding:6px 10px}
+body[data-page="orders"] #orderDetail {border:0;border-radius:12px;padding:24px;max-width:85vw}
+body[data-page="orders"] #orderDetail::backdrop {background:#152b3d80}
+body[data-page="orders"] #orderDetailBody {white-space:pre-wrap;overflow-wrap:anywhere;max-height:65vh;overflow:auto}
+body[data-page="orders"] #orderDetailBody {display:grid;grid-template-columns:100px 1fr;gap:12px}
+body[data-page="orders"] #orderDetailBody dd {margin:0}

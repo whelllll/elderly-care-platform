@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>老人服务 · 颐养通</title>
   <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="stylesheet" href="assets/css/m1.css">
 </head>
 <body data-page="elders" data-protected="true">
   <div class="app-shell">
@@ -12,52 +13,18 @@
     <div class="main">
       <header class="topbar" id="topbar"></header>
       <main class="page">
-        <div class="page-head">
-          <div>
-            <h1>老人服务</h1>
-            <p>M1 老人档案、能力评估、照护计划 · 页面归属：成员1</p>
-          </div>
-          <div class="page-actions">
-            <button class="btn" onclick="App.toast('导出功能待接入')">导出</button>
-            <button class="btn btn-primary" onclick="App.toast('新增操作待接入')">+ 新增</button>
-          </div>
-        </div>
-
-        <section class="card">
-          <div class="card-head">
-            <div><h3>模块页面待接入</h3><div class="sub">本页是公共壳中的占位页，由 成员1 在 frontend/ 内继续开发</div></div>
-            <span class="badge warning">待接入</span>
-          </div>
-          <div class="card-body">
-            <div class="grid grid-2">
-              <div>
-                <h3 style="font-size:13px;margin:0 0 8px;">页面范围</h3>
-                <ul class="list-clean">
-                  <li><span class="dot"></span><div><b>老人档案列表：关键词、社区、档案状态筛选</b></div></li><li><span class="dot"></span><div><b>老人详情：基本信息、评估、照护计划</b></div></li><li><span class="dot"></span><div><b>能力评估：新增/查看，显示有效期</b></div></li><li><span class="dot"></span><div><b>照护计划：状态、服务频次、责任护工</b></div></li>
-                </ul>
-              </div>
-              <div>
-                <h3 style="font-size:13px;margin:0 0 8px;">接口需求（先冻结契约，再实现）</h3>
-                <ul class="list-clean">
-                  <li><span class="dot"></span><div><b class="mono" style="font-size:11px;">GET /api/elders?page=&page_size=&keyword=&status=</b></div></li><li><span class="dot"></span><div><b class="mono" style="font-size:11px;">GET /api/elders/{elder_id}</b></div></li><li><span class="dot"></span><div><b class="mono" style="font-size:11px;">GET /api/elders/{elder_id}/assessments</b></div></li><li><span class="dot"></span><div><b class="mono" style="font-size:11px;">GET /api/elders/{elder_id}/care-plans</b></div></li>
-                </ul>
-              </div>
-            </div>
-            <div style="margin-top:14px;padding:12px 14px;border-radius:10px;background:#f6fafc;color:#667085;font-size:12px;line-height:1.8;">
-              开发约定：只改本模块内容；公共布局、路由、菜单和样式由成员4维护；Mock 数据必须集中在 <span class="mono">assets/js/mock.js</span>，接入真实接口后替换为 <span class="mono">api.js</span>；不连接正式 Data 库。
-            </div>
-          </div>
-        </section>
-
-        <div class="page-foot">
-          <span>公共壳 · 成员1 页面待接入</span>
-          <span class="mono">frontend/elders.html</span>
-        </div>
-      </main>
+<div class="page-head"><div><h1>老人档案</h1><p>基本资料、能力评估与照护计划</p></div><button id="addElder" class="btn btn-primary">新增档案</button></div>
+<div id="dataMode" class="m1-notice" role="status"></div><div id="elderError" class="m1-error" role="alert"></div>
+<section class="card"><form id="elderFilter" class="m1-toolbar"><input name="keyword" placeholder="姓名或身份证" aria-label="姓名或身份证"><input name="community_name" placeholder="社区（精确匹配）" aria-label="社区"><select name="status" aria-label="状态"><option value="">全部状态</option><option>正常</option><option>注销</option><option>迁出</option></select><button class="btn btn-soft">查询</button><button class="btn" type="reset">重置</button></form>
+<div class="table-wrap"><table><thead><tr><th>姓名</th><th>身份证（脱敏）</th><th>社区</th><th>状态</th><th>操作</th></tr></thead><tbody id="elderRows"></tbody></table></div><div class="m1-toolbar"><span id="elderCount"></span><button class="btn" id="prevElder">上一页</button><button class="btn" id="nextElder">下一页</button></div></section>
+<section class="card m1-detail" id="elderDetail" hidden><div class="m1-toolbar"><h2>老人详情</h2><button class="btn" id="closeDetail">关闭</button></div><div class="m1-toolbar" id="detailTabs"><button class="btn" data-tab="basic">基本资料</button><button class="btn" data-tab="assessments">能力评估</button><button class="btn" data-tab="care-plans">照护计划</button></div><div id="detailBody" aria-live="polite"></div></section>
+<dialog id="elderEditor" class="m1-dialog" aria-labelledby="editorTitle"><h2 id="editorTitle">新增档案</h2><form id="elderForm"><div class="m1-form"><label>姓名<input name="elder_name" type="text" required maxlength="50" ></label><label>身份证<input name="id_card_no" type="text" required maxlength="18" pattern="[0-9]{17}[0-9Xx]" ></label><label>出生日期<input name="birth_date" type="date" required ></label><label>社区<input name="community_name" type="text" required maxlength="50" ></label><label>详细地址<input name="address" type="text" required maxlength="200" ></label><label>监护人<input name="guardian_name" type="text" maxlength="50" ></label><label>监护人电话<input name="guardian_phone" type="text" maxlength="20" ></label><label>独居<input type="checkbox" name="is_living_alone"></label><label>残疾<input type="checkbox" name="is_disabled"></label><label>低收入<input type="checkbox" name="is_low_income"></label></div><p id="editorError" class="m1-error" role="alert"></p><div class="m1-toolbar"><button class="btn btn-primary" id="saveElder">保存</button><button class="btn" type="button" id="cancelEdit">取消</button></div></form></dialog>
+</main>
     </div>
   </div>
 
   <script src="assets/js/mock.js"></script>
   <script src="assets/js/app.js"></script>
+<script src="assets/js/m1-data.js"></script><script src="assets/js/m1-elders.js"></script>
 </body>
 </html>

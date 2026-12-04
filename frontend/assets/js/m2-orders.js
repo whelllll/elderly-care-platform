@@ -1,0 +1,179 @@
+/* M2前端由成员1接手；真实写入交由成员2接口。共享Mock对象不被修改。 */
+(function() {
+  const esc = v => String(v ?? '—').replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  } [c]));
+  const api = window.M2_MODE === 'api';
+  let page = 1,
+    total = 0,
+    version = 0;
+  let orders = MOCK.orders.map((o, i) => ({
+    ...o,
+    order_id: 1001 + i,
+    status: o.status === '待审核' ? '服务中' : o.status,
+    work_review_status: o.status === '待审核' ? '待审核' : null
+  }));
+  const request = (path, options = {}) => {
+    if (typeof window.M2_REQUEST !== 'function') throw Error('M2公共请求封装尚未接入');
+    return window.M2_REQUEST(path, options);
+  };
+  const normalize = o => ({
+    ...o,
+    id: o.order_no || String(o.order_id),
+    elder: o.elder_name,
+    service: o.service_name,
+    appointment: o.appointment_time,
+    caregiver: o.caregiver_name,
+    org: o.org_name,
+    amount: Number(o.total_amount),
+    status: o.order_status,
+    address: o.service_address
+  });
+  async function load() {
+    const ticket = ++version;
+    const f = Object.fromEntries(new FormData(document.getElementById('orderFilter')));
+    try {
+      let list;
+      if (api) {
+        const data = await request('/api/orders?' + new URLSearchParams({
+          ...f,
+          page,
+          page_size: 10
+        }));
+        list = data.items.map(normalize);
+        total = data.total;
+      } else {
+        const all = orders.filter(o => (!f.keyword || (o.id + o.elder + o.caregiver).includes(f.keyword)) && (!f.status || o.status === f.status) && (!f.org || o.org === f.org));
+        total = all.length;
+        list = all.slice((page - 1) * 10, page * 10);
+      }
+      if (ticket !== version) return;
+      document.getElementById('orderCount').textContent = `共 ${total} 条 · 第 ${page} 页`;
+      document.getElementById('ordersBody').innerHTML = list.map(o => `<tr><td>${esc(o.id)}</td><td>${esc(o.elder)}</td><td>${esc(o.service)}</td><td>${esc(o.appointment)}</td><td>${esc(o.caregiver)}</td><td>${esc(o.org)}</td><td>¥${Number(o.amount).toFixed(2)}</td><td>${esc(o.status)}${o.work_review_status?'<small>（工时待审核）</small>':''}</td><td><button class="btn btn-sm" data-order="${Number(o.order_id)}">详情</button></td></tr>`).join('') || '<tr><td colspan="9">暂无符合条件的订单</td></tr>';
+      document.getElementById('orderPrev').disabled = page === 1;
+      document.getElementById('orderNext').disabled = page * 10 >= total;
+    } catch (e) {
+      if (ticket === version) {
+        document.getElementById('ordersBody').innerHTML = '<tr><td colspan="9">加载失败，请重试</td></tr>';
+        App.toast(e.message);
+      }
+    }
+  }
+  window.openModal = id => document.getElementById(id).classList.add('open');
+  window.closeModal = id => document.getElementById(id).classList.remove('open');
+  window.resetOrderFilter = () => {
+    document.getElementById('orderFilter').reset();
+    page = 1;
+    load();
+  };
+  window.openCreateOrder = async () => {
+    try {
+      const elders = api ? (await request('/api/elders?status=正常&page_size=200')).items : orders.map((o, i) => ({
+        elder_id: 2001 + i,
+        elder_name: o.elder
+      }));
+      const services = api ? (await request('/api/service-items?status=上架&page_size=200')).items : [{
+        service_id: 9001,
+        service_name: 'M2测试-上门做饭'
+      }];
+      document.getElementById('newOrderElder').innerHTML = elders.map(e => `<option value="${Number(e.elder_id)}">${esc(e.elder_name)}</option>`).join('');
+      document.getElementById('newOrderService').innerHTML = services.map(s => `<option value="${Number(s.service_id)}">${esc(s.service_name)}</option>`).join('');
+      openModal('createModal');
+    } catch (e) {
+      App.toast(e.message);
+    }
+  };
+  window.confirmCreateOrder = async () => {
+    const elder = document.getElementById('newOrderElder'),
+      service = document.getElementById('newOrderService'),
+      when = document.getElementById('newOrderDate').value + 'T' + document.getElementById('newOrderTime').value + ':00',
+      address = document.getElementById('newOrderAddress').value.trim();
+    if (!elder.value || !service.value || !address.includes('-') || !address.split('-').slice(1).join('-').trim() || !Number.isFinite(Date.parse(when)) || new Date(when) <= new Date()) {
+      App.toast('请选择老人、项目、未来预约时间及“社区-详细地址”');
+      return;
+    }
+    const button = document.getElementById('saveOrder');
+    button.disabled = true;
+    try {
+      const payload = {
+        elder_id: Number(elder.value),
+        service_id: Number(service.value),
+        appointment_time: when,
+        service_address: address,
+        order_channel: '社区代下单'
+      };
+      if (api) await request('/api/orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+      else orders.unshift({
+        order_id: Math.max(...orders.map(o => o.order_id)) + 1,
+        id: 'MOCK-' + Date.now(),
+        elder: elder.selectedOptions[0].textContent,
+        service: service.selectedOptions[0].textContent,
+        appointment: when,
+        address,
+        status: '待派单',
+        amount: 60,
+        caregiver: '未派单',
+        org: '阳光社区养老服务中心'
+      });
+      closeModal('createModal');
+      page = 1;
+      await load();
+      App.toast(api ? '订单已创建' : 'Mock订单已创建，未写数据库');
+    } catch (e) {
+      App.toast(e.message);
+    } finally {
+      button.disabled = false;
+    }
+  };
+  window.initOrdersPage = () => {
+    document.getElementById('orderMode').textContent = api ? '接口模式 · M2接口契约待成员2确认' : 'Mock演示 · 合成订单，仅当前页面内存生效';
+    document.getElementById('orderFilter').onsubmit = e => {
+      e.preventDefault();
+      page = 1;
+      load();
+    };
+    document.getElementById('orderPrev').onclick = () => {
+      page--;
+      load();
+    };
+    document.getElementById('orderNext').onclick = () => {
+      page++;
+      load();
+    };
+    document.getElementById('ordersBody').onclick = async e => {
+      const id = Number(e.target.dataset.order);
+      if (!id) return;
+      try {
+        const data = api ? await request('/api/orders/' + id) : orders.find(o => o.order_id === id);
+        const item = api ? normalize(data) : data;
+        document.getElementById('orderDetailBody').innerHTML = Object.entries({
+          id: '订单编号',
+          elder: '老人',
+          service: '服务项目',
+          appointment: '预约时间',
+          org: '机构',
+          caregiver: '护工',
+          address: '服务地址',
+          status: '订单状态',
+          amount: '金额',
+          remark: '备注',
+          work_review_status: '工时审核状态'
+        }).map(([key, label]) => '<dt>' + label + '</dt><dd>' + esc(item[key]) + '</dd>').join('');
+        document.getElementById('orderDetail').showModal();
+      } catch (err) {
+        App.toast(err.message);
+      }
+    };
+    load();
+  };
+})();
