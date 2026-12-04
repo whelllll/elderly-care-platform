@@ -15,49 +15,168 @@
         <div class="page-head">
           <div>
             <h1>补贴与质量</h1>
-            <p>M5 补贴申报、审核、整改、历史追溯 · 页面归属：成员5</p>
+            <p>补贴申报 · 审核流转 · 整改复查留痕 · 机构/护工限制看板 · 页面归属：成员5</p>
           </div>
           <div class="page-actions">
-            <button class="btn" onclick="App.toast('导出功能待接入')">导出</button>
-            <button class="btn btn-primary" onclick="App.toast('新增操作待接入')">+ 新增</button>
+            <button class="btn" onclick="App.toast('导出待联调（导出明细为 vw_M5_SubsidyTrace 口径）')">导出</button>
+            <button class="btn btn-primary" onclick="App.toast('新建申报待联调（POST /api/subsidy/applications → usp_M5_CreateApplication）')">+ 新建申报</button>
           </div>
         </div>
 
-        <section class="card">
-          <div class="card-head">
-            <div><h3>模块页面待接入</h3><div class="sub">本页是公共壳中的占位页，由 成员5 在 frontend/ 内继续开发</div></div>
-            <span class="badge warning">待接入</span>
+        <div class="tabs" id="subsidyTabs">
+          <button class="tab active" data-tab="apps">补贴申报</button>
+          <button class="tab" data-tab="audits">审核任务</button>
+          <button class="tab" data-tab="rects">整改记录</button>
+          <button class="tab" data-tab="blocks">限制看板</button>
+        </div>
+
+        <!-- ===== Tab1 补贴申报列表（vw_M5_ApplicationProgress 口径） ===== -->
+        <section class="card" data-tabpanel="apps">
+          <form class="filter-bar" id="appFilter">
+            <select name="settle_cycle"><option value="">全部周期</option><option>2026-11</option><option>2026-10</option></select>
+            <select name="audit_status">
+              <option value="">全部审核状态</option><option>待社区初审</option><option>社区初审中</option>
+              <option>街道复审中</option><option>审核通过</option><option>审核驳回</option><option>退回补正</option>
+            </select>
+            <select name="pay_status"><option value="">全部拨付状态</option><option>未拨付</option><option>已拨付</option></select>
+            <input name="keyword" placeholder="老人 / 单号 / 政策">
+            <button class="btn btn-soft" type="submit">查询</button>
+            <button class="btn" type="button" onclick="document.getElementById('appFilter').reset()">重置</button>
+            <span class="spacer"></span>
+            <span class="small muted" id="appCount"></span>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>申报单</th><th>老人</th><th>政策</th><th>订单/明细</th><th>有效工时</th>
+                <th>申报/自付</th><th>审核状态</th><th>拨付</th><th>进度</th><th>明细异常</th><th>操作</th>
+              </tr></thead>
+              <tbody id="appsBody"></tbody>
+            </table>
           </div>
-          <div class="card-body">
-            <div class="grid grid-2">
-              <div>
-                <h3 style="font-size:13px;margin:0 0 8px;">页面范围</h3>
-                <ul class="list-clean">
-                  <li><span class="dot"></span><div><b>补贴申报列表：周期、状态、金额</b></div></li><li><span class="dot"></span><div><b>申报明细：订单、工时、补贴/自付</b></div></li><li><span class="dot"></span><div><b>审核任务：社区初审、街道复审</b></div></li><li><span class="dot"></span><div><b>整改记录：复查状态、留痕历史</b></div></li>
-                </ul>
-              </div>
-              <div>
-                <h3 style="font-size:13px;margin:0 0 8px;">接口需求（先冻结契约，再实现）</h3>
-                <ul class="list-clean">
-                  <li><span class="dot"></span><div><b class="mono" style="font-size:11px;">GET /api/subsidy-applications?page=&page_size=&status=</b></div></li><li><span class="dot"></span><div><b class="mono" style="font-size:11px;">GET /api/subsidy-applications/{application_id}</b></div></li><li><span class="dot"></span><div><b class="mono" style="font-size:11px;">GET /api/audit-tasks?assignee=me</b></div></li><li><span class="dot"></span><div><b class="mono" style="font-size:11px;">GET /api/rectifications?page=</b></div></li>
-                </ul>
-              </div>
-            </div>
-            <div style="margin-top:14px;padding:12px 14px;border-radius:10px;background:#f6fafc;color:#667085;font-size:12px;line-height:1.8;">
-              开发约定：只改本模块内容；公共布局、路由、菜单和样式由成员4维护；Mock 数据必须集中在 <span class="mono">assets/js/mock.js</span>，接入真实接口后替换为 <span class="mono">api.js</span>；不连接正式 Data 库。
-            </div>
+          <div class="page-foot" style="padding:12px 16px;margin:0;">
+            <span>数据口径：vw_M5_ApplicationProgress · 明细异常=verify_result≠通过（工时缺失/金额超限/待核）</span>
+            <div class="pagination"><button class="active">1</button><button>›</button></div>
           </div>
         </section>
 
-        <div class="page-foot">
-          <span>公共壳 · 成员5 页面待接入</span>
-          <span class="mono">frontend/subsidy.html</span>
-        </div>
+        <!-- ===== Tab2 审核任务（usp_M5_AssignAuditor / usp_M5_AuditAdvance） ===== -->
+        <section class="card hidden" data-tabpanel="audits">
+          <div class="card-head">
+            <div><h3>审核待办</h3><div class="sub">社区初审 → 街道复审 两级流转；流转即清空 current_auditor_id</div></div>
+            <span class="badge info">演示</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>申报单</th><th>老人</th><th>政策</th><th>申报金额</th><th>审核状态</th><th>操作</th>
+              </tr></thead>
+              <tbody id="auditsBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ===== Tab3 整改记录（dbo.rectification + rectification_review_log） ===== -->
+        <section class="card hidden" data-tabpanel="rects">
+          <form class="filter-bar" id="rectFilter">
+            <select name="rect_status">
+              <option value="">全部状态</option><option>待整改</option><option>整改中</option><option>待复查</option>
+              <option>复查通过</option><option>复查不通过</option><option>逾期未改</option>
+            </select>
+            <select name="rect_scope"><option value="">全部范围</option><option>护工</option><option>机构</option></select>
+            <input name="rect_keyword" placeholder="问题 / 对象 / 单号">
+            <button class="btn btn-soft" type="submit">查询</button>
+            <button class="btn" type="button" onclick="document.getElementById('rectFilter').reset()">重置</button>
+            <span class="spacer"></span>
+            <span class="small muted" id="rectCount"></span>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>整改单</th><th>范围/对象</th><th>问题/要求</th><th>期限</th>
+                <th>状态</th><th>接单限制</th><th>复查结论</th><th>留痕</th>
+              </tr></thead>
+              <tbody id="rectsBody"></tbody>
+            </table>
+          </div>
+          <div class="page-foot" style="padding:12px 16px;margin:0;">
+            <span>规则：复查仅允许「待复查」状态（52162）；结论唯一写入路径=⑨（旁路直改 52177 拒绝）；通过即解除限制</span>
+            <div class="pagination"><button class="active">1</button></div>
+          </div>
+        </section>
+
+        <!-- ===== Tab4 限制看板（vw_M5_OrgBlocked / vw_M5_CaregiverBlocked，M2 派单复用） ===== -->
+        <section class="card hidden" data-tabpanel="blocks">
+          <div class="card-head">
+            <div><h3>机构级限制（禁止新派单）</h3><div class="sub">vw_M5_OrgBlocked · M2 派单模块前置校验引用</div></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>机构</th><th>未解除整改数</th><th>期限区间</th><th>最近问题</th><th>派单状态</th></tr></thead>
+              <tbody id="orgBlockedBody"></tbody>
+            </table>
+          </div>
+          <div class="card-head" style="margin-top:16px;">
+            <div><h3>护工级限制（禁止接新单）</h3><div class="sub">vw_M5_CaregiverBlocked · 机构级限制会扩散到旗下全部护工</div></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>护工</th><th>机构</th><th>限制级别</th><th>未解除数</th><th>最早期限</th><th>最近问题</th></tr></thead>
+              <tbody id="cgBlockedBody"></tbody>
+            </table>
+          </div>
+        </section>
       </main>
     </div>
   </div>
 
-  <script src="assets/js/mock.js"></script>
+  <!-- ===== 申报详情弹窗（主表 + vw_M5_SubsidyTrace 明细追溯） ===== -->
+  <div class="modal-backdrop" id="appModal">
+    <div class="modal" style="max-width:860px;">
+      <div class="modal-head" id="appDetailHead">
+        <h3>申报详情</h3>
+        <button class="icon-btn" onclick="M5.closeModal('appModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid" id="appDetailMeta"></div>
+        <h3 style="font-size:13px;margin:14px 0 8px;">申报明细追溯（订单 → 工时 → 补贴）</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>订单</th><th>服务项目</th><th>订单状态</th><th>金额</th>
+              <th>补贴</th><th>自付</th><th>工时</th><th>核验结论</th><th>追溯</th>
+            </tr></thead>
+            <tbody id="appItemsBody"></tbody>
+          </table>
+        </div>
+        <p class="small muted" style="margin:8px 0 0;">
+          链路：order_id → dispatch_record → work_record（review_status/effective_minutes）→ 明细
+          valid_hours=ROUND(分钟/60,2)；工时「驳回/待审核」不得按「通过」计入（组长第三轮口径）。
+        </p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="M5.closeModal('appModal')">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 复查留痕弹窗（rectification_review_log，基数 1:0..N） ===== -->
+  <div class="modal-backdrop" id="logModal">
+    <div class="modal">
+      <div class="modal-head" id="logHead">
+        <h3>复查留痕</h3>
+        <button class="icon-btn" onclick="M5.closeModal('logModal')">×</button>
+      </div>
+      <div class="modal-body" id="logBody"></div>
+      <div class="modal-foot">
+        <span class="small muted" id="logNote" style="margin-right:auto;"></span>
+        <button class="btn" onclick="M5.closeModal('logModal')">关闭</button>
+      </div>
+    </div>
+  </div>
+
   <script src="assets/js/app.js"></script>
+  <script src="assets/js/mock-subsidy.js"></script>
+  <script src="assets/js/subsidy.js"></script>
 </body>
 </html>
