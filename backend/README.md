@@ -228,6 +228,80 @@ ELDERCARE_CORS_ALLOW_HEADERS=Authorization,Content-Type  # 默认值
 
 中间件顺序：`RequestLogMiddleware` 先加（内层）、CORS 后加（外层），因此预检在进入路由与访问日志之前就被处理。
 
+## 公共认证接口（login / logout / me）
+
+挂载在 `/api/common/`,由 `backend/modules/common.py` 实现，注册在 `module_index`:
+
+```ini
+ELDERCARE_ENABLED_MODULES=common     # 启用后 /api/common/* 才存在
+```
+
+| 端点 | 认证 | 说明 |
+| --- | --- | --- |
+| `POST /api/common/login` | **匿名** | 校验凭据 → 签发不透明令牌 |
+| `POST /api/common/logout` | 需 `Bearer`(仅格式) | 注销当前令牌，幂等 |
+| `GET /api/common/me` | 需有效令牌 | 当前身份 + 动态权限列表 |
+
+> ⚠️ `common` 的挂载方式（是否受 `enabled_modules` 控制）属**待组长确认（D7）**。
+> 若改为常驻，只需改 `module_index.available_providers` 与 `_collect_providers`,路由不动。
+
+### 复用边界
+
+| 环节 | 复用的既有实现 |
+| --- | --- |
+| 密码校验 | `LoginService.login` → `verify_password`（PBKDF2-HMAC-SHA256 / 100000 轮） |
+| 账号枚举防护 | `LoginService` 内置 dummy hash；四类失败共用同一文案 |
+| 5 次失败锁定 30 分钟 | `LoginService.login` 在行锁内维护，本模块不新增计数 |
+| 令牌 | `SessionStore.login/resolve/logout`,不解析 JWT、不派生凭据 |
+| 权限 | 遍历 `roles.py` 派生出的动作全集逐个 `require()`,**不维护静态表** |
+
+**登录路由不注入 `RequestSession`**:`LoginService.login` 自己开事务并在 `sys_user` 上加
+`WITH (UPDLOCK, HOLDLOCK)`;嵌进请求级 Session 会造成嵌套事务并长时间锁账号表。
+
+### 示例
+
+```powershell
+# 登录（匿名）
+curl.exe -s -X POST http://127.0.0.1:8000/api/common/login `
+  -H "Content-Type: application/json" `
+  -d '{"username":"comm_admin","password":"<已配置的密码>"}'
+# → {"code":"SUCCESS","message":"登录成功","data":{"token":"<opaque>","token_type":"Bearer","expires_in":1800}}
+
+# 当前身份
+curl.exe -s http://127.0.0.1:8000/api/common/me -H "Authorization: Bearer <token>"
+# → {"code":"SUCCESS","message":"成功","data":{"user_id":7,"username":"comm_admin",
+#     "role_code":"COMMUNITY_ADMIN","org_id":21,"elder_id":null,"caregiver_id":null,
+#     "audit_org":"...","permissions":["order:create","order:dispatch",...]}}
+
+# 退出（幂等）
+curl.exe -s -X POST http://127.0.0.1:8000/api/common/logout -H "Authorization: Bearer <token>"
+# → {"code":"SUCCESS","message":"已退出登录","data":{"logged_out":true}}
+```
+
+### 三处**临时取值**（待确认，未定稿）
+
+| 编号 | 待定 | 当前取值 | 定了之后改哪里 |
+| --- | --- | --- | --- |
+| D1 | `/me` 是否返回 `real_name` | **不返回**（`Principal` 里没有；要加需额外查 `sys_user` 或改公共组件） | `me()` 的 DTO |
+| D2 | `permissions` 形态 | **平铺字符串数组** | `me()` 里那一行 |
+| D8 | `logout` 是否要求令牌仍然有效 | **幂等**：只按字面值注销，已过期/不存在也返回 200 | `logout()` 加一次 `resolve` |
+
+`logout` 幂等的理由：前端登出拿不到 200 会卡在跳转逻辑里；且 `SessionStore.logout` 只是
+`dict.pop`,对未知令牌无副作用、不泄露存在性。
+
+### 证据强度（必须照读）
+
+| 维度 | 状态 |
+| --- | --- |
+| 真实 `SessionStore`（签发/解析/注销/过期） | ✅ |
+| 真实 `require()` 与动作词表 | ✅ |
+| 真实 HTTP（TestClient，完整中间件与异常链路） | ✅ |
+| 真实 `LoginService` + `sys_user` + PBKDF2 校验 | ❌ **替身替代**(`StubLoginService`) |
+| 真实账号锁定与失败计数 | ❌ 未验证（逻辑在 `LoginService`,需真实库） |
+| 真实数据库 | ❌ 未连接 |
+
+**因此不得宣称"登录已打通"**,只能说"认证接口的 HTTP 契约与 Session 集成已实现并通过替身测试"。
+
 ## 组件及扩展契约
 
 - Runtime接收兼容现有Database.session()/close()、SessionStore.resolve(session,token)的结构接口，不实现第二套事务/登录逻辑。工厂只组装容器，资源获取放start/initializer，close清理部分初始化资源。
