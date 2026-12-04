@@ -29,6 +29,16 @@ class Member5DAO:
         return session.execute(text("SELECT * FROM dbo.vw_M5_ApplicationProgress WHERE application_id=:pk"),
                                {"pk": application_id}).mappings().one()
 
+    def rectification_history(self, session, actor, rectify_id):
+        """沿用整改主表的读权限与数据范围，直接读取触发器维护的历史。"""
+        positive_id(rectify_id, "rectify_id")
+        self.rectifications.required(session, rectify_id, actor)
+        return list(session.execute(text(
+            "SELECT review_log_id, rectify_id, review_seq, review_result, reviewer_id, "
+            "review_time, remark, logged_at FROM dbo.rectification_review_log "
+            "WHERE rectify_id=:pk ORDER BY rectify_id, review_seq"
+        ), {"pk": rectify_id}).mappings())
+
     def subsidy_trace(self, session, actor, application_id):
         self.applications.required(session, application_id, actor)
         require(actor, "subsidy_application_item:read")

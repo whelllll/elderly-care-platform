@@ -1,0 +1,131 @@
+{
+  "database": "Codex_Persistence_Main_20261130_01",
+  "main": "37750893c89d603e7d5a7a674414eb4db62c1aa0",
+  "server": {
+    "server_name": "无欲",
+    "database_name": "Codex_Persistence_Main_20261130_01",
+    "product_version": "17.0.1000.7",
+    "captured_at": "2026-11-30T04:31:13.4773489Z"
+  },
+  "source_sha256": "3b8d49dbbbcc55e181f8341f480dd9a6428270b6d80b3137a0b300e7cfc11028",
+  "executed_sha256": "2cb334d7933afa12df3e702f96df317c7ff69f2de58245e1ba2f0dd87374afcc",
+  "only_target_name_changed": true,
+  "source_file_throw_line": 20,
+  "reproduced_error": {
+    "ERROR_NUMBER": 53202,
+    "ERROR_MESSAGE": "结构或完整性基线不符合B1/B2脚本要求。",
+    "ERROR_PROCEDURE": null,
+    "ERROR_LINE": 13,
+    "ERROR_STATE": 1,
+    "ERROR_SEVERITY": 16
+  },
+  "reproduced_odbc_args": [
+    "42000",
+    "[42000] [Microsoft][ODBC Driver 18 for SQL Server][SQL Server]结构或完整性基线不符合B1/B2脚本要求。 (53202) (SQLExecDirectW)"
+  ],
+  "before": {
+    "counts": {
+      "tables_count": 23,
+      "columns_count": 254,
+      "fk_count": 42,
+      "bad_fk": 0,
+      "bad_check": 0,
+      "trigger_count": 4
+    },
+    "row_counts": {
+      "service_org": 5,
+      "elder_profile": 20,
+      "ability_assessment": 30,
+      "care_plan": 20,
+      "care_plan_item": 0,
+      "caregiver": 22,
+      "caregiver_certificate": 24,
+      "caregiver_schedule": 22,
+      "sys_user": 28,
+      "service_order": 23,
+      "rectification_review_log": 0
+    }
+  },
+  "db_snapshots_identical": true,
+  "member1_column_compare": {
+    "expected_count": 39,
+    "actual_count": 39,
+    "differences": [],
+    "extra_columns": []
+  },
+  "member1_constraint_comparison": {
+    "checks": {
+      "expected_count": 11,
+      "actual_count": 11,
+      "differences": {},
+      "sql_server_normalized_IN_to_OR_equivalent": [
+        "CK_service_org_org_status",
+        "CK_elder_profile_archive_status",
+        "CK_elder_profile_is_living_alone",
+        "CK_elder_profile_is_disabled",
+        "CK_elder_profile_is_low_income",
+        "CK_ability_assessment_scale_type",
+        "CK_ability_assessment_level",
+        "CK_care_plan_status"
+      ],
+      "semantic_differences": {}
+    },
+    "defaults": {
+      "expected_count": 6,
+      "actual_count": 6,
+      "differences": {}
+    },
+    "foreign_keys": {
+      "expected_count": 5,
+      "actual_count": 5,
+      "differences": {}
+    },
+    "indexes": {
+      "expected_count": 3,
+      "differences": {}
+    },
+    "primary_unique_keys": {
+      "expected_count": 8,
+      "differences": {}
+    }
+  },
+  "member1_origin_version_comparison": {
+    "member1/01_member1_tables.sql": {
+      "same_text_ignoring_bom_and_line_endings": true,
+      "raw_bytes_equal": false
+    },
+    "member1/02_member1_cross_module_foreign_keys.sql": {
+      "same_text_ignoring_bom_and_line_endings": true,
+      "raw_bytes_equal": false
+    },
+    "member1/成员1_B1_B2_独立测试交付包/sql/03_B1执行前只读预检.sql": {
+      "same_text_ignoring_bom_and_line_endings": true,
+      "raw_bytes_equal": false
+    },
+    "member1/成员1_B1_B2_独立测试交付包/sql/04_B2执行前只读预检.sql": {
+      "same_text_ignoring_bom_and_line_endings": true,
+      "raw_bytes_equal": false
+    }
+  },
+  "original_m1_ddl_hash_verification": [
+    {
+      "path": "member1/01_member1_tables.sql",
+      "source_matches_manifest": true,
+      "executed_copy_matches_manifest": true,
+      "source_text_equals_executed_text": true
+    },
+    {
+      "path": "member1/02_member1_cross_module_foreign_keys.sql",
+      "source_matches_manifest": true,
+      "executed_copy_matches_manifest": true,
+      "source_text_equals_executed_text": true
+    }
+  ],
+  "provenance": {
+    "source": "C:/Users/65770/Documents/Codex/work/m1-53202-readonly-20261130-01/diagnostic.json",
+    "source_sha256": "7dd74b275c14b982ee31f01268fbb7ab7cdd6c9df3d8a826711a5fc0dba56a2b",
+    "kind": "subsequent read-only reproduction, not original deployment stderr",
+    "database_connections_this_review": 0,
+    "owner_confirmation": "pending member1 and integration lead"
+  }
+}

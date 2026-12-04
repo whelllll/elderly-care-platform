@@ -1,0 +1,212 @@
+[
+  {
+    "path": "member1/01_member1_tables.sql",
+    "source_sha256": "576901e5b6aa74bf3f5dbd4925da88db6d851a7500028f8c5fce456ff8d56bdb",
+    "executed_sha256": "576901e5b6aa74bf3f5dbd4925da88db6d851a7500028f8c5fce456ff8d56bdb",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\01_01_member1_tables.sql",
+    "adapted": false
+  },
+  {
+    "path": "member2/01_member2_tables.sql",
+    "source_sha256": "06780e6f5bb1e59a7609c32ae3ac3dd82f11dca3b2ed5f0bb265a486a409887d",
+    "executed_sha256": "d057fe96187dc8950688a5145b7132032e0481de500de5bdcd53feea9f4c4468",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\02_01_member2_tables.sql",
+    "adapted": false
+  },
+  {
+    "path": "member3/sql/01_M3_CreateTables.sql",
+    "source_sha256": "3e953448426bd559301d3248d90de99bee6ef9f13b99d8013f89309eed9bd189",
+    "executed_sha256": "3e953448426bd559301d3248d90de99bee6ef9f13b99d8013f89309eed9bd189",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\03_01_M3_CreateTables.sql",
+    "adapted": false
+  },
+  {
+    "path": "member4/09_sys_user.sql",
+    "source_sha256": "a971ede3f198a37c5fe8640d23dab2300c061f548e3ab0c0ea2fd6398acd1c31",
+    "executed_sha256": "2ca0b501bbafbde18cada92605993bc1fdd4ead1db0d502cc2b3b92cb87a65bc",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\04_09_sys_user.sql",
+    "adapted": false
+  },
+  {
+    "path": "member4/01_schema.sql",
+    "source_sha256": "86f34b04eefaa47b200f3fa8e5720e43bb627c25adbec10b9b73bb7943e247d4",
+    "executed_sha256": "bda7d17e1d7e00c4c76b73ae49836f21ba0567307e29bff6175fbd77913ad0e3",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\05_01_schema.sql",
+    "adapted": false
+  },
+  {
+    "path": "member5/01_member5_tables.sql",
+    "source_sha256": "f4e4cd3105fe2c7ba18290b6ba5afa0e41a0b0fffc5592ea757f707e7ca56b60",
+    "executed_sha256": "60746130c0b3829414add25d23aba96aaf71aa7cdf90dee79be89108f8d4c9fe",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\06_01_member5_tables.sql",
+    "adapted": false
+  },
+  {
+    "path": "member3/sql/02_M3_CrossModuleFK.sql",
+    "source_sha256": "9911a57a6c656462ebedb6bdd5db82f1fa0214f4e5eb5de1da977db97a6d0764",
+    "executed_sha256": "9911a57a6c656462ebedb6bdd5db82f1fa0214f4e5eb5de1da977db97a6d0764",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\07_02_M3_CrossModuleFK.sql",
+    "adapted": false
+  },
+  {
+    "path": "member2/02_member2_foreign_keys.sql",
+    "source_sha256": "6ae6b1f49625fd29c207552de750bf55ec565cbe509cf9f34a9bf34a41a4c21b",
+    "executed_sha256": "493b4bb1288e6456fe0eaafed5be014d27aa13b800e780e92767819f0881ec45",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\08_02_member2_foreign_keys.sql",
+    "adapted": false
+  },
+  {
+    "path": "member1/02_member1_cross_module_foreign_keys.sql",
+    "source_sha256": "c85fdb42dbad2a7b7876b47022fcd6b6538e11f41893e136e14bb8e3a20e2522",
+    "executed_sha256": "c85fdb42dbad2a7b7876b47022fcd6b6538e11f41893e136e14bb8e3a20e2522",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\09_02_member1_cross_module_foreign_keys.sql",
+    "adapted": false
+  },
+  {
+    "path": "member4/11_sys_user_caregiver_fk.sql",
+    "source_sha256": "ef230ebdb6ddc407951ef96bad42fc03bb45ecdb087affa0bd2eedcd0e80507b",
+    "executed_sha256": "6ba150e68a911ca996d0105b8022595f79d261c1a3776472422a36c37557c090",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\10_11_sys_user_caregiver_fk.sql",
+    "adapted": false
+  },
+  {
+    "path": "member5/02_member5_foreign_keys.sql",
+    "source_sha256": "0d5c07b3506a1d108ef0b76c53ac0ed934540543d212552078a83fbe47e77df6",
+    "executed_sha256": "11e9bbe161ec5d55587e495ac64d8dcc79ec8dd59b794edbd464067ae13de350",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\11_02_member5_foreign_keys.sql",
+    "adapted": false
+  },
+  {
+    "path": "member3/sql/03_M3_Indexes.sql",
+    "source_sha256": "df4eb9b5a12a5e9ef26b5856047f4d97779e1ac687ef8255bb6894aee985ccc4",
+    "executed_sha256": "df4eb9b5a12a5e9ef26b5856047f4d97779e1ac687ef8255bb6894aee985ccc4",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\12_03_M3_Indexes.sql",
+    "adapted": false
+  },
+  {
+    "path": "member3/sql/08_M3_ScheduleNoOverlap.sql",
+    "source_sha256": "cbb46aea781ed1ee50e6bcfcb6e5261d1e2f58dbaf7a6e28c461b216a6ac866f",
+    "executed_sha256": "cbb46aea781ed1ee50e6bcfcb6e5261d1e2f58dbaf7a6e28c461b216a6ac866f",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\13_08_M3_ScheduleNoOverlap.sql",
+    "adapted": false
+  },
+  {
+    "path": "member5/06_member5_procedures.sql",
+    "source_sha256": "33d7c9d33a85de038a00c60934f58933711eabe4035ccc47b874c13d4d25a335",
+    "executed_sha256": "d07f3e844d31a679325b74603cf096e14d496cae69c51a73f2d0d37cc6819738",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\14_06_member5_procedures.sql",
+    "adapted": false
+  },
+  {
+    "path": "member5/05_member5_views.sql",
+    "source_sha256": "0fbcc469dd126265197a198e140b3204c822c188bb3574220ececcc9a39d7e82",
+    "executed_sha256": "b0f5dd8d782f459c34fffddb3af008d2188aa1e38dfd93e084d3e3c608d22d1a",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\15_05_member5_views.sql",
+    "adapted": false
+  },
+  {
+    "path": "member2/06_member2_procedures.sql",
+    "source_sha256": "3eb0ef3dbb9ba40b59be7e0cbb9aa457cdde26de756ad0223a61a978a076c289",
+    "executed_sha256": "ad0e178fef85f340aceaed4a1614c7a2bd6f38eb9e6809d4e986294184340cc2",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\16_06_member2_procedures.sql",
+    "adapted": false
+  },
+  {
+    "path": "member2/05_member2_views.sql",
+    "source_sha256": "16d180276d6fc9caa170819db5b3911289434a134863a500226227d9171c4594",
+    "executed_sha256": "16d180276d6fc9caa170819db5b3911289434a134863a500226227d9171c4594",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\17_05_member2_views.sql",
+    "adapted": false
+  },
+  {
+    "path": "member1/04_member1_views.sql",
+    "source_sha256": "1e67d0fbd3483b53c613cd4b29f17213dd5d757959c814c912e210bdda886966",
+    "executed_sha256": "1e67d0fbd3483b53c613cd4b29f17213dd5d757959c814c912e210bdda886966",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\18_04_member1_views.sql",
+    "adapted": false
+  },
+  {
+    "path": "member3/sql/11_M3_Views.sql",
+    "source_sha256": "2697a104970862075b5268033e51702568a4bb15ff165b206d500cd751559fed",
+    "executed_sha256": "2697a104970862075b5268033e51702568a4bb15ff165b206d500cd751559fed",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\19_11_M3_Views.sql",
+    "adapted": false
+  },
+  {
+    "path": "member4/02_views_procedures.sql",
+    "source_sha256": "c1bc0d452164a9332440e3b12774ef2bb71ef23cc4f3628adfa545dcb5c4f245",
+    "executed_sha256": "009f095093ddd3921903db709dc963c789a85bb9da56334760a5d25f1f086bf0",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\20_02_views_procedures.sql",
+    "adapted": false
+  },
+  {
+    "path": "member2/03_member2_service_items.sql",
+    "source_sha256": "6e182b43551cca724c64db0b8bfe3570be6081306e137cd5a46679ce6701e152",
+    "executed_sha256": "aa4bc80345bcdaff2f7f8391b5920b9d7bec7c29c18afac921168216f0234588",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\21_03_member2_service_items.sql",
+    "adapted": false
+  },
+  {
+    "path": "member1/03_member1_test_data.sql",
+    "source_sha256": "0b827118109a66b38ff58fcae69c3a254549f83fc0c54b50b41170475d378c83",
+    "executed_sha256": "1efc2859dd20cb75a57ea4ae88800cd0377dc044d49f7beceed84673afe8e142",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\22_03_member1_test_data.sql",
+    "adapted": true
+  },
+  {
+    "path": "member3/sql/05_M3_TestData-v2.sql",
+    "source_sha256": "c2539012c6c95c4f58b5469c501f4c01d5878af4f13724285264dbf9e54dc22b",
+    "executed_sha256": "01c1aafd2d9082debe50c3ef0393273ab6e3a71f88458f2f0d5150f0dd971ea4",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\23_05_M3_TestData-v2.sql",
+    "adapted": true
+  },
+  {
+    "path": "member1/成员1_B1_B2_独立测试交付包/sql/03_B1执行前只读预检.sql",
+    "source_sha256": "3b8d49dbbbcc55e181f8341f480dd9a6428270b6d80b3137a0b300e7cfc11028",
+    "executed_sha256": "2cb334d7933afa12df3e702f96df317c7ff69f2de58245e1ba2f0dd87374afcc",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\24_03_B1执行前只读预检.sql",
+    "adapted": true
+  },
+  {
+    "path": "member1/03_member1_test_data.sql",
+    "source_sha256": "0b827118109a66b38ff58fcae69c3a254549f83fc0c54b50b41170475d378c83",
+    "executed_sha256": "0b827118109a66b38ff58fcae69c3a254549f83fc0c54b50b41170475d378c83",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\25_03_member1_test_data.sql",
+    "adapted": false
+  },
+  {
+    "path": "member4/13_b3_accounts_28.sql",
+    "source_sha256": "dcbf0cd0311929f36dd976624df0befc21296226977bc38b0488dd1ce9902527",
+    "executed_sha256": "c84ef5de7ffc508f7bf9c9465481d9dfef00d56c43a284bf3bed18b0da7fa432",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\26_13_b3_accounts_28.sql",
+    "adapted": false
+  },
+  {
+    "path": "member1/06_member1_stored_procedure.sql",
+    "source_sha256": "adc65fb505c456decd80fb5d077204ffbdd16c51ab1330ef433056f43118b1e4",
+    "executed_sha256": "adc65fb505c456decd80fb5d077204ffbdd16c51ab1330ef433056f43118b1e4",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\27_06_member1_stored_procedure.sql",
+    "adapted": false
+  },
+  {
+    "path": "member5/03_member5_test_data.sql",
+    "source_sha256": "10bb191f4d1a05d2d7752dd3fb6ff6a87948f0beab9e0399c67d74bf0159c0fd",
+    "executed_sha256": "bf3a2c115d94be0636e3e75cf2354151e0d6d9774ca0dd2e329e30b7d615a809",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\28_03_member5_test_data.sql",
+    "adapted": false
+  },
+  {
+    "path": "member2/07_member2_tests.sql",
+    "source_sha256": "73eab82d53a7daa197cfccd53666fd13e6b3d0d0ef16cad4c346f4cc004a4d8a",
+    "executed_sha256": "73eab82d53a7daa197cfccd53666fd13e6b3d0d0ef16cad4c346f4cc004a4d8a",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\29_07_member2_tests.sql",
+    "adapted": false
+  },
+  {
+    "path": "member5/07_member5_tests.sql",
+    "source_sha256": "ba3cb5b295551284106120fad6a3bdda73758690efcd214cda17f83c4f235830",
+    "executed_sha256": "ba3cb5b295551284106120fad6a3bdda73758690efcd214cda17f83c4f235830",
+    "copy": "C:\\Users\\65770\\Documents\\Codex\\work\\m2-main-20261130-01\\30_07_member5_tests.sql",
+    "adapted": false
+  }
+]

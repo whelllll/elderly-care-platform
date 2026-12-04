@@ -1,5 +1,11 @@
 # Member 2 Integration Acceptance Record - 2026-11-26
 
+> 2026-11-30现行状态：成员5方案甲已进入 main 3775089；成员5反馈 Python 222 passed。成员2本轮在新独立库完成基线 Python 222项、成员2 SQL 8项、成员5 SQL T1—T14 14项验证，均0失败、0跳过；新增9项 Python 历史查询与跨模块联合测试通过。最终全量231项通过（含新增9项），0失败/错误/跳过，70.25秒，详见11月30日报告。具备进入全组最终整合验收的成员2阶段条件，全组最终验收尚未完成。 PR #7已合并，PR #8仍Open。详细版本、测试来源、失败记录和剩余任务见[本轮报告](2026-11-30_member2_main_integration.md)。下文旧日期结果按历史保留，不能当作本轮执行。
+
+`rectification.review_result` 保存最新复查结论；`rectification_review_log` 保存历次历史，按 `rectify_id, review_seq` 排序。成员5 Q6 已验证唯一索引 Seek，无需额外索引。现有 ACCEPT、派单、整改限制及统一事务/锁机制保留；机构及个人受限禁止接新单，已接订单允许完成。本轮按组长最新安排新增 Python 联合测试及轻量只读 `Member5DAO.rectification_history`，复用主表权限与范围校验；不新增 ORM 模型或重复复查逻辑。SQL T14 已交付并通过，旧“等待方案甲/T14交付”不再是现行待办。
+
+
+
 > 2026-11-27阶段性更新：基线main `94bc5eb`；独立整合库定向测试67 passed / 0 failed / 0 skipped；B3 28账号、8角色的登录、Session及权限验收通过；20订单创建、派单、接单全部通过，11完成、9符合异常工时拒绝预期。成员4机构绑定及成员5整改提交闭环仍待确认，本次不代表整体最终验收通过。详见[阶段性整合联调成果](2026-11-27_member2_stage_acceptance.md)。以下保留11月26日历史记录，不将历史结果计入本轮。
 
 ## Executive summary

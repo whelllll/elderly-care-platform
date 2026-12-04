@@ -1,0 +1,46 @@
+CREATED Codex_Persistence_Main_20261130_01
+{"columns": ["table_name", "column_count"], "rows": [["ability_assessment", 8], ["care_plan", 8], ["care_plan_item", 3], ["elder_profile", 12], ["service_org", 8]]}
+OK member1/01_member1_tables.sql
+OK member2/01_member2_tables.sql
+OK member3/sql/01_M3_CreateTables.sql
+OK member4/09_sys_user.sql
+OK member4/01_schema.sql
+OK member5/01_member5_tables.sql
+OK member3/sql/02_M3_CrossModuleFK.sql
+OK member2/02_member2_foreign_keys.sql
+{"columns": ["foreign_key_name", "child_table", "child_column", "parent_table", "parent_column"], "rows": [["FK_care_plan_caregiver", "care_plan", "responsible_caregiver_id", "caregiver", "caregiver_id"], ["FK_care_plan_elder", "care_plan", "elder_id", "elder_profile", "elder_id"], ["FK_care_plan_item_plan", "care_plan_item", "plan_id", "care_plan", "plan_id"], ["FK_care_plan_item_service_item", "care_plan_item", "service_id", "service_item", "service_id"]]}
+OK member1/02_member1_cross_module_foreign_keys.sql
+OK member4/11_sys_user_caregiver_fk.sql
+OK member5/02_member5_foreign_keys.sql
+OK member3/sql/03_M3_Indexes.sql
+OK member3/sql/08_M3_ScheduleNoOverlap.sql
+OK member5/06_member5_procedures.sql
+OK member5/05_member5_views.sql
+OK member2/06_member2_procedures.sql
+OK member2/05_member2_views.sql
+{"columns": ["view_name"], "rows": [["vw_active_care_plan"], ["vw_elder_care_plan_summary"], ["vw_elder_latest_assessment"]]}
+{"columns": ["elder_id", "elder_name", "id_card_no", "community_name", "archive_status", "assessment_id", "scale_type", "score", "ability_level", "assessor_name", "assessment_date", "valid_until", "assessment_validity"], "rows": []}
+{"columns": ["elder_id", "elder_name", "archive_status", "total_plan_count", "active_plan_count", "paused_plan_count", "pending_plan_count", "ended_plan_count", "cancelled_plan_count", "latest_plan_start_date"], "rows": []}
+{"columns": ["plan_id", "elder_id", "elder_name", "community_name", "service_package_name", "service_frequency", "start_date", "end_date", "responsible_caregiver_id", "plan_status"], "rows": []}
+OK member1/04_member1_views.sql
+OK member3/sql/11_M3_Views.sql
+OK member4/02_views_procedures.sql
+{"columns": ["inserted_services", "initialized_services"], "rows": [[20, 20]]}
+{"columns": ["service_id", "service_name", "service_type", "price", "duration", "charge_unit", "is_subsidizable", "status", "description"], "rows": [[1, "M2测试-上门保洁", "家政", "80.00", 30, "次", true, "上架", "M2:v1:item:01"], [2, "M2测试-陪同就医", "陪诊", "150.00", 180, "小时", true, "上架", "M2:v1:item:02"], [3, "M2测试-上门做饭", "助餐", "60.00", 60, "次", true, "上架", "M2:v1:item:03"], [4, "M2测试-助浴服务", "助浴", "100.00", 90, "次", false, "上架", "M2:v1:item:04"], [5, "M2测试-上门擦浴", "助浴", "40.00", 60, "次", true, "上架", "M2:v1:item:05"], [6, "M2测试-生活采购", "家政", "45.00", 60, "次", true, "上架", "M2:v1:item:06"], [7, "M2测试-助行陪伴", "康复护理", "55.00", 60, "次", true, "上架", "M2:v1:item:07"], [8, "M2测试-家电清洁", "家政", "90.00", 120, "小时", false, "上架", "M2:v1:item:08"], [9, "M2测试-居家整理", "家政", "70.00", 90, "次", true, "上架", "M2:v1:item:09"], [10, "M2测试-陪同取药", "陪诊", "35.00", 45, "次", true, "上架", "M2:v1:item:10"], [11, "M2测试-康复陪练", "康复护理", "120.00", 90, "小时", true, "上架", "M2:v1:item:11"], [12, "M2测试-关节活动训练", "康复护理", "35.00", 60, "次", false, "上架", "M2:v1:item:12"], [13, "M2测试-预约挂号协助", "陪诊", "30.00", 30, "次", true, "上架", "M2:v1:item:13"], [14, "M2测试-衣物洗护", "家政", "65.00", 90, "次", true, "上架", "M2:v1:item:14"], [15, "M2测试-步态训练", "康复护理", "45.00", 60, "次", true, "上架", "M2:v1:item:15"], [16, "M2测试-辅助洗头", "助浴", "50.00", 45, "次", false, "上架", "M2:v1:item:16"], [17, "M2测试-厨房整理", "家政", "60.00", 60, "次", true, "上架", "M2:v1:item:17"], [18, "M2测试-营养餐准备", "助餐", "40.00", 45, "次", true, "上架", "M2:v1:item:18"], [19, "M2测试-送餐上门", "助餐", "25.00", 30, "次", true, "上架", "M2:v1:item:19"], [20, "M2测试-旧物收纳", "家政", "75.00", 90, "次", false, "下架", "M2:v1:item:20"]]}
+OK member2/03_member2_service_items.sql
+OK member1/03_member1_test_data.sql
+{"columns": ["completed_stage"], "rows": [["BASE"]]}
+{"columns": ["caregiver_id", "caregiver_name", "schedule_id", "start_time", "end_time", "schedule_status"], "rows": [[1, "M3T2030护工01", 1, "2030-01-05 08:00:00", "2030-01-05 12:00:00", "开放"], [1, "M3T2030护工01", 21, "2030-01-05 12:00:00", "2030-01-05 16:00:00", "关闭"], [1, "M3T2030护工01", 22, "2030-01-05 16:00:00", "2030-01-05 20:00:00", "取消"], [2, "M3T2030护工02", 2, "2030-01-06 08:00:00", "2030-01-06 12:00:00", "开放"], [3, "M3T2030护工03", 3, "2030-01-07 08:00:00", "2030-01-07 12:00:00", "开放"], [4, "M3T2030护工04", 4, "2030-01-08 08:00:00", "2030-01-08 12:00:00", "开放"], [5, "M3T2030护工05", 5, "2030-01-09 08:00:00", "2030-01-09 12:00:00", "开放"], [6, "M3T2030护工06", 6, "2030-01-10 08:00:00", "2030-01-10 12:00:00", "开放"], [7, "M3T2030护工07", 7, "2030-01-11 08:00:00", "2030-01-11 12:00:00", "开放"], [8, "M3T2030护工08", 8, "2030-01-12 08:00:00", "2030-01-12 12:00:00", "开放"], [9, "M3T2030护工09", 9, "2030-01-13 08:00:00", "2030-01-13 12:00:00", "开放"], [10, "M3T2030护工10", 10, "2030-01-14 08:00:00", "2030-01-14 12:00:00", "开放"], [11, "M3T2030护工11", 11, "2030-01-15 08:00:00", "2030-01-15 12:00:00", "开放"], [12, "M3T2030护工12", 12, "2030-01-16 08:00:00", "2030-01-16 12:00:00", "开放"], [13, "M3T2030护工13", 13, "2030-01-17 08:00:00", "2030-01-17 12:00:00", "开放"], [14, "M3T2030护工14", 14, "2030-01-18 08:00:00", "2030-01-18 12:00:00", "开放"], [15, "M3T2030护工15", 15, "2030-01-19 08:00:00", "2030-01-19 12:00:00", "开放"], [16, "M3T2030护工16", 16, "2030-01-20 08:00:00", "2030-01-20 12:00:00", "开放"], [17, "M3T2030护工17", 17, "2030-01-21 08:00:00", "2030-01-21 12:00:00", "开放"], [18, "M3T2030护工18", 18, "2030-01-22 08:00:00", "2030-01-22 12:00:00", "开放"], [19, "M3T2030护工19", 19, "2030-01-23 08:00:00", "2030-01-23 12:00:00", "开放"], [20, "M3T2030护工20", 20, "2030-01-24 08:00:00", "2030-01-24 12:00:00", "开放"]]}
+OK member3/sql/05_M3_TestData-v2.sql
+{"columns": ["table_name", "row_count"], "rows": [["service_org", 5], ["elder_profile", 20], ["ability_assessment", 30], ["care_plan", 20], ["care_plan_item", 0]]}
+{"columns": ["elder_id", "elder_name", "assessment_count", "care_plan_count"], "rows": [[1, "测试老人01", 2, 2], [2, "测试老人02", 2, 2], [3, "测试老人03", 2, 2], [4, "测试老人04", 2, 2], [5, "测试老人05", 2, 2], [6, "测试老人06", 2, 1], [7, "测试老人07", 2, 1], [8, "测试老人08", 2, 1], [9, "测试老人09", 2, 1], [10, "测试老人10", 2, 1], [11, "测试老人11", 1, 1], [12, "测试老人12", 1, 1], [13, "测试老人13", 1, 1], [14, "测试老人14", 1, 1], [15, "测试老人15", 1, 1], [16, "测试老人16", 1, 0], [17, "测试老人17", 1, 0], [18, "测试老人18", 1, 0], [19, "测试老人19", 1, 0], [20, "测试老人20", 1, 0]]}
+{"columns": ["elder_id", "elder_name", "ability_level", "assessment_date", "valid_until", "assessment_validity"], "rows": [[1, "测试老人01", "重度失能", "2026-09-10", "2027-03-10", "有效"], [2, "测试老人02", "能力完好", "2026-09-10", "2027-03-10", "有效"], [3, "测试老人03", "轻度失能", "2026-01-10", "2026-07-10", "已过期"], [4, "测试老人04", "中度失能", "2026-09-10", "2027-03-10", "有效"], [5, "测试老人05", "重度失能", "2026-09-10", "2027-03-10", "有效"], [6, "测试老人06", "能力完好", "2026-01-10", "2026-07-10", "已过期"], [7, "测试老人07", "轻度失能", "2026-09-10", "2027-03-10", "有效"], [8, "测试老人08", "中度失能", "2026-09-10", "2027-03-10", "有效"], [9, "测试老人09", "重度失能", "2026-01-10", "2026-07-10", "已过期"], [10, "测试老人10", "能力完好", "2026-09-10", "2027-03-10", "有效"], [11, "测试老人11", "能力完好", "2025-10-15", "2026-04-15", "已过期"], [12, "测试老人12", "轻度失能", "2025-10-15", "2026-04-15", "已过期"], [13, "测试老人13", "中度失能", "2025-10-15", "2026-04-15", "已过期"], [14, "测试老人14", "重度失能", "2025-10-15", "2026-04-15", "已过期"], [15, "测试老人15", "能力完好", "2025-10-15", "2026-04-15", "已过期"], [16, "测试老人16", "轻度失能", "2025-10-15", "2026-04-15", "已过期"], [17, "测试老人17", "中度失能", "2025-10-15", "2026-04-15", "已过期"], [18, "测试老人18", "重度失能", "2025-10-15", "2026-04-15", "已过期"], [19, "测试老人19", "能力完好", "2025-10-15", "2026-04-15", "已过期"], [20, "测试老人20", "轻度失能", "2025-10-15", "2026-04-15", "已过期"]]}
+OK member1/03_member1_test_data.sql
+{"columns": ["role_code", "account_count"], "rows": [["CAREGIVER", 20], ["CIVIL_SUPERVISOR", 1], ["COMMUNITY_ADMIN", 1], ["ELDER", 1], ["FAMILY", 1], ["ORG_MANAGER", 2], ["STREET_SUPERVISOR", 1], ["SYS_ADMIN", 1]]}
+OK member4/13_b3_accounts_28.sql
+{"columns": ["老人编号", "老人姓名", "身份证号", "所属社区", "居住地址", "档案状态", "最新评估量表", "最新评估得分", "最新能力等级", "最近评估日期", "评估有效期至", "评估状态", "照护计划总数", "生效计划数", "暂停计划数", "待生效计划数"], "rows": [[1, "测试老人01", "11010119430602001X", "阳光社区", "阳光社区2号楼2单元", "正常", "ADL", "75.00", "重度失能", "2026-09-10", "2027-03-10", "有效", 2, 1, 0, 0]]}
+{"columns": ["计划编号", "服务套餐名称", "服务频次", "开始日期", "结束日期", "责任护工编号", "计划状态"], "rows": [[2, "测试照护计划02", "每周3次", "2026-02-01", "2026-12-31", null, "生效"], [1, "测试照护计划01", "每周2次", "2025-01-01", "2025-12-31", null, "已结束"]]}
+{"columns": ["procedure_name", "create_time", "modify_time"], "rows": [["usp_GetElderCareOverview", "2026-11-30 12:13:29.240000", "2026-11-30 12:13:29.240000"]]}
+OK member1/06_member1_stored_procedure.sql
+{"columns": ["table_name", "row_count"], "rows": [["subsidy_policy", 20], ["subsidy_application", 20], ["subsidy_application_item", 20], ["subsidy_audit_log", 20], ["quality_inspection", 20], ["rectification", 20]]}
+OK member5/03_member5_test_data.sql
