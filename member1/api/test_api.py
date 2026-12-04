@@ -75,6 +75,60 @@ def test_list_contract_and_filters():
     assert events==["begin","commit"]
 
 
+def test_list_pagination_and_all_business_filters_can_coexist():
+    """防止后续只用PageParams校验整份query而误拒合法业务筛选。"""
+    service=Mock();service.list.return_value={"items":[],"total":0,"page":3,"page_size":12}
+    actor=object();client,events=fixture_client(service,actor)
+    response=client.get("/api/m1/elders",params={
+        "page":3,"page_size":12,"keyword":" 合成老人 ","status":"正常","community_name":" 阳光社区 "})
+    assert response.status_code==200
+    assert response.json()=={"code":"SUCCESS","message":"成功","data":{"items":[],"total":0,"page":3,"page_size":12}}
+    assert service.list.call_args.args[1] is actor
+    assert service.list.call_args.kwargs==dict(page=3,page_size=12,keyword="合成老人",status="正常",community_name="阳光社区")
+    assert events==["begin","commit"]
+
+
+def test_business_filters_can_use_default_pagination():
+    service=Mock();service.list.return_value={"items":[],"total":0,"page":1,"page_size":20}
+    client,events=fixture_client(service,object())
+    response=client.get("/api/m1/elders",params={"status":"迁出","community_name":"阳光社区"})
+    assert response.status_code==200
+    assert service.list.call_args.kwargs==dict(page=1,page_size=20,keyword="",status="迁出",community_name="阳光社区")
+    assert events==["begin","commit"]
+
+
+@pytest.mark.parametrize("invalid",[
+    {"page":0},{"page_size":201},{"status":"停用"},
+    {"keyword":"a"*51},{"community_name":"a"*51}])
+def test_invalid_field_among_combined_filters_rejected_before_work_unit(invalid):
+    service=Mock();client,events=fixture_client(service,object())
+    params={"page":2,"page_size":10,"keyword":"合成","status":"正常","community_name":"阳光社区",**invalid}
+    response=client.get("/api/m1/elders",params=params)
+    assert response.status_code==422
+    assert response.json()["code"]=="VALIDATION_ERROR"
+    assert not events
+    service.list.assert_not_called()
+
+
+@pytest.mark.parametrize("kind",["assessments","care-plans"])
+def test_related_lists_keep_pagination_contract(kind):
+    service=Mock();service.related.return_value={"items":[],"total":0,"page":2,"page_size":7}
+    actor=object();client,events=fixture_client(service,actor)
+    response=client.get(f"/api/m1/elders/23/{kind}",params={"page":2,"page_size":7})
+    assert response.status_code==200
+    assert service.related.call_args.args[1:]==(actor,23,kind,2,7)
+    assert response.json()["data"]["page_size"]==7
+    assert events==["begin","commit"]
+
+
+def test_openapi_exposes_pagination_and_all_elder_filters_as_query_fields():
+    spec=TestClient(create_app()).get("/openapi.json").json()
+    fields=spec["paths"]["/api/m1/elders"]["get"]["parameters"]
+    assert len(fields)==5
+    assert {field["name"] for field in fields}=={"page","page_size","keyword","status","community_name"}
+    assert all(field["in"]=="query" for field in fields)
+
+
 @pytest.mark.parametrize("path",["/api/m1/elders/20","/api/m1/elders/20/assessments","/api/m1/elders/20/care-plans"])
 def test_scoped_service_denial_not_existence_leak(path):
     service=Mock();service.detail.side_effect=AccessDenied("记录不存在或不在当前数据范围")
