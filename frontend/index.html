@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录 · 颐养通社区居家养老平台</title>
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-page="login">
+  <div class="login-page">
+    <section class="login-brand">
+      <div class="brand-mark">
+        <div class="logo">颐</div>
+        <div><strong>颐养通</strong><span>COMMUNITY CARE PLATFORM</span></div>
+      </div>
+
+      <div class="login-copy">
+        <h1>让社区养老服务<br>看得见、管得住、可追溯</h1>
+        <p>统一老人档案、服务订单、护工排班、健康监测与补贴监管，连接社区、机构、护工与家属的日常业务。</p>
+        <div class="login-features">
+          <div class="login-feature"><b>老人档案与照护计划</b><span>评估、计划、服务记录一体化</span></div>
+          <div class="login-feature"><b>服务订单与派单</b><span>下单、派单、接单、完成闭环</span></div>
+          <div class="login-feature"><b>护工排班与工时</b><span>资质、班次、签到、审核</span></div>
+          <div class="login-feature"><b>健康监测与应急</b><span>设备、体征、事件限时响应</span></div>
+        </div>
+      </div>
+
+      <div class="login-foot">数据库系统课程设计 · 社区居家养老智慧服务平台 · 演示环境</div>
+    </section>
+
+    <section class="login-panel">
+      <div class="login-card">
+        <h2>账号登录</h2>
+        <p class="sub">请使用社区/机构账号进入统一工作台</p>
+
+        <p class="login-error" id="loginError"></p>
+        <form id="loginForm" autocomplete="off">
+          <div class="field">
+            <label for="username">账号</label>
+            <input id="username" name="username" placeholder="请输入账号" autocomplete="username">
+          </div>
+          <div class="field">
+            <label for="password">密码</label>
+            <input id="password" name="password" type="password" placeholder="请输入密码" autocomplete="current-password">
+          </div>
+          <div class="login-row">
+            <label><input type="checkbox" checked> 记住账号</label>
+            <span>忘记密码请联系管理员</span>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">登 录</button>
+        </form>
+
+        <div class="login-tip">
+          <b>演示说明：</b>当前为前端壳 Mock 环境，输入任意非空账号/密码即可进入；正式联调时替换为真实登录接口，按角色返回数据范围。
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="assets/js/mock.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

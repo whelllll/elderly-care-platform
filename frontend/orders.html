@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>服务订单 · 颐养通</title>
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-page="orders" data-protected="true">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="page">
+        <div class="page-head">
+          <div>
+            <h1>服务订单</h1>
+            <p>订单创建、派单、接单、服务完成与异常状态跟踪 · M2 前端（Mock）</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn" onclick="App.toast('导出功能待接入')">导出</button>
+            <button class="btn btn-primary" onclick="openCreateOrder()">+ 新建订单</button>
+          </div>
+        </div>
+
+        <section class="card">
+          <form class="toolbar" id="orderFilter">
+            <input type="search" name="keyword" placeholder="搜索订单号 / 老人 / 护工">
+            <select name="status">
+              <option value="">全部状态</option>
+              <option>待派单</option>
+              <option>待接单</option>
+              <option>服务中</option>
+              <option>待审核</option>
+              <option>已完成</option>
+              <option>已取消</option>
+            </select>
+            <select name="org">
+              <option value="">全部机构</option>
+              <option>阳光社区养老服务中心</option>
+            </select>
+            <button class="btn btn-soft" type="submit">查询</button>
+            <button class="btn" type="button" onclick="resetOrderFilter()">重置</button>
+            <span class="spacer"></span>
+            <span class="small muted" id="orderCount">共 12 条</span>
+          </form>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>订单号</th><th>老人</th><th>服务项目</th><th>预约时间</th>
+                  <th>护工</th><th>机构</th><th>金额</th><th>状态</th><th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="ordersBody"></tbody>
+            </table>
+          </div>
+
+          <div class="page-foot" style="padding:12px 16px;margin:0;">
+            <span>演示数据：M3T2030 联调批次 · Reason 最终写入 dispatch_record.remark</span>
+            <div class="pagination">
+              <button class="active">1</button><button>2</button><button>3</button><button>›</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="dispatchModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>派单</h3>
+        <button class="icon-btn" onclick="closeModal('dispatchModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>订单</label>
+          <input id="dispatchOrder" readonly>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>护工</label>
+            <select id="dispatchCaregiver"></select>
+          </div>
+          <div class="field">
+            <label>班次</label>
+            <select>
+              <option>2030-01-05 08:00–12:00</option>
+              <option>2030-01-06 08:00–12:00</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label>派单备注（Reason）</label>
+            <input id="dispatchRemark" value="M3T2030联调专用">
+          </div>
+        </div>
+        <p class="small muted" style="margin:8px 0 0;">演示版只改前端状态；正式联调必须调用 M2 批量派单接口，并回读 dispatch_record.remark。</p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal('dispatchModal')">取消</button>
+        <button class="btn btn-primary" onclick="confirmDispatch()">确认派单</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="createModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>新建订单</h3>
+        <button class="icon-btn" onclick="closeModal('createModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field full"><label>老人</label><select><option>M3T2030阳光老人01</option><option>M3T2030阳光老人02</option></select></div>
+          <div class="field full"><label>服务项目</label><select><option>M2测试-上门做饭（助餐，60分钟）</option></select></div>
+          <div class="field"><label>预约日期</label><input type="date" value="2030-01-05"></div>
+          <div class="field"><label>预约时间</label><input type="time" value="09:00"></div>
+          <div class="field full"><label>服务地址</label><input value="阳光社区1号楼2单元"></div>
+        </div>
+        <p class="small muted" style="margin:8px 0 0;">演示版不写入数据库；正式联调走 M2 创建订单接口，校验老人、项目、地址和计费方式。</p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal('createModal')">取消</button>
+        <button class="btn btn-primary" onclick="closeModal('createModal');App.toast('演示版未提交，接入接口后生效','success')">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/js/mock.js"></script>
+  <script>
+    let orders = MOCK.orders.slice();
+    let dispatchId = null;
+
+    function renderOrders(list) {
+      document.getElementById("orderCount").textContent = `共 ${list.length} 条`;
+      document.getElementById("ordersBody").innerHTML = list.map(o => `
+        <tr>
+          <td><span class="mono">${o.id}</span><span class="sub">${o.remark}</span></td>
+          <td>${o.elder}</td>
+          <td>${o.service}</td>
+          <td>${o.appointment}</td>
+          <td>${o.caregiver}</td>
+          <td>${o.org}</td>
+          <td>¥${o.amount.toFixed(2)}</td>
+          <td>${App.statusBadge(o.status)}</td>
+          <td>
+            <button class="btn btn-sm" onclick="App.toast('订单详情待接入')">详情</button>
+            ${o.status === "待派单" ? `<button class="btn btn-sm btn-soft" onclick="openDispatch('${o.id}')">派单</button>` : ""}
+          </td>
+        </tr>`).join("") || `<tr><td colspan="9" class="table-empty">没有符合条件的订单</td></tr>`;
+    }
+
+    function resetOrderFilter() {
+      document.getElementById("orderFilter").reset();
+      renderOrders(orders);
+    }
+
+    function openDispatch(id) {
+      dispatchId = id;
+      const order = orders.find(o => o.id === id);
+      document.getElementById("dispatchOrder").value = `${order.id} · ${order.elder} · ${order.service}`;
+      document.getElementById("dispatchRemark").value = order.remark || "M3T2030联调专用";
+      document.getElementById("dispatchCaregiver").innerHTML = MOCK.caregivers.map(c => `<option>${c}</option>`).join("");
+      openModal("dispatchModal");
+    }
+
+    function confirmDispatch() {
+      const order = orders.find(o => o.id === dispatchId);
+      if (!order) return;
+      order.caregiver = document.getElementById("dispatchCaregiver").value;
+      order.remark = document.getElementById("dispatchRemark").value || "M3T2030联调专用";
+      order.status = "待接单";
+      closeModal("dispatchModal");
+      renderOrders(orders);
+      App.toast("演示派单已更新（未写库）", "success");
+    }
+
+    function openCreateOrder() { openModal("createModal"); }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    window.initOrdersPage = function () {
+      renderOrders(orders);
+      document.getElementById("orderFilter").addEventListener("submit", e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const kw = (fd.get("keyword") || "").trim().toLowerCase();
+        const status = fd.get("status") || "";
+        const list = orders.filter(o => {
+          const text = `${o.id} ${o.elder} ${o.caregiver}`.toLowerCase();
+          return (!kw || text.includes(kw)) && (!status || o.status === status);
+        });
+        renderOrders(list);
+      });
+    };
+  </script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>补贴与质量 · 颐养通</title>
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-page="subsidy" data-protected="true">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+      <main class="page">
+        <div class="page-head">
+          <div>
+            <h1>补贴与质量</h1>
+            <p>M5 补贴申报、审核、整改、历史追溯 · 页面归属：成员5</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn" onclick="App.toast('导出功能待接入')">导出</button>
+            <button class="btn btn-primary" onclick="App.toast('新增操作待接入')">+ 新增</button>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="card-head">
+            <div><h3>模块页面待接入</h3><div class="sub">本页是公共壳中的占位页，由 成员5 在 frontend/ 内继续开发</div></div>
+            <span class="badge warning">待接入</span>
+          </div>
+          <div class="card-body">
+            <div class="grid grid-2">
+              <div>
+                <h3 style="font-size:13px;margin:0 0 8px;">页面范围</h3>
+                <ul class="list-clean">
+                  <li><span class="dot"></span><div><b>补贴申报列表：周期、状态、金额</b></div></li><li><span class="dot"></span><div><b>申报明细：订单、工时、补贴/自付</b></div></li><li><span class="dot"></span><div><b>审核任务：社区初审、街道复审</b></div></li><li><span class="dot"></span><div><b>整改记录：复查状态、留痕历史</b></div></li>
+                </ul>
+              </div>
+              <div>
+                <h3 style="font-size:13px;margin:0 0 8px;">接口需求（先冻结契约，再实现）</h3>
+                <ul class="list-clean">
+                  <li><span class="dot"></span><div><b class="mono" style="font-size:11px;">GET /api/subsidy-applications?page=&page_size=&status=</b></div></li><li><span class="dot"></span><div><b class="mono" style="font-size:11px;">GET /api/subsidy-applications/{application_id}</b></div></li><li><span class="dot"></span><div><b class="mono" style="font-size:11px;">GET /api/audit-tasks?assignee=me</b></div></li><li><span class="dot"></span><div><b class="mono" style="font-size:11px;">GET /api/rectifications?page=</b></div></li>
+                </ul>
+              </div>
+            </div>
+            <div style="margin-top:14px;padding:12px 14px;border-radius:10px;background:#f6fafc;color:#667085;font-size:12px;line-height:1.8;">
+              开发约定：只改本模块内容；公共布局、路由、菜单和样式由成员4维护；Mock 数据必须集中在 <span class="mono">assets/js/mock.js</span>，接入真实接口后替换为 <span class="mono">api.js</span>；不连接正式 Data 库。
+            </div>
+          </div>
+        </section>
+
+        <div class="page-foot">
+          <span>公共壳 · 成员5 页面待接入</span>
+          <span class="mono">frontend/subsidy.html</span>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/js/mock.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
