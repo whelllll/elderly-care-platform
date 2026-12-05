@@ -44,6 +44,32 @@
     wrap.appendChild(el);
     setTimeout(() => el.remove(), 2600);
   }
+  function showPermissionBanner(message) {
+    const page = document.querySelector(".page");
+    if (!page) return;
+    let banner = document.getElementById("permissionBanner");
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "permissionBanner";
+      banner.className = "permission-banner";
+      page.prepend(banner);
+    }
+    banner.innerHTML = `<b>权限不足</b><span>${message || "当前账号无权访问该数据或执行该操作。"}</span>`;
+  }
+
+  function handleError(err) {
+    if (!err) return;
+    if (err.status === 401) return; // 由 api.js 统一清理并跳登录
+    if (err.status === 403) {
+      showPermissionBanner(err.message);
+      toast(err.message || "无权限或数据范围不足", "error");
+      return;
+    }
+    if (err.status === 422) { toast(err.message || "请求参数不合法", "error"); return; }
+    if (err.status === 409) { toast(err.message || "业务状态冲突，请刷新后重试", "error"); return; }
+    toast(err.message || "请求失败，请稍后重试", "error");
+  }
+
   function statusBadge(status) {
     const map = {
       "待派单": "warning", "待接单": "info", "待服务": "info", "服务中": "info",
@@ -184,6 +210,6 @@
     if (page === "dashboard" && window.initDashboardPage) window.initDashboardPage();
   }
 
-  window.App = { getUser, toast, statusBadge, logout, isRealMode };
+  window.App = { getUser, toast, statusBadge, logout, isRealMode, handleError, showPermissionBanner };
   document.addEventListener("DOMContentLoaded", initPage);
 })();

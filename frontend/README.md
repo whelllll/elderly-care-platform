@@ -133,3 +133,42 @@ POST /api/common/logout → 撤销
 - `Api.me()` 失败时真实模式显示错误页，**不回退 Mock**；
 - `apiBase` 默认 `http://127.0.0.1:8000`，可用 `?api=` 覆盖；
 - 第一阶段只在数据库主机本机验证，不开放远程网络。
+
+## 模式切换与403处理
+
+### 模式
+
+| 模式 | 入口 | 认证 | 数据 |
+|---|---|---|---|
+| Mock | `index.html` | sessionStorage 演示用户 | Mock 数据 |
+| Real | `index.html?mode=real` | `/api/common/login` + `/me` | 逐步替换真实接口 |
+
+规则：
+
+- 默认 Mock，避免后端未启动时打不开页面；
+- `?mode=real` 或 `?mode=mock` 会持久化到 `sessionStorage`，跨页面保持；
+- 切换 real/mock 或切换 `api` 地址时，自动清空 `yhy_access_token` / `yhy_current_user`，避免两种身份状态混用；
+- Real 模式认证失败显示错误页，不回退 Mock；
+- Mock 模式不调用真实认证接口。
+
+### 403 页面级提示
+
+`Api` 遇到 403 抛出 `ApiError`；页面调用：
+
+```js
+try {
+  await Api.get("/api/m4/...");
+} catch (err) {
+  App.handleError(err);
+}
+```
+
+`App.handleError` 统一处理：
+
+- 401：由 `api.js` 清认证并跳登录，页面不再重复提示；
+- 403：在内容区顶部显示“权限不足”提示条 + Toast，不跳登录；
+- 422：参数错误 Toast；
+- 409：业务状态冲突 Toast；
+- 其他：通用错误 Toast。
+
+接入真实业务页面时，所有 API 调用统一走这个错误处理，不各自写一套。
