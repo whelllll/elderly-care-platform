@@ -54,5 +54,5 @@ test('真实模式不回退Mock且发送实际主键和JSON', async () => {
   });
   assert.equal(calls[0][0], '/api/m1/elders/987');
   assert.equal(calls[0][1].method, 'PUT');
-  assert.equal(JSON.parse(calls[0][1].body).elder_name, '张');
+  assert.equal(calls[0][1].body.elder_name, '张');
 });

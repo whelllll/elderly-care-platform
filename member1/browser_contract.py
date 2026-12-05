@@ -4,10 +4,11 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from threading import Thread
 import json
+import os
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parent.parent
-OUT=ROOT/'member1/evidence/phase1-20261204'
+OUT=Path(os.environ.get('M1_EVIDENCE_DIR', ROOT/'member1/evidence/phase1-20261204'))
 OUT.mkdir(parents=True,exist_ok=True)
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
@@ -30,7 +31,7 @@ try:
     if(url.pathname==='/api/m1/elders')return {items:[{elder_id:2001,elder_name:'合成接口老人'}],total:1,page:1,page_size:200};
     if(url.pathname==='/api/m2/service-items')return {items:[{service_id:9001,service_name:'上门做饭'}],total:1,page:1,page_size:200};
     if(url.pathname==='/api/m2/orders'&&options.method==='POST'){
-      const payload=JSON.parse(options.body);rows.push({...baseOrder,...payload,order_id:1025});return {order_id:1025};
+      const payload=options.body;rows.push({...baseOrder,...payload,order_id:1025});return {order_id:1025};
     }
     if(url.pathname==='/api/m2/orders'){
       const status=url.searchParams.get('order_status');const items=rows.filter(x=>!status||x.order_status===status);
@@ -62,7 +63,7 @@ try:
     assert set(parse_qs(urlparse(call['path']).query)) <= {'page','page_size','order_status'}
   posts=[c for c in calls if c['method']=='POST']
   assert len(posts)==1
-  assert set(json.loads(posts[0]['body']))=={'elder_id','service_id','appointment_time','service_address','order_channel'}
+  assert set(posts[0]['body'])=={'elder_id','service_id','appointment_time','service_address','order_channel'}
   page.locator('.toast').evaluate_all('(nodes)=>nodes.forEach(n=>n.remove())')
   page.screenshot(path=str(OUT/'M2-API模式-请求替身.png'),full_page=True)
   page.evaluate('window.failRequest=true')

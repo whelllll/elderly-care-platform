@@ -4,10 +4,11 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from threading import Thread
 import json
+import os
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parent.parent
-OUT=ROOT/'member1/evidence/v2-ui-20261204'
+OUT=Path(os.environ.get('M1_EVIDENCE_DIR', ROOT/'member1/evidence/v2-ui-20261204'))
 OUT.mkdir(parents=True,exist_ok=True)
 
 class Handler(SimpleHTTPRequestHandler):

@@ -16,7 +16,8 @@ document.addEventListener('DOMContentLoaded', () => {
     editing = null,
     version = 0,
     detailVersion = 0;
-  const canWrite = mock || App.getUser()?.role === 'COMMUNITY_ADMIN';
+  // 前端只控制按钮显示；真实授权始终由服务端 RBAC/DataScope 决定。
+  const canWrite = mock || Boolean(window.Api?.can('elder_profile:write'));
   $('addElder').hidden = !canWrite;
   $('dataMode').textContent = mock ? '演示数据' : '业务数据';
   $('dataMode').title = mock ? '合成演示数据，仅当前页面内存生效，刷新后恢复；未连接数据库' : '当前数据来自业务接口';

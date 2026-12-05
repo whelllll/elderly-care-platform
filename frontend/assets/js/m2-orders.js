@@ -122,7 +122,7 @@
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify(payload)
+        body: payload
       });
       else orders.unshift({
         order_id: Math.max(...orders.map(o => o.order_id)) + 1,
