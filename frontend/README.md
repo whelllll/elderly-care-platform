@@ -102,3 +102,34 @@ Token 存 sessionStorage，不解析 JWT
 ```
 
 最终同源部署时留空即可。
+
+## 真实认证模式
+
+默认是 Mock 演示模式：
+
+```text
+http://localhost:8090/index.html
+```
+
+真实认证联调（后端在数据库主机本机 `8000`）：
+
+```text
+http://localhost:8090/index.html?mode=real
+```
+
+真实模式流程：
+
+```text
+POST /api/common/login  → token
+GET  /api/common/me     → 当前用户 + permissions
+POST /api/common/logout → 撤销
+```
+
+约定：
+
+- Token 存 `sessionStorage`，不解析 JWT；
+- 普通接口 401 清认证并跳登录；
+- 登录接口 401 只展示错误，不跳转；
+- `Api.me()` 失败时真实模式显示错误页，**不回退 Mock**；
+- `apiBase` 默认 `http://127.0.0.1:8000`，可用 `?api=` 覆盖；
+- 第一阶段只在数据库主机本机验证，不开放远程网络。

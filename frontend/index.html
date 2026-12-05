@@ -51,13 +51,15 @@
         </form>
 
         <div class="login-tip">
-          <b>演示说明：</b>当前为前端壳 Mock 环境，输入任意非空账号/密码即可进入；正式联调时替换为真实登录接口，按角色返回数据范围。
+          <b>模式说明：</b>默认 Mock 演示，输入任意非空账号/密码即可进入；真实认证联调在网址后加 <span class="mono">?mode=real</span>，失败不会回退 Mock。
         </div>
       </div>
     </section>
   </div>
 
   <script src="assets/js/mock.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
   <script src="assets/js/app.js"></script>
 </body>
 </html>
