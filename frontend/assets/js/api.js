@@ -5,7 +5,8 @@
 (function () {
   const TOKEN_KEY = "yhy_access_token";
   const USER_KEY = "yhy_current_user";
-  const API_BASE = (typeof window !== "undefined" && window.__API_BASE__) || "";
+  const CFG = (typeof window !== "undefined" && window.__APP_CONFIG__) || {};
+  const API_BASE = CFG.apiBase || (typeof window !== "undefined" && window.__API_BASE__) || "";
 
   class ApiError extends Error {
     constructor(status, code, message, details, requestId) {
@@ -136,13 +137,17 @@
 
     async login(username, password) {
       const data = await Api.post("/api/common/login", { username, password }, { skipAuthRedirect: true });
-      setToken(data && data.token);
-      if (data && data.user) setCurrentUser(data.user);
+      const token = data && (data.token || data.access_token);
+      if (!token) throw new ApiError(500, "INVALID_LOGIN_RESPONSE", "登录响应缺少 token。");
+      setToken(token);
+      // 不信任登录响应中的用户/角色；登录后由调用方再请求 /api/common/me
+      setCurrentUser(null);
       return data;
     },
 
     async me() {
-      const user = await Api.get("/api/common/me");
+      const data = await Api.get("/api/common/me");
+      const user = (data && (data.user || data.principal)) || data;
       setCurrentUser(user);
       return user;
     },
