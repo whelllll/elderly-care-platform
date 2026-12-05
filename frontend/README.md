@@ -72,3 +72,33 @@ frontend/
 - `docs/screenshots/04-健康监测.png`
 
 > 截图使用的是 Mock 数据；正式联调后需替换为独立测试库真实数据。
+
+
+## 公共 api.js
+
+`assets/js/api.js` 提供：
+
+- `Api.login(username, password)` → `POST /api/common/login`
+- `Api.me()` → `GET /api/common/me`
+- `Api.logout()` → `POST /api/common/logout`
+- `Api.get/post/patch/delete`
+- `Api.page(path, {page, page_size, ...})`
+- `Api.can(action)`：按 `/me.permissions` 的现有 RBAC 动作词表判断
+- `Api.ApiError`：`status/code/message/details/request_id`
+
+约定：
+
+```text
+Authorization: Bearer <opaque token>
+成功：code === "SUCCESS"，返回 data
+错误：code/message/details；401 清登录态并跳登录，403 只提示不跳登录
+Token 存 sessionStorage，不解析 JWT
+```
+
+开发期可在页面加载前设置：
+
+```html
+<script>window.__API_BASE__ = "http://127.0.0.1:8000";</script>
+```
+
+最终同源部署时留空即可。

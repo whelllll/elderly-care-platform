@@ -1,0 +1,79 @@
+# 成员5 第三轮审计材料交付说明（commit 70c5bea4331e1019b449ea9b09ce9e27f4274915）
+
+对应组长《第三轮全面审计结果同步》成员5 两项任务。所有材料在 c:\work\shujuku 下，
+均基于 commit 70c5bea（已推入 main，merge-base 祖先校验通过）与独立测试库，
+正式 Data 库零写入。
+
+────────────────────────────────────────────────
+一、T1—T15 完整测试日志
+
+文件：成员5_T1-T15完整测试日志_70c5bea.txt
+- 结构验收：7 表 99 字段、主键、内部外键、4 视图、3 触发器、9 存储过程齐备
+- T1–T15 逐项结果：15 项全 PASS（含本轮新增 T15 复查待复查校验与旁路拒绝）
+- 汇总：PASS 15 / FAIL 0 / SKIP 0
+- 完整原始日志（各脚本逐批 [OK] 与全部输出）：成员5_0107执行日志_70c5bea.txt
+- Python 持久层回归：222 passed（成员5_pytest回归日志_70c5bea.txt，隔离库 Codex_Persistence_T12）
+
+────────────────────────────────────────────────
+二、真实订单、审核工时与补贴申报之间的关联验收材料
+
+1. 关联链路（字段级）
+   service_order.order_id（成员2 专用订单，20 条）
+     └ dispatch_record.dispatch_id（成员2 派单，accept 后可签到）
+         └ work_record（成员3 CHECKIN 签到工时；review_status ∈ {通过, 驳回, 待审核}，
+                        effective_minutes = 有效分钟）
+             └ subsidy_application_item（成员5 申报明细）
+                 · order_id → service_order（一单一报）
+                 · work_id  → work_record（UQ filtered index：一工时只能进一条明细）
+                 · valid_hours = ROUND(effective_minutes/60, 2)
+                 · verify_result ∈ {通过, 待核, 工时缺失, 金额超限}
+                 · 金额勾稽 subsidy_amount + self_pay_amount <= service_amount
+                   （CHECK_M5_item_reconcile + TR_M5_Item_Guard 52100 双保险）
+     └ subsidy_application（申报主表）= usp_M5_RefreshTotals 按明细汇总回写
+       （order_count / total_hours / application_amount / self_pay_amount）
+     质量侧闭环：申报订单 → quality_inspection 抽查 → rectification 整改 →
+     rectification_review_log 复查留痕（T14/T15 已验收）。
+
+2. 工时三场景与申报口径（与组长特别说明一致，不强行完成）
+   ┌ 工时 review_status ┬ 申报侧要求（核对 SQL 判定）────────────────┐
+   │ 通过（11 条）      │ 必须申报：明细存在、verify_result=通过、      │
+   │                    │ valid_hours 与 effective_minutes 勾稽、金额勾稽 │
+   │ 驳回（3 条）       │ 不得按「通过」计入：未申报（允许）或           │
+   │                    │ verify_result ∈ {待核}（<> 通过）              │
+   │ 待审核（6 条）     │ 同驳回：未申报（允许）或 verify_result <> 通过 │
+   │ 无工时记录         │ 明细若存在必为「工时缺失」（Guard 规则3 自动） │
+   └────────────────────┴──────────────────────────────────────────────┘
+
+3. 交付文件
+   - 成员5_关联验收脚本_订单工时申报_70c5bea.sql（只读核对，无写入）
+     段0 环境就绪度（订单/工时/明细分布统计）
+     段1 逐单核对（每条可补贴订单：工时状态 × 明细结论 → PASS/FAIL 判定）
+     段2 结构性核对（工时唯一性 / 可补贴资格 / 主表勾稽 / 金额勾稽存量违规）
+     段3 场景覆盖统计（对照组长口径 11 通过 / 3 驳回 / 6 待审核）
+   - 成员5_关联验收预跑_70c5bea.txt（当前演示环境的预跑输出）
+
+4. 预跑结果与说明（重要）
+   当前 ElderCareIntegration 为 M5 演示数据环境：service_order=23（可补贴 23）、
+   work_record=0（成员3 仅执行 BASE，未跑 CHECKIN）、申报明细 20 条
+   全部被 TR_M5_Item_Guard 自动标记「工时缺失」——自动标记逻辑经真实数据实证。
+   段2 结构性核对 4 项全 PASS（0 违规）。
+   段3 场景覆盖统计暂为空表：真实工时未入库，符合「演示数据不能替代真实业务链验收」。
+
+────────────────────────────────────────────────
+三、正式关联验收的执行条件（待组内前置完成）
+
+正式执行段1/段3 逐单核对，需按统一数据导入顺序满足：
+1. 成员2 PR #8 合并：20 条专用订单业务映射（member2/evidence/2026-11-27/
+   order-id-mapping.csv 已含 order_id/dispatch_id/caregiver_id/schedule_id/review_status）
+2. 成员3 CHECKIN/FINALIZE：20 条 work_record（11 通过 / 3 驳回 / 6 待审核，
+   含围栏场景：缺定位、越界）
+3. 全新独立整合测试库完成结构部署
+之后顺序执行：结构预检（成员3）→ 数据导入 → 成员5 关联验收脚本 → 五模块全链路。
+
+────────────────────────────────────────────────
+四、对组长安排的确认
+- 20 条订单工时 11/3/6 场景不强行完成：验收口径已写入核对 SQL 判定规则，
+  驳回/待审核订单未申报即 PASS，不以演示数据冒充真实链路。
+- 独立测试库执行、正式 Data 库零写入：全部材料均在 ElderCareIntegration /
+  Codex_Persistence_T12 两个独立库产出。
+- 成员5 侧无新增功能开发，仅交付验收材料与核对工具。
