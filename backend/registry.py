@@ -14,7 +14,7 @@ class RouterProvider:
 
     ``require_auth`` 默认 True：注册层给该模块每条路由加 ``get_principal`` 兜底认证。
     仅当模块内**部分**路由必须匿名可访问时（例如 /api/common/login）才置 False；
-    置 False 不等于放行——保护仍需由路由自身依赖（CurrentPrincipal / extract_token）提供，
+    置 False 时由各路由按契约保护：me 使用 CurrentPrincipal，login 匿名，logout 幂等；
     tests/api/contract/test_registry_auth.py 与公共路由白名单测试共同守住这一点。
     """
 

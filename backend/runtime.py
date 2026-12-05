@@ -1,4 +1,4 @@
-"""Injected resources. A1 has no real database initializer or login endpoints."""
+"""Shared resource container for explicit test resources and server initialization."""
 from dataclasses import dataclass
 from typing import Callable, ContextManager, Protocol, Any
 

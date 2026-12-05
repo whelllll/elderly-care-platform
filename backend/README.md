@@ -1,20 +1,24 @@
-# 公共 FastAPI A1 最小底座
+# 公共 FastAPI 后端
 
-本阶段提供公共组装、无数据库测试，以及 `server` 档位的真实资源装配（P0.5b）。**仍没有M2订单列表、登录/注销或任何业务写端点**；M2 须另行批准。原DAO、SQL、DataScope规则及未提交Reason修复未改。
+本分支提供公共组装、Runtime 三档、公共认证 login/me/logout、统一响应与错误码、CORS，以及无数据库测试。已包含 `02e1044` 的 E1/E3 修复：可空 real_name 与幂等注销。
+
+公共 PR **不交付 M1–M5 业务 Router**，不包含 M2 列表/详情、订单创建/生命周期或 Reason 便捷入口与批次透传修复。基线中的既有 DAO、SQL、DataScope 保留原样；本 PR 不修改持久层。
+
+**E2 未完成**：受控 409 details 字段、枚举和资源披露规则尚未最终确认。当前普通409仍为固定文案及 details={}，不解析数据库错误号。独立补丁与测试设计单独交接，未应用到本分支。
 
 ## 环境与运行
 
-使用仓库外隔离环境，不修改全局包。已验证Python3.14.6；依赖直接版本见requirements-dev.txt，完整实际锁定见requirements.lock.txt。安装依赖仅在你自己的虚拟环境执行：
+使用仓库外隔离环境，不修改全局包。依赖直接版本见requirements-dev.txt，锁定版本见requirements.lock.txt；本轮实测环境与结果见交接报告。安装依赖仅在你自己的虚拟环境执行：
 
 ```powershell
 python -m pip install -r backend/requirements.lock.txt
 python -m pip check
-python -m uvicorn backend.app:create_app --factory --host 127.0.0.1 --port 8600 --workers 1 --no-access-log
+python -m uvicorn backend.app:create_app --factory --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
 ```
 
 从仓库根目录运行。默认bootstrap不读数据库URL、不初始化Database、不建库迁移、不调用真实SessionStore认证；`GET /health/live`只说明进程存活；`GET /health/ready`固定503并标ready=false，测试资源也不能伪装真实数据库ready。
 
-> 端口说明：上面的 `8600` 是 A0 阶段一次性冒烟端口，仅作历史记录。**开发联调端口统一为 8000**（前端 8090），与成员4 已对齐。
+> 开发联调端口统一为8000（前端8090）。上面的命令为bootstrap；真实server使用下方入口，本轮没有执行真实连接。
 
 ## 三档运行模式（P0.5b）
 
@@ -31,7 +35,7 @@ python -m uvicorn backend.app:create_app --factory --host 127.0.0.1 --port 8600 
 ```powershell
 $env:ELDERCARE_API_PROFILE = 'server'
 $env:ELDERCARE_DATABASE_URL = 'mssql+pyodbc://<user>:<password>@<host>:1433/<BusinessDb>?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes'
-$env:ELDERCARE_ENABLED_MODULES = ''            # 留空 = 不启用任何业务模块
+$env:ELDERCARE_ENABLED_MODULES = 'common'      # 留空 = 不挂模块；本公共分支仅实现 common
 # 可选：审核单位名称（服务端配置，决定 Principal.audit_org，绝不接受客户端提交）
 # $env:ELDERCARE_ORGANIZATION_NAMES_FILE = 'C:\cfg\organization_names.json'
 
@@ -46,13 +50,15 @@ python -m backend.server --host 127.0.0.1 --port 8000
 | --- | --- | --- |
 | `ELDERCARE_API_PROFILE` | `bootstrap` | 只接受 `bootstrap` / `test` / `server` |
 | `ELDERCARE_DATABASE_URL` | 无 | **server 必填**；只支持 `mssql+pyodbc`，拒绝系统库（master/tempdb/model/msdb） |
-| `ELDERCARE_ENABLED_MODULES` | 空 | 逗号分隔，只接受 `common`/`m1`..`m5`；默认空 = 不挂任何业务模块 |
+| `ELDERCARE_ENABLED_MODULES` | 空 | 配置名称允许 `common`/`m1`..`m5`，本分支实际仅登记common；空 = 不挂模块 |
 | `ELDERCARE_ORGANIZATION_NAMES_FILE` | 无 | 见上 |
-| `ELDERCARE_CORS_ORIGINS` | 空 | 逗号分隔；空 = 不启用 CORS（**中间件尚未接线**，见下） |
+| `ELDERCARE_CORS_ORIGINS` | 空 | 中间件已接线；非空时启用精确来源白名单，见下 |
 | `ELDERCARE_SESSION_IDLE_SECONDS` | 1800 | 空闲期限，上限 1800 |
 | `ELDERCARE_SESSION_MAX_SECONDS` | 28800 | 绝对期限，上限 28800，且不得短于空闲期限 |
 
 `ELDERCARE_DATABASE_URL` 刻意**不进入** `Settings` 对象：它是凭据，而 `Settings` 会被打印、被断言、进测试快照。
+
+`ELDERCARE_API_PREFIX` 默认为 `/api`。CORS方法/请求头变量见下方。`ELDERCARE_API_PROFILE` 与持久层B3审计使用的 `ELDERCARE_PROFILE` 不同；真实账号清单和数据库启动条件需另行验收。`.env.example` 不自动加载。
 
 ### 必须 `--workers 1`
 
@@ -65,26 +71,26 @@ Runtime 也会在读取数据库 URL 前拒绝 multiprocessing 派生进程（�
 不要直接用多 Worker 的 Uvicorn 命令：虽然子进程会拒绝初始化，其 supervisor 仍可能重启子进程。
 此护栏针对支持的单进程启动方式，不提供跨主机/多个独立实例的会话一致性。
 
-### 仍未接线（不得宣称已具备）
+### 已实现能力与未交付边界
 
 | 项 | 状态 |
 | --- | --- |
-| `/api/common/login`、`/me`、`/logout` | ❌ 未实现（因此**当前无法取得真实令牌**） |
-| M2 业务路由 `/api/m2/*` | ❌ 未实现（`module_index.available_providers()` 为空，启用 `m2` 会启动期报错） |
-| `CORSMiddleware` | ❌ 未接线（`ELDERCARE_CORS_ORIGINS` 目前无效果） |
+| `/api/common/login`、`/me`、`/logout` | 已实现HTTP契约与Session集成；真实账号及数据库尚未验收 |
+| M1–M5业务路由 | 本公共分支不交付，登记表只有common；业务PR分别接入 |
+| `CORSMiddleware` | 已接线，非空origins时启用 |
 
 启用未实现的模块会得到明确错误而不是 404：
 
 ```text
-backend.runtime.RuntimeConfigurationError: 模块 'm2' 尚无路由实现，不能启用；已实现模块：无
+backend.runtime.RuntimeConfigurationError: 模块 'm2' 尚无路由实现，不能启用；已实现模块：['common']
 ```
 
-### server profile 的失败语义（真实进程已验证）
+### server profile 的失败语义（进程/替身测试，不等于真实库验收）
 
 ```powershell
 $env:ELDERCARE_API_PROFILE = 'server'   # 不设 ELDERCARE_DATABASE_URL
 python -m backend.server --port 8011
-# 退出码 3；stderr: RuntimeConfigurationError: server Runtime 启动失败，请检查 ELDERCARE_DATABASE_URL 和服务端配置。
+# 退出码 3；stderr: RuntimeConfigurationError: server profile 必须提供 ELDERCARE_DATABASE_URL；拒绝以缺省配置启动。
 # ERROR: Application startup failed. Exiting.
 # 端口不监听
 ```
@@ -105,7 +111,7 @@ python -m backend.server --port 8011
 python -m uvicorn backend.examples.controlled_router_demo:create_demo_app --factory --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-演示令牌（仅示例，非真实账号，`login` 未实现）：
+演示令牌（仅此独立示例，非真实账号；示例应用不实现login）：
 
 | 令牌 | 服务端身份 |
 | --- | --- |
@@ -126,7 +132,7 @@ curl.exe -s "http://127.0.0.1:8000/api/demo/orders?page=0" -H "Authorization: Be
 | --- | --- |
 | 真实 HTTP 请求/响应 | ✅ 已抓取（17 例，见 `outputs/.../p0.5a-evidence/http-evidence.txt`） |
 | 真实 SQL Server | ❌ 未使用，数据来自内存替身 |
-| 真实账号认证 | ❌ 未使用，令牌为示例常量；`login` 未实现 |
+| 真实账号认证 | ❌ 未使用，令牌为示例常量；此示例没有login，正式common另行启用 |
 | 真实 DataScope 规则 | ❌ 未验证，示例只演示"过滤器必须在取数前生效"的位置，规则未复制 |
 | 真实 RBAC 规则 | ✅ 复用 `persistence_python.permissions.require()`,与业务同一函数 |
 
@@ -135,7 +141,7 @@ curl.exe -s "http://127.0.0.1:8000/api/demo/orders?page=0" -H "Authorization: Be
 **给 M2 实现留的坑**：`PageParams` 带 `extra="forbid"`,同路由上另起的查询参数会被它当未知字段拒掉（合法筛选也 422）。
 筛选字段必须并入同一查询模型（示例里的 `OrderListParams` 继承 `PageParams`），否则 `order_status` 直接不可用。
 
-示例不占用 `/api/m1`..`/api/m5` 与 `/api/common` 的任何路径；`/api/m2/orders` 与 `/api/common/login` 仍为 404。
+示例不占用 `/api/m1`..`/api/m5` 与 `/api/common` 的任何路径；仅在此独立示例应用中这些路径404。正式应用启用common后提供认证接口，本公共分支不提供M2业务接口。
 
 ## 统一错误码（B0）
 
@@ -152,7 +158,7 @@ curl.exe -s "http://127.0.0.1:8000/api/demo/orders?page=0" -H "Authorization: Be
 | HTTP | 业务码 | 固定文案 | 触发 |
 | --- | --- | --- | --- |
 | 200/201 | `SUCCESS` | 成功 | 正常 |
-| 401 | `AUTHENTICATION_REQUIRED` | 需要有效登录会话。 | 无 / 坏 / 过期 token；登录失败 |
+| 401 | `AUTHENTICATION_REQUIRED` | 需要有效登录会话。 | 需要认证的接口无/坏/过期token；登录失败；logout令牌状态除外 |
 | 403 | `ACCESS_DENIED` | 不允许访问该资源。 | RBAC 拒绝、越权、对象不存在 |
 | 404 | `NOT_FOUND` | 请求的资源不存在。 | 路由不存在 |
 | 405 | `VALIDATION_ERROR` | 该资源不支持此请求方法。 | 方法不匹配（见下） |
@@ -165,8 +171,8 @@ curl.exe -s "http://127.0.0.1:8000/api/demo/orders?page=0" -H "Authorization: Be
 
 ### 三处取舍（均 **待组长确认**，当前按现有实现保留）
 
-> 状态标记：`待组长确认`。在确认前不得对外宣布为最终规范；调整时只改
-> `ResponseCodes` 与 `HTTP_STATUS_POLICY` 两处，路由无需改动。
+> 状态标记：`待组长确认`。在确认前不得对外宣布为最终规范。
+> 错误码与映射集中维护；受控details等新行为还需要异常载体、处理器与测试，不只改码表。
 
 1. **`INTERNAL_ERROR` 是兜底码，不在 6 个业务码里。** `待组长确认`。
    任务书给的 6 个码没有"服务端自身出错"这一档；
@@ -177,6 +183,8 @@ curl.exe -s "http://127.0.0.1:8000/api/demo/orders?page=0" -H "Authorization: Be
 3. **409 不携带业务说明。** `待组长确认`。`HTTPException.detail` 一律丢弃（可能含 SQL/连接串/内部路径），
    因此冲突时前端只能显示固定文案。建议后续由路由通过受控 `details` 字段表达当前状态。
 
+E2-A拟新增独立BusinessConflict；reason_code/resource_type/resource_id、枚举及ID权限披露规则仍待最终确认，未应用、未宣称完成。普通HTTPException(409)将继续丢弃detail。E2-B本轮不实现：不将全部2627、2601、THROW或ValueError转换409；M2 511xx、M5 521xx和底层错误需逐项按操作语义确认。未知错误继续500脱敏。405 Allow头保留列为后续事项。
+
 已确定的部分（不属于待确认）：`HTTP_ERROR` 已彻底移除；`RESOURCE_UNAVAILABLE` 更名为
 `DEPENDENCY_UNAVAILABLE`;422 只回 `error_count`。
 
@@ -186,6 +194,7 @@ curl.exe -s "http://127.0.0.1:8000/api/demo/orders?page=0" -H "Authorization: Be
 | --- | --- |
 | 422 | `{"error_count": n}` —— **只给条数**。Pydantic 的 `input`/`msg` 可能包含请求体原值（密码、Token），一律不回显 |
 | 503（Runtime 未就绪） | `{"ready": false}` |
+| `/health/ready` 未就绪 | 另含 profile 与 injected_resources_initialized；不泄露连接信息 |
 | 其余 4xx/5xx | `{}` |
 
 `HTTPException.detail` **一律丢弃**：它可能被人塞进 SQL、连接串或内部路径。
@@ -214,8 +223,8 @@ ELDERCARE_CORS_ALLOW_HEADERS=Authorization,Content-Type  # 默认值
 
 | 场景 | 结果 |
 | --- | --- |
-| 允许来源的简单请求 | 200 + `Access-Control-Allow-Origin: <该来源>` + `Vary: Origin` |
-| 未授权来源的简单请求 | 请求照常处理（200），但**不含** `Access-Control-Allow-Origin`,浏览器据此拒绝把响应交给页面 |
+| 允许来源的简单请求 | 保留端点实际状态，附加 `Access-Control-Allow-Origin: <该来源>` 与 `Vary: Origin` |
+| 未授权来源的简单请求 | 请求照常处理，保留端点实际状态；不含ACAO，浏览器拒绝页面读取；CORS不替代认证 |
 | 允许来源的 `OPTIONS` 预检 | 200，带 `Allow-Methods`/`Allow-Headers`/`Max-Age`;**在鉴权之前完成**，不会 401 |
 | 未授权来源的预检 | 400，**不含** `Access-Control-Allow-Origin` |
 | 来源合法但方法/请求头不在白名单 | 400 |
@@ -239,8 +248,8 @@ ELDERCARE_ENABLED_MODULES=common     # 启用后 /api/common/* 才存在
 | 端点 | 认证 | 说明 |
 | --- | --- | --- |
 | `POST /api/common/login` | **匿名** | 校验凭据 → 签发不透明令牌 |
-| `POST /api/common/logout` | 需 `Bearer`(仅格式) | 注销当前令牌，幂等 |
-| `GET /api/common/me` | 需有效令牌 | 当前身份 + 动态权限列表 |
+| `POST /api/common/logout` | 可缺失或格式错误 | 有效Token撤销；无效/过期/已撤销/缺失统一成功，重复调用不异常 |
+| `GET /api/common/me` | 需有效令牌 | 当前身份、可空real_name、动态平铺权限列表 |
 
 > ⚠️ `common` 的挂载方式（是否受 `enabled_modules` 控制）属**待组长确认（D7）**。
 > 若改为常驻，只需改 `module_index.available_providers` 与 `_collect_providers`,路由不动。
@@ -258,6 +267,10 @@ ELDERCARE_ENABLED_MODULES=common     # 启用后 /api/common/* 才存在
 **登录路由不注入 `RequestSession`**:`LoginService.login` 自己开事务并在 `sys_user` 上加
 `WITH (UPDLOCK, HOLDLOCK)`;嵌进请求级 Session 会造成嵌套事务并长时间锁账号表。
 
+登录成功和认证失败均设置Cache-Control:no-store与Pragma:no-cache。权限计算只将AccessDenied/AuthenticationError视为不可用，意外内部故障继续500脱敏，不能变为空权限成功。
+
+E1只用当前请求Session，按认证actor.user_id参数化查询sys_user.real_name一列；允许null，不改变Principal，不返回phone/email/auth_version/scope/凭据。E3不调用resolve，不暴露令牌状态且不影响其他会话；Runtime未就绪仍503，SessionStore真实故障仍500。
+
 ### 示例
 
 ```powershell
@@ -270,7 +283,7 @@ curl.exe -s -X POST http://127.0.0.1:8000/api/common/login `
 # 当前身份
 curl.exe -s http://127.0.0.1:8000/api/common/me -H "Authorization: Bearer <token>"
 # → {"code":"SUCCESS","message":"成功","data":{"user_id":7,"username":"comm_admin",
-#     "role_code":"COMMUNITY_ADMIN","org_id":21,"elder_id":null,"caregiver_id":null,
+#     "real_name":null,"role_code":"COMMUNITY_ADMIN","org_id":21,"elder_id":null,"caregiver_id":null,
 #     "audit_org":"...","permissions":["order:create","order:dispatch",...]}}
 
 # 退出（幂等）
@@ -278,16 +291,15 @@ curl.exe -s -X POST http://127.0.0.1:8000/api/common/logout -H "Authorization: B
 # → {"code":"SUCCESS","message":"已退出登录","data":{"logged_out":true}}
 ```
 
-### 三处**临时取值**（待确认，未定稿）
+### 契约确认状态
 
 | 编号 | 待定 | 当前取值 | 定了之后改哪里 |
 | --- | --- | --- | --- |
-| D1 | `/me` 是否返回 `real_name` | **不返回**（`Principal` 里没有；要加需额外查 `sys_user` 或改公共组件） | `me()` 的 DTO |
+| D1 | `/me` 返回 `real_name` | 组长已确认，已实现；当前请求Session受控查询，只查本人一列，可空 | 真实库验证待执行 |
 | D2 | `permissions` 形态 | **平铺字符串数组** | `me()` 里那一行 |
-| D8 | `logout` 是否要求令牌仍然有效 | **幂等**：只按字面值注销，已过期/不存在也返回 200 | `logout()` 加一次 `resolve` |
+| D8 | `logout` 幂等注销 | 组长已确认，已实现；无效/过期/已撤销/缺失均成功 | 不加resolve；真实环境验证待执行 |
 
-`logout` 幂等的理由：前端登出拿不到 200 会卡在跳转逻辑里；且 `SessionStore.logout` 只是
-`dict.pop`,对未知令牌无副作用、不泄露存在性。
+`logout` 按组长确认采用幂等语义。SessionStore对Token取摘要后移除会话，对未知令牌无副作用、不泄露存在性。
 
 ### 证据强度（必须照读）
 
@@ -308,9 +320,9 @@ curl.exe -s -X POST http://127.0.0.1:8000/api/common/logout -H "Authorization: B
 - 只有显式test profile允许 `runtime_factory` 注入；`server` profile 反向禁止注入（真实档位不接受任何外部资源，避免上线认证旁路）。`server` 的资源由 `backend/runtime_factory.py` 自行装配，见上文「三档运行模式」。
 - get_session包现有session上下文，不调用begin/commit；RequestSession采用function scope，所有依赖复用同一引用，响应发送前提交/关闭。DTO在会话内物化/验证，不返回懒加载ORM，不跨后台/并发任务共享Session。
 - get_principal调用resolve；require_action调用原require，DAO内部RBAC/DataScope不替代、不修改。候选Bearer只作不透明凭据，不解析JWT。WSGI认证适配器不挂到ASGI。
-- RouterProvider显式注册，仅启用清单中的已提供模块，缺模块报错。注册层有认证兜底，模块还需require_action及DAO权限。A1未交付M1-M5，不注册占位业务路由。
+- RouterProvider显式注册，仅启用清单中的已提供模块，缺模块报错。本公共分支只提供common，不注册M1-M5占位路由。require_auth默认True；common由路由契约分别保护。缺失/格式错误令牌可在开Session前拒绝，令牌有效性校验需要请求Session。
 - PageParams默认1/20，上限200，dao_kwargs映射size；PageResult是内部值，不是已经实现total查询。
-- 响应候选code/message/data、code/message/details和字符串code集中于responses/config；最终前缀、错误码、Token传输/失效、范围、时间及真实库配置仍待确认。
+- 响应code/message/data与code/message/details、字符串业务码集中于responses/config。默认前缀/api、Bearer传输、D1/D8按已确认契约实现；D7、expires_in语义（当前空闲期限）、E2字段及其他未决项不自行冻结。
 - 不输出异常原文/SQL/连接串；验证错误只返回数量，404/405/HTTPException统一封装。未知ValueError是500，不作为用户422；未知SQL错误也只脱敏500，未虚构已完成SQL业务码解析。
 - 日志只记录服务器生成请求ID、方法、路由模板、状态/耗时及固定异常分类。不记录请求体、原始URL/查询串、Authorization/Cookie、用户地址/服务记录、异常repr/栈。运行命令禁用Uvicorn默认访问日志，避免它另行记录原始URL；代理/宿主额外日志也必须按同样规则配置，A1测试验证本组件日志。
 
@@ -318,9 +330,13 @@ curl.exe -s -X POST http://127.0.0.1:8000/api/common/logout -H "Authorization: B
 
 ```powershell
 $env:PYTHONDONTWRITEBYTECODE='1'
-python -m pytest tests/api -q -p no:cacheprovider
+$env:TEMP='C:\Users\65770\Documents\Codex\work\<任务标识>'
+$env:TMP=$env:TEMP
+python -m pytest tests/api -q -p no:cacheprovider --basetemp="$env:TEMP\pytest"
 ```
 
 测试自己的conftest会禁止SQLAlchemy/pyodbc真实连接，注入可观察事务/Session替身，用dependency_overrides并在结束后恢复。替身成功不等于真实SQL Server、账号认证或DataScope已验收。没有SQL Server集成测试，也不加载persistence_python/conftest.py的真实库夹具。
 
-相关设计位于聊天outputs/m2-fastapi-design-20261204-01；实施/测试证据在outputs/m2-fastapi-a0-a2-20261204-01。该证据目录沿用中断前命名，本次实际范围仅A0+A1。
+早期A0/A1证据位于聊天outputs/m2-fastapi-design-20261204-01与outputs/m2-fastapi-a0-a2-20261204-01。原混合分支355项和旧公共切点279项不是本公共分支成绩；本轮实际命令、环境、结果及审查结论见公共后端收尾交接报告。
+
+本轮没有连接真实数据库。真实SQL Server Runtime、LoginService/sys_user/PBKDF2登录、锁定与失败计数、真实HTTP查询及DataScope均尚未验收。统一环境已有准备报告，不等于公共后端验收；不引用M3/M5独立测试库成果作为统一验收。M1/M2/M3/M5业务模块在各自PR和后续联调中完成。
