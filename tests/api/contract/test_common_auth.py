@@ -205,6 +205,8 @@ def test_login_failures_share_one_message(username, password):
     body = response.json()
     assert body["code"] == "AUTHENTICATION_REQUIRED"
     assert body["message"] == FAILED_MESSAGE
+    assert response.headers.get("Cache-Control") == "no-store"
+    assert response.headers.get("Pragma") == "no-cache"
     assert "token" not in body.get("data", {})
     # 不得出现"用户不存在/停用/锁定"这类可枚举差异。
     for distinguishing in ("不存在", "停用", "锁定", "禁用"):
@@ -537,6 +539,26 @@ def test_permissions_of_is_empty_when_identity_binding_is_missing():
     # require() 先校验身份绑定：ELDER 缺 elder_id 时任何动作都过不了。
     unbound = Principal(999, "unbound", "ELDER")
     assert permissions_of(unbound) == []
+
+
+def test_permissions_does_not_hide_unexpected_guard_failures(monkeypatch, caplog):
+    from backend.modules import common
+
+    app, _, _ = _build()
+    with _client(app) as client:
+        token = client.post("/api/common/login",
+                            json={"username": "comm_admin", "password": "AdminPass123"}).json()["data"]["token"]
+
+        def broken_guard(actor, action):
+            raise RuntimeError("SECRET_GUARD_SQL_PASSWORD")
+
+        monkeypatch.setattr(common, "require", broken_guard)
+        with caplog.at_level(logging.INFO, logger="eldercare.api"):
+            response = client.get("/api/common/me", headers=_bearer(token))
+    assert response.status_code == 500
+    assert response.json()["code"] == "INTERNAL_ERROR"
+    assert "SECRET_GUARD" not in response.text
+    assert "SECRET_GUARD" not in caplog.text
 
 
 # ---------------------------------------------------------------- 依赖与内部错误

@@ -28,7 +28,7 @@ from sqlalchemy import text
 from ..dependencies import CurrentPrincipal, RequestSession, get_runtime
 from ..responses import error, success
 from ..runtime import Runtime
-from persistence_python.errors import AuthenticationError
+from persistence_python.errors import AccessDenied, AuthenticationError
 from persistence_python.permissions.guards import require
 from persistence_python.permissions.roles import BUSINESS, PUBLIC_READ, READ, WRITE
 from persistence_python.permissions.types import Principal
@@ -66,7 +66,7 @@ def _allowed(actor: Principal, action: str) -> bool:
     try:
         require(actor, action)
         return True
-    except Exception:      # require() 只以 AccessDenied/AuthenticationError 表达"不可"
+    except (AccessDenied, AuthenticationError):
         return False
 
 
@@ -129,15 +129,16 @@ class LoginRequest(BaseModel):
 def login(payload: LoginRequest, request: Request, response: Response,
           runtime: Annotated[Runtime, Depends(get_runtime)]):
     """匿名可访问。成功签发不透明令牌，失败统一 401。"""
+    cache_headers = {"Cache-Control": "no-store", "Pragma": "no-cache"}
+    response.headers.update(cache_headers)
     try:
         token = runtime.sessions.login(payload.username, payload.password)
     except AuthenticationError:
         # 统一文案：不区分"账号不存在 / 密码错 / 停用 / 锁定"，防账号枚举。
-        return error(request, 401, "authentication", LOGIN_FAILED_MESSAGE)
-    finally:
-        # 无论成败都不缓存登录响应（响应体含令牌）。
-        response.headers["Cache-Control"] = "no-store"
-        response.headers["Pragma"] = "no-cache"
+        failure = error(request, 401, "authentication", LOGIN_FAILED_MESSAGE)
+        # 显式 JSONResponse 不继承 FastAPI 的临时 Response 响应头。
+        failure.headers.update(cache_headers)
+        return failure
 
     return success(request, {
         "token": token,
