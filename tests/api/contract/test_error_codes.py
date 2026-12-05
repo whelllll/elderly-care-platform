@@ -188,6 +188,35 @@ def test_database_error_is_redacted_internal_error(harness):
         assert leaked not in response.text
 
 
+@pytest.mark.parametrize("native_code", [2601, 2627])
+@pytest.mark.parametrize("wrapped", [False, True], ids=["pyodbc", "sqlalchemy"])
+def test_unclassified_integrity_error_stays_redacted_500(harness, caplog, native_code, wrapped):
+    import logging
+    import pyodbc
+    from sqlalchemy.exc import IntegrityError
+    from backend.dependencies import RequestSession
+
+    client, database, _, app, _ = harness
+    diagnostic = f"SECRET_TABLE SECRET_CONSTRAINT SECRET_CONNECTION ({native_code})"
+
+    @app.get("/unclassified-integrity-error")
+    def failure(session: RequestSession):
+        native = pyodbc.IntegrityError("23000", diagnostic)
+        if wrapped:
+            raise IntegrityError("INSERT SECRET_SQL", {"password": "SECRET_PASSWORD"}, native)
+        raise native
+
+    with caplog.at_level(logging.INFO, logger="eldercare.api"):
+        response = client.get("/unclassified-integrity-error")
+    assert response.status_code == 500
+    assert response.json()["code"] == "INTERNAL_ERROR"
+    assert response.json()["details"] == {}
+    assert response.headers["x-request-id"]
+    assert database.events == ["open", "rollback", "close"]
+    assert "SECRET" not in response.text
+    assert "SECRET" not in caplog.text
+
+
 # ---------------------------------------------------------------- 全局一致性
 def test_no_endpoint_ever_returns_http_error_code(harness):
     client, *_ = harness
