@@ -44,8 +44,8 @@ class Member2DAO:
                               CaregiverID=caregiver_id, DispatchID=dispatch_id, Reason=reason,
                               Confirmed=confirmed, ServiceRecord=service_record).outputs["DispatchID"]
 
-    def dispatch_order(self, session, actor, order_id, caregiver_id):
-        return self.action(session, actor, order_id, "DISPATCH", caregiver_id=caregiver_id)
+    def dispatch_order(self, session, actor, order_id, caregiver_id, *, reason=None):
+        return self.action(session, actor, order_id, "DISPATCH", caregiver_id=caregiver_id, reason=reason)
 
     def accept_order(self, session, actor, order_id, dispatch_id):
         return self.action(session, actor, order_id, "ACCEPT", dispatch_id=dispatch_id)
