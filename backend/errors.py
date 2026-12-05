@@ -17,6 +17,7 @@ from starlette.exceptions import HTTPException
 from sqlalchemy.exc import SQLAlchemyError
 
 from persistence_python.errors import AccessDenied, AuthenticationError
+from .conflicts import BusinessConflict
 from .responses import error
 
 logger = logging.getLogger("eldercare.api.errors")
@@ -61,6 +62,13 @@ def policy_for(status_code: int) -> tuple[str, str]:
 
 
 def register_handlers(app):
+    @app.exception_handler(BusinessConflict)
+    async def business_conflict(request, exc):
+        # details 已在 BusinessConflict 内完成白名单/组合校验；这里不查数据库、
+        # 不执行 DataScope、不读取异常原文或 SQL。
+        category, message = HTTP_STATUS_POLICY[409]
+        return error(request, 409, category, message, exc.to_details())
+
     @app.exception_handler(AuthenticationError)
     async def authentication(request, exc):
         category, message = HTTP_STATUS_POLICY[401]

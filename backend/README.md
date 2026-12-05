@@ -1,10 +1,10 @@
 # 公共 FastAPI 后端
 
-本分支提供公共组装、Runtime 三档、公共认证 login/me/logout、统一响应与错误码、CORS，以及无数据库测试。已包含 `02e1044` 的 E1/E3 修复：可空 real_name 与幂等注销。
+本分支提供公共组装、Runtime 三档、公共认证 login/me/logout、统一响应与错误码、CORS、E2-A 受控冲突载体，以及无数据库测试。已包含 `02e1044` 的 E1/E3 修复：可空 real_name 与幂等注销。
 
 公共 PR **不交付 M1–M5 业务 Router**，不包含 M2 列表/详情、订单创建/生命周期或 Reason 便捷入口与批次透传修复。基线中的既有 DAO、SQL、DataScope 保留原样；本 PR 不修改持久层。
 
-**E2 未完成**：受控 409 details 字段、枚举和资源披露规则尚未最终确认。当前普通409仍为固定文案及 details={}，不解析数据库错误号。独立补丁与测试设计单独交接，未应用到本分支。
+**E2-A 已实现**：按组长 2026-12-05 确认，新增独立 `BusinessConflict` / `ConflictPolicy`，固定 `reason_code` / `resource_type` / `resource_id` 三字段；原因码按 M1–M5 前缀、资源类型用业务别名、ID 为正 SQL INT；无安全原因时 `details={}`。`resource_id` 必须先由业务模块完成 RBAC/DataScope 并放入 `visible_resources`，公共 handler 不查库、不代替授权。**E2-B 仍未实现**：不把 2627/2601/THROW/ValueError 自动映射为 409，候选仅见 `E2-DATABASE-MAPPING-REVIEW.md`。普通 `HTTPException(409)` 仍丢弃 detail、`details={}`。
 
 ## 环境与运行
 
@@ -169,10 +169,10 @@ curl.exe -s "http://127.0.0.1:8000/api/demo/orders?page=0" -H "Authorization: Be
 
 未列出的状态按 4xx→`VALIDATION_ERROR`、5xx→`INTERNAL_ERROR` 归类兜底。
 
-### 三处取舍（均 **待组长确认**，当前按现有实现保留）
+### 三处取舍（固定码/固定文案仍 **待组长确认**）
 
 > 状态标记：`待组长确认`。在确认前不得对外宣布为最终规范。
-> 错误码与映射集中维护；受控details等新行为还需要异常载体、处理器与测试，不只改码表。
+> E2-A 已按组长确认实现受控冲突载体；普通错误的固定文案仍保持现状。
 
 1. **`INTERNAL_ERROR` 是兜底码，不在 6 个业务码里。** `待组长确认`。
    任务书给的 6 个码没有"服务端自身出错"这一档；
@@ -180,10 +180,11 @@ curl.exe -s "http://127.0.0.1:8000/api/demo/orders?page=0" -H "Authorization: Be
    若组长要求严格只保留 6 个码，需要明确 500 的归属，本模块不私自决定。
 2. **405 没有独立业务码。** `待组长确认`。方法不被支持属于"请求形式不被接受",归 `VALIDATION_ERROR`。
    要区分 404/405 的客户端，请看 HTTP 状态码；业务码层面不为此新增第 7、8 个码。
-3. **409 不携带业务说明。** `待组长确认`。`HTTPException.detail` 一律丢弃（可能含 SQL/连接串/内部路径），
-   因此冲突时前端只能显示固定文案。建议后续由路由通过受控 `details` 字段表达当前状态。
+3. **409 默认不携带业务说明。** 普通 `HTTPException(409)` 的 `detail` 一律丢弃（可能含 SQL/连接串/内部路径），
+   只返回固定文案与 `details={}`。E2-A 允许模块显式抛出 `BusinessConflict` 携带白名单字段；
+   公共 handler 不查数据库、不执行 DataScope。
 
-E2-A拟新增独立BusinessConflict；reason_code/resource_type/resource_id、枚举及ID权限披露规则仍待最终确认，未应用、未宣称完成。普通HTTPException(409)将继续丢弃detail。E2-B本轮不实现：不将全部2627、2601、THROW或ValueError转换409；M2 511xx、M5 521xx和底层错误需逐项按操作语义确认。未知错误继续500脱敏。405 Allow头保留列为后续事项。
+E2-A 已实现独立 `BusinessConflict` / `ConflictPolicy`：原因码按 M1–M5 前缀、资源类型用业务别名、ID 为正 SQL INT；无安全原因时 `details={}`。`resource_id` 的可见性由业务模块在抛出前完成 RBAC/DataScope，公共 handler 不代替授权。E2-B 仍未实现：不将 2627/2601/THROW/ValueError 自动转换 409；M2 511xx、M5 521xx 与底层错误仍需逐项按操作语义确认。未知错误继续 500 脱敏。405 Allow 头保留列为后续事项。命名规范见 `CONFLICT-NAMING.md`。
 
 已确定的部分（不属于待确认）：`HTTP_ERROR` 已彻底移除；`RESOURCE_UNAVAILABLE` 更名为
 `DEPENDENCY_UNAVAILABLE`;422 只回 `error_count`。
@@ -193,12 +194,13 @@ E2-A拟新增独立BusinessConflict；reason_code/resource_type/resource_id、�
 | 场景 | details |
 | --- | --- |
 | 422 | `{"error_count": n}` —— **只给条数**。Pydantic 的 `input`/`msg` 可能包含请求体原值（密码、Token），一律不回显 |
+| 409（`BusinessConflict`） | 仅含白名单 `reason_code` / `resource_type` / `resource_id`；无安全原因时 `{}` |
 | 503（Runtime 未就绪） | `{"ready": false}` |
 | `/health/ready` 未就绪 | 另含 profile 与 injected_resources_initialized；不泄露连接信息 |
 | 其余 4xx/5xx | `{}` |
 
 `HTTPException.detail` **一律丢弃**：它可能被人塞进 SQL、连接串或内部路径。
-业务冲突的具体说明应由路由通过受控字段表达，而不是异常文本。
+`BusinessConflict` 是唯一受控例外：只序列化构造时已校验、且模块已确认可见的字段。
 
 ## CORS（跨源）
 
@@ -337,6 +339,6 @@ python -m pytest tests/api -q -p no:cacheprovider --basetemp="$env:TEMP\pytest"
 
 测试自己的conftest会禁止SQLAlchemy/pyodbc真实连接，注入可观察事务/Session替身，用dependency_overrides并在结束后恢复。替身成功不等于真实SQL Server、账号认证或DataScope已验收。没有SQL Server集成测试，也不加载persistence_python/conftest.py的真实库夹具。
 
-早期A0/A1证据位于聊天outputs/m2-fastapi-design-20261204-01与outputs/m2-fastapi-a0-a2-20261204-01。原混合分支355项和旧公共切点279项不是本公共分支成绩；本轮实际命令、环境、结果及审查结论见公共后端收尾交接报告。
+本轮公共分支 `tests/api` 为 **339 passed**（含 E2-A 47 项），仍为无数据库测试；原混合分支 355 项和旧公共切点 279 项不是本公共分支成绩。实际命令、环境、结果及审查结论见公共后端收尾交接报告。
 
 本轮没有连接真实数据库。真实SQL Server Runtime、LoginService/sys_user/PBKDF2登录、锁定与失败计数、真实HTTP查询及DataScope均尚未验收。统一环境已有准备报告，不等于公共后端验收；不引用M3/M5独立测试库成果作为统一验收。M1/M2/M3/M5业务模块在各自PR和后续联调中完成。
