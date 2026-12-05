@@ -140,8 +140,8 @@
       const token = data && (data.token || data.access_token);
       if (!token) throw new ApiError(500, "INVALID_LOGIN_RESPONSE", "登录响应缺少 token。");
       setToken(token);
-      const user = (data && (data.user || data.principal)) || data;
-      if (user) setCurrentUser(user);
+      // 不信任登录响应中的用户/角色；登录后由调用方再请求 /api/common/me
+      setCurrentUser(null);
       return data;
     },
 
