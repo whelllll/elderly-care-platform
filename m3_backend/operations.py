@@ -21,9 +21,14 @@ class OperationsRepository(Repository):
     def statement(self, kind, actor, query):
         dao=self.dao(kind); c=dao.model.__table__.c
         stmt=dao._query(actor)
+        from persistence_python.models import Caregiver, CaregiverSchedule
         for key,value in query.model_dump(exclude={'page','page_size'},exclude_none=True).items():
-            if key=='start_time': stmt=stmt.where(c.end_time > value)
-            elif key=='end_time': stmt=stmt.where(c.start_time < value)
+            if key=='org_id':
+                ids=select(Caregiver.caregiver_id).where(Caregiver.org_id==value)
+                stmt=stmt.where(c.caregiver_id.in_(ids)) if kind=='schedule' else stmt.where(c.schedule_id.in_(select(CaregiverSchedule.schedule_id).where(CaregiverSchedule.caregiver_id.in_(ids))))
+            elif key=='caregiver_id' and kind=='work': stmt=stmt.where(c.schedule_id.in_(select(CaregiverSchedule.schedule_id).where(CaregiverSchedule.caregiver_id==value)))
+            elif key=='start_time': stmt=stmt.where(c.end_time > value) if kind=='schedule' else stmt.where(c.check_in_time >= value)
+            elif key=='end_time': stmt=stmt.where(c.start_time < value) if kind=='schedule' else stmt.where(c.check_in_time < value)
             else: stmt=stmt.where(c[key]==value)
         return stmt
 
@@ -38,7 +43,8 @@ class OperationsRepository(Repository):
         data={c.name:getattr(row,c.name) for c in row.__table__.c}
         if kind=='schedule':
             data['accepted_orders']=session.scalar(select(func.count()).select_from(DispatchRecord).where(DispatchRecord.schedule_id==row.schedule_id,DispatchRecord.dispatch_status=='已接单'))
-            data['remaining_capacity']=max(0,row.max_orders-data['accepted_orders'])
+            data['assigned_order_count']=session.scalar(select(func.count()).select_from(DispatchRecord).where(DispatchRecord.schedule_id==row.schedule_id,DispatchRecord.dispatch_status.in_(('待接单','已接单'))))
+            data['remaining_capacity']=max(0,row.max_orders-data['assigned_order_count'])
             data['has_dispatches']=session.scalar(select(DispatchRecord.dispatch_id).where(DispatchRecord.schedule_id==row.schedule_id).limit(1)) is not None
         else:
             data['order_id']=session.scalar(select(DispatchRecord.order_id).where(DispatchRecord.dispatch_id==row.dispatch_id))
@@ -69,6 +75,7 @@ class OperationsRepository(Repository):
         from persistence_python.permissions.data_scope import caregiver_ids
         v=table('v_M3_MonthlyEffectiveWork', *(column(k) for k in ('caregiver_id','caregiver_name','org_id','service_area','work_month','approved_record_count','effective_minutes_total','effective_hours_total')), schema='dbo')
         stmt=select(v).where(v.c.caregiver_id.in_(caregiver_ids(actor)),v.c.work_month==datetime(query.year,query.month,1).date()).order_by(v.c.caregiver_id)
+        if query.caregiver_id is not None: stmt=stmt.where(v.c.caregiver_id==query.caregiver_id)
         rows=session.execute(stmt).mappings()
         return dict(year=query.year,month=query.month,items=[{k:(str(value) if k=='effective_hours_total' else value.isoformat() if hasattr(value,'isoformat') else value) for k,value in row.items()} for row in rows])
 

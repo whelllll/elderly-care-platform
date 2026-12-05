@@ -145,6 +145,7 @@ class SchedulePatch(Model):
         return self
 
 class ScheduleQuery(PageQuery):
+    org_id: Id | None = None
     caregiver_id: Id | None = None
     schedule_status: Literal['开放', '关闭', '取消'] | None = None
     start_time: datetime | None = None
@@ -161,7 +162,9 @@ class ScheduleQuery(PageQuery):
             raise ValueError('区间不合法')
         return self
 
-class WorkQuery(PageQuery):
+class WorkQuery(ScheduleQuery):
+    # Work date interval is based on check-in time.
+    schedule_status: None = None
     dispatch_id: Id | None = None
     schedule_id: Id | None = None
     review_status: Literal['待审核', '通过', '驳回'] | None = None
@@ -185,9 +188,11 @@ class ReviewRequest(Model):
 class MonthQuery(Model):
     year: Annotated[int, Field(strict=True, ge=1, le=9998)]
     month: Annotated[int, Field(strict=True, ge=1, le=12)]
+    caregiver_id: Id | None = None
 
 class ScheduleOut(ScheduleCreate):
     schedule_id: Id
+    assigned_order_count: int | None = None
     accepted_orders: int
     remaining_capacity: int
     has_dispatches: bool

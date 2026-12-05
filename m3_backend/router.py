@@ -26,3 +26,67 @@ def caregivers(request: Request, params: Annotated[CaregiverParams, Query()],
                session: RequestSession, actor: CurrentPrincipal, service: Service):
     require(actor, 'caregiver:read')
     return success(request, invoke(service, session, actor, 'caregiver', 'list', params.model_dump()))
+from fastapi import Path
+from .http_schemas import CertificateParams, ScheduleParams, WorkParams, MonthlyParams, LOCAL
+from .operations import OperationsService
+
+IdPath = Annotated[int, Path(gt=0, le=2147483647)]
+
+def get_operations_service():
+    return OperationsService()
+
+Operations = Annotated[OperationsService, Depends(get_operations_service)]
+
+def local_times(data):
+    # HTTP mapping follows the M3 frontend Shanghai-time contract; DB deployment must confirm wall-clock semantics.
+    if isinstance(data,list): return [local_times(x) for x in data]
+    if isinstance(data,dict):
+        from datetime import datetime
+        result={}
+        for k,v in data.items():
+            if k in {'start_time','end_time','check_in_time','check_out_time'} and v is not None:
+                dt=datetime.fromisoformat(v)
+                v=dt.replace(tzinfo=LOCAL).isoformat(timespec='seconds') if dt.tzinfo is None else dt.astimezone(LOCAL).isoformat(timespec='seconds')
+            result[k]=local_times(v)
+        return result
+    return data
+
+@router.get('/caregivers/{caregiver_id}')
+def caregiver_detail(request: Request, caregiver_id: IdPath, session: RequestSession, actor: CurrentPrincipal, service: Service):
+    require(actor,'caregiver:read')
+    return success(request,invoke(service,session,actor,'caregiver','get',pk=caregiver_id))
+
+@router.get('/certificates')
+def certificates(request: Request, params: Annotated[CertificateParams,Query()], session: RequestSession, actor: CurrentPrincipal, service: Service):
+    require(actor,'caregiver_certificate:read')
+    return success(request,invoke(service,session,actor,'certificate','list',params.model_dump()))
+
+@router.get('/certificates/{certificate_id}')
+def certificate_detail(request: Request, certificate_id: IdPath, session: RequestSession, actor: CurrentPrincipal, service: Service):
+    require(actor,'caregiver_certificate:read')
+    return success(request,invoke(service,session,actor,'certificate','get',pk=certificate_id))
+
+@router.get('/schedules')
+def schedules(request: Request, params: Annotated[ScheduleParams,Query()], session: RequestSession, actor: CurrentPrincipal, service: Operations):
+    require(actor,'caregiver_schedule:read')
+    return success(request,local_times(invoke(service,session,actor,'schedule','list',params.business_payload())))
+
+@router.get('/schedules/{schedule_id}')
+def schedule_detail(request: Request, schedule_id: IdPath, session: RequestSession, actor: CurrentPrincipal, service: Operations):
+    require(actor,'caregiver_schedule:read')
+    return success(request,local_times(invoke(service,session,actor,'schedule','get',pk=schedule_id)))
+
+@router.get('/work-records')
+def work_records(request: Request, params: Annotated[WorkParams,Query()], session: RequestSession, actor: CurrentPrincipal, service: Operations):
+    require(actor,'work_record:read')
+    return success(request,local_times(invoke(service,session,actor,'work','list',params.business_payload())))
+
+@router.get('/work-records/{work_id}')
+def work_detail(request: Request, work_id: IdPath, session: RequestSession, actor: CurrentPrincipal, service: Operations):
+    require(actor,'work_record:read')
+    return success(request,local_times(invoke(service,session,actor,'work','get',pk=work_id)))
+
+@router.get('/work-statistics/monthly')
+def monthly(request: Request, params: Annotated[MonthlyParams,Query()], session: RequestSession, actor: CurrentPrincipal, service: Operations):
+    require(actor,'work_record:read')
+    return success(request,invoke(service,session,actor,'work','summary',params.business_payload()))
