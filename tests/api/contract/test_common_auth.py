@@ -35,16 +35,25 @@ FAILED_MESSAGE = "账号或密码错误，或账号当前不可用。"
 class StubSession:
     closed = False
 
+    def __init__(self, real_names=None):
+        self.real_names = real_names or {}
+
+    def scalar(self, statement, params=None):
+        # /me 的 real_name 查询：只按服务端 actor.user_id 取一列。
+        # 返回 None 表示"按该 user_id 查不到行"，不是数据库存储 NULL。
+        return self.real_names.get((params or {}).get("uid"))
+
 
 class StubDatabase:
-    def __init__(self):
+    def __init__(self, real_names=None):
         self.closed = False
         self.sessions = 0
+        self.real_names = real_names or {}
 
     @contextmanager
     def session(self):
         self.sessions += 1
-        yield StubSession()
+        yield StubSession(self.real_names)
 
     def close(self):
         self.closed = True
@@ -100,10 +109,12 @@ ACCOUNTS = {
 }
 
 
-def _build():
-    database = StubDatabase()
+def _build(*, ttl=1800, clock=None):
+    # 101=张秀兰；102 的 None 表示"按 user_id 查不到行"（API 允许 None），
+    # 不是数据库存储 NULL——sys_user.real_name 在 DDL 中是 NOT NULL。
+    database = StubDatabase({101: "张秀兰", 102: None})
     login_service = StubLoginService({name: dict(record) for name, record in ACCOUNTS.items()})
-    store = SessionStore(login_service, ttl_seconds=1800, max_lifetime_seconds=28800)
+    store = SessionStore(login_service, ttl_seconds=ttl, max_lifetime_seconds=28800, clock=clock)
     runtime = Runtime(database, store)
     provider = available_providers()["common"]
     app = create_app(Settings(profile="test", enabled_modules=("common",)),
@@ -269,12 +280,67 @@ def test_password_never_appears_in_logs(caplog):
 
 
 # ---------------------------------------------------------------- logout
-def test_logout_requires_bearer_token():
+def test_logout_succeeds_without_or_with_malformed_token():
+    # D8 口径：缺失 / 非 Bearer / 空 Bearer / 未发放令牌都返回统一成功，不暴露令牌状态。
+    app, _, _ = _build()
+    cases = ({}, {"Authorization": "Basic abc"}, {"Authorization": "Bearer "},
+             {"Authorization": "Bearer not-issued"})
+    with _client(app) as client:
+        for headers in cases:
+            response = client.post("/api/common/logout", headers=headers)
+            assert response.status_code == 200, headers
+            assert response.json()["data"] == {"logged_out": True}
+
+
+def test_logout_response_does_not_reveal_token_validity():
     app, _, _ = _build()
     with _client(app) as client:
-        assert client.post("/api/common/logout").status_code == 401
-        assert client.post("/api/common/logout",
-                           headers={"Authorization": "Basic abc"}).status_code == 401
+        token = client.post("/api/common/login",
+                            json={"username": "comm_admin", "password": "AdminPass123"}).json()["data"]["token"]
+        valid = client.post("/api/common/logout", headers=_bearer(token))
+        invalid = client.post("/api/common/logout", headers=_bearer("never-issued"))
+    assert (valid.status_code, valid.json()) == (invalid.status_code, invalid.json())
+
+
+def test_logout_accepts_expired_token():
+    now = [0.0]
+    app, _, _ = _build(ttl=10, clock=lambda: now[0])
+    with _client(app) as client:
+        token = client.post("/api/common/login",
+                            json={"username": "comm_admin", "password": "AdminPass123"}).json()["data"]["token"]
+        now[0] = 100          # 超过 10 秒空闲期限
+        out = client.post("/api/common/logout", headers=_bearer(token))
+        assert out.status_code == 200
+        assert out.json()["data"] == {"logged_out": True}
+        assert client.get("/api/common/me", headers=_bearer(token)).status_code == 401
+
+
+def test_logout_does_not_swallow_session_store_failure():
+    # 幂等只针对"没有可撤销的令牌"；SessionStore 内部真实故障必须仍是 500，不能被宽泛 catch 吃掉。
+    app, store, _ = _build()
+
+    def boom(token):
+        raise RuntimeError("SECRET_SESSION_STORE")
+
+    store.logout = boom
+    with _client(app) as client:
+        response = client.post("/api/common/logout", headers=_bearer("any"))
+    assert response.status_code == 500
+    assert response.json()["code"] == "INTERNAL_ERROR"
+    assert "SECRET_SESSION_STORE" not in response.text
+
+
+def test_logout_returns_503_when_runtime_is_not_ready():
+    from backend.errors import ResourceUnavailable
+
+    app, _, _ = _build()
+    app.dependency_overrides[get_runtime] = lambda: (_ for _ in ()).throw(
+        ResourceUnavailable("SECRET_CONFIG"))
+    with _client(app) as client:
+        response = client.post("/api/common/logout")
+    assert response.status_code == 503
+    assert response.json()["code"] == "DEPENDENCY_UNAVAILABLE"
+    assert "SECRET" not in response.text
 
 
 def test_logout_invalidates_the_token():
@@ -299,7 +365,10 @@ def test_logout_is_idempotent():
         second = client.post("/api/common/logout", headers=_bearer(token))
         # 从未存在过的令牌同样返回 200，不泄露存在性。
         third = client.post("/api/common/logout", headers=_bearer("never-issued"))
-    assert (first.status_code, second.status_code, third.status_code) == (200, 200, 200)
+        # 连 Authorization 都不带也返回 200。
+        fourth = client.post("/api/common/logout")
+    assert (first.status_code, second.status_code, third.status_code,
+            fourth.status_code) == (200, 200, 200, 200)
     assert second.json()["data"] == {"logged_out": True}
 
 
@@ -338,16 +407,29 @@ def test_me_requires_authentication():
         assert client.get("/api/common/me", headers=_bearer("bad")).status_code == 401
 
 
+def test_me_does_not_return_real_name_without_authentication():
+    app, _, _ = _build()
+    with _client(app) as client:
+        response = client.get("/api/common/me")
+        # 认证失败不得先开数据库会话（actor 排在 session 之前）。
+        assert app.state.runtime.database.sessions == 0
+    assert response.status_code == 401
+    assert "real_name" not in response.text
+
+
 def test_me_returns_identity_and_permissions():
     app, _, _ = _build()
     with _client(app) as client:
         token = client.post("/api/common/login",
                             json={"username": "comm_admin", "password": "AdminPass123"}).json()["data"]["token"]
         body = client.get("/api/common/me", headers=_bearer(token)).json()
+        # actor 与路由复用同一个 function-scope 会话，real_name 不会另开事务。
+        assert app.state.runtime.database.sessions == 1
     data = body["data"]
     assert body["code"] == "SUCCESS"
     assert data["user_id"] == 101
     assert data["username"] == "comm_admin"
+    assert data["real_name"] == "张秀兰"
     assert data["role_code"] == "COMMUNITY_ADMIN"
     assert data["org_id"] == 21
     assert data["audit_org"] == "阳光社区"
@@ -355,15 +437,64 @@ def test_me_returns_identity_and_permissions():
     assert set(data["permissions"]) <= set(ALL_ACTIONS)
 
 
-def test_me_excludes_undecided_and_internal_fields():
+def test_me_returns_real_name_and_tolerates_missing_row():
+    # 101=张秀兰；102 返回 None 代表"按 user_id 查不到行"（不是数据库存储 NULL）。
+    app, _, _ = _build()
+    with _client(app) as client:
+        admin_token = client.post("/api/common/login",
+                                  json={"username": "comm_admin", "password": "AdminPass123"}).json()["data"]["token"]
+        caregiver_token = client.post("/api/common/login",
+                                      json={"username": "caregiver1", "password": "CarePass123"}).json()["data"]["token"]
+        admin = client.get("/api/common/me", headers=_bearer(admin_token)).json()["data"]
+        caregiver = client.get("/api/common/me", headers=_bearer(caregiver_token)).json()["data"]
+    assert admin["real_name"] == "张秀兰"
+    assert "real_name" in caregiver and caregiver["real_name"] is None
+
+
+def test_real_name_query_is_parameterized_and_scoped():
+    """SQL 形状/参数断言：防止测试替身掩盖查错表、查错列或拼接 ID 的回归。"""
+    from backend.modules.common import _real_name
+
+    captured = {}
+
+    class CaptureSession:
+        def scalar(self, statement, params=None):
+            captured["sql"] = str(statement)
+            captured["params"] = params
+            return "张秀兰"
+
+    assert _real_name(CaptureSession(), 101) == "张秀兰"
+    sql = captured["sql"]
+    assert "SELECT real_name FROM dbo.sys_user" in sql
+    assert "user_id = :uid" in sql
+    assert captured["params"] == {"uid": 101}
+    assert "101" not in sql
+    for forbidden in ("phone", "email", "password_hash", "auth_version"):
+        assert forbidden not in sql.lower()
+
+
+def test_me_real_name_uses_authenticated_actor_not_request_identity():
+    # 客户端塞 X-User-Id 不能改变 real_name 的查询对象。
+    app, _, _ = _build()
+    with _client(app) as client:
+        token = client.post("/api/common/login",
+                            json={"username": "comm_admin", "password": "AdminPass123"}).json()["data"]["token"]
+        data = client.get("/api/common/me",
+                          headers={**_bearer(token), "X-User-Id": "102"}).json()["data"]
+    assert data["user_id"] == 101
+    assert data["real_name"] == "张秀兰"
+
+
+def test_me_excludes_internal_fields():
     app, _, _ = _build()
     with _client(app) as client:
         token = client.post("/api/common/login",
                             json={"username": "comm_admin", "password": "AdminPass123"}).json()["data"]["token"]
         response = client.get("/api/common/me", headers=_bearer(token))
     data = response.json()["data"]
-    # real_name / phone / email 不在 Principal 里，属待确认（D1），本轮不返回。
-    for absent in ("real_name", "phone", "email", "auth_version", "scope"):
+    # real_name 由受控 sys_user 查询返回；phone/email/auth_version 不属于必要身份信息。
+    assert data["real_name"] == "张秀兰"
+    for absent in ("phone", "email", "auth_version", "scope"):
         assert absent not in data
         assert f'"{absent}"' not in response.text
     # 凭据类字段不得出现（注意 account:password 是合法动作名，故只查精确键名）。

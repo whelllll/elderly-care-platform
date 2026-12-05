@@ -23,8 +23,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import text
 
-from ..dependencies import CurrentPrincipal, extract_token, get_runtime
+from ..dependencies import CurrentPrincipal, RequestSession, get_runtime
 from ..responses import error, success
 from ..runtime import Runtime
 from persistence_python.errors import AuthenticationError
@@ -78,6 +79,35 @@ def permissions_of(actor: Principal) -> list[str]:
     return [action for action in ALL_ACTIONS if _allowed(actor, action)]
 
 
+# ---------------------------------------------------------------- 受控查询 / 令牌提取
+def _real_name(session, user_id: int):
+    """当前账号的 ``real_name``（只查本人一行、只取一列，允许 NULL）。
+
+    ``SysUser`` 是 ``DeferredReflection`` 模型：数据库反射前没有列属性，无数据库测试
+    也无法访问 ``SysUser.real_name``。因此这里复用项目既有的参数化 SQL 方式直接读一列，
+    避免把"反射完成后才可用"的 ORM 列引入 HTTP 层。
+
+    WHERE 只用服务端认证得到的 ``user_id``，不接受客户端输入；不查询 phone/email。
+    """
+    return session.scalar(
+        text("SELECT real_name FROM dbo.sys_user WHERE user_id = :uid"),
+        {"uid": user_id},
+    )
+
+
+def _optional_bearer_token(request: Request) -> str | None:
+    """只提取 Bearer 字面值，不抛异常。
+
+    缺失、空值或非 Bearer 一律返回 ``None``。注销是幂等的：不能因为客户端没带合法
+    令牌就返回 401，否则会暴露"令牌是否存在/格式是否正确"。
+    """
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() != "bearer":
+        return None
+    token = token.strip()
+    return token or None
+
+
 # ---------------------------------------------------------------- 请求模型
 class LoginRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -118,30 +148,35 @@ def login(payload: LoginRequest, request: Request, response: Response,
 
 @router.post("/logout")
 def logout(request: Request,
-           token: Annotated[str, Depends(extract_token)],
            runtime: Annotated[Runtime, Depends(get_runtime)]):
-    """注销当前令牌。
+    """注销当前令牌（幂等，不暴露令牌状态）。
 
-    幂等：只按令牌字面值删除会话，不要求该会话仍然有效。因此
-    * 从未存在 / 已过期 / 已注销的令牌 → 仍返回 200，前端不会卡在 401；
-    * 不泄露"该令牌是否存在";
-    * 完全不影响其它用户的会话（每个令牌对应一条独立记录）。
+    * 有效令牌：撤销对应会话；
+    * 无效 / 过期 / 已撤销 / 缺失令牌：没有可撤销的会话，仍返回统一成功；
+    * 重复注销不产生异常，也不影响其它用户的会话。
+
+    只在取到 Bearer 字面值时才调用 ``SessionStore.logout``；不捕获宽泛异常——
+    Runtime 未就绪仍由 ``get_runtime`` 映射为 503，SessionStore 内部真实故障仍是 500。
     """
-    runtime.sessions.logout(token)
+    token = _optional_bearer_token(request)
+    if token is not None:
+        runtime.sessions.logout(token)
     return success(request, {"logged_out": True}, message="已退出登录")
 
 
 @router.get("/me")
-def me(request: Request, actor: CurrentPrincipal):
+def me(request: Request, actor: CurrentPrincipal, session: RequestSession):
     """当前登录身份 + 动态计算的权限列表。
 
-    **不含** ``real_name`` / ``phone`` / ``email``:它们不在 ``Principal`` 里，
-    返回它们需要额外一次 sys_user 查询或改动公共组件，属待确认事项（D1）。
+    ``real_name`` 通过当前请求的 Session 从 ``sys_user`` 受控查询（只查本人、只取一列，
+    允许 NULL），不回写、不修改 ``Principal`` 结构。
+    **不含** ``phone`` / ``email`` / ``auth_version``:不属于必要身份信息。
     **不含** ``scope``:方案A 下它恒为空集，给出去会让人误以为存在行政范围控制。
     """
     return success(request, {
         "user_id": actor.user_id,
         "username": actor.username,
+        "real_name": _real_name(session, actor.user_id),
         "role_code": actor.role_code,
         "org_id": actor.org_id,
         "elder_id": actor.elder_id,
