@@ -1,0 +1,101 @@
+"""统一异常处理：HTTP 状态码与业务码分离，对外不泄露 SQL / 凭据 / 堆栈。
+
+设计要点
+--------
+1. **一处映射**：HTTP 状态码 → (业务码字段名, 固定文案) 只在本模块的
+   ``HTTP_STATUS_POLICY`` 里定义，路由与其它模块不得硬编码业务码字符串。
+2. **不透传 detail**：``HTTPException.detail`` 可能被人塞进 SQL 或内部路径，
+   一律丢弃。业务冲突的具体说明应由路由通过受控字段表达，而不是异常文本。
+3. **不泄露内部信息**：未知异常只回固定文案；`SQLAlchemyError` 的消息、
+   绑定参数与连接串都不出网，日志里也只记录固定分类，不记异常原文。
+4. **422 保留必要明细**：只回错误条数，不回显字段值（登录请求体里可能有密码）。
+"""
+import logging
+
+from fastapi.exceptions import RequestValidationError, ResponseValidationError
+from starlette.exceptions import HTTPException
+from sqlalchemy.exc import SQLAlchemyError
+
+from persistence_python.errors import AccessDenied, AuthenticationError
+from .responses import error
+
+logger = logging.getLogger("eldercare.api.errors")
+
+
+class ResourceUnavailable(RuntimeError):
+    """请求所需的依赖资源尚未就绪（Runtime 未初始化等）→ 503。"""
+
+
+# 状态码 → (ResponseCodes 字段名, 固定文案)。未列出的状态按 4xx/5xx 归类兜底。
+HTTP_STATUS_POLICY: dict[int, tuple[str, str]] = {
+    400: ("validation", "请求无法完成。"),
+    401: ("authentication", "需要有效登录会话。"),
+    403: ("access_denied", "不允许访问该资源。"),
+    404: ("not_found", "请求的资源不存在。"),
+    # 405 没有独立业务码：方法不被支持属于"请求形式不被接受",归 VALIDATION_ERROR。
+    # 若后续要区分，需组长在公共规范里新增码，不在本模块私自扩展。
+    405: ("validation", "该资源不支持此请求方法。"),
+    409: ("conflict", "当前状态不允许该操作。"),
+    413: ("validation", "请求体过大。"),
+    415: ("validation", "不支持的请求内容类型。"),
+    422: ("validation", "请求参数不合法。"),
+    # 429 目前不会触发（未实现限流）；预留映射，避免将来落回兜底码。
+    429: ("validation", "请求过于频繁。"),
+    500: ("internal", "服务器暂时无法完成请求。"),
+    501: ("internal", "服务器暂时无法完成请求。"),
+    502: ("dependency_unavailable", "依赖服务不可用，请稍后重试。"),
+    503: ("dependency_unavailable", "依赖服务不可用，请稍后重试。"),
+    504: ("dependency_unavailable", "依赖服务不可用，请稍后重试。"),
+}
+
+FALLBACK_4XX = ("validation", "请求无法完成。")
+FALLBACK_5XX = ("internal", "服务器暂时无法完成请求。")
+
+
+def policy_for(status_code: int) -> tuple[str, str]:
+    """返回 (业务码字段名, 固定文案)。不读取、不反射任何异常文本。"""
+    known = HTTP_STATUS_POLICY.get(status_code)
+    if known is not None:
+        return known
+    return FALLBACK_4XX if 400 <= status_code < 500 else FALLBACK_5XX
+
+
+def register_handlers(app):
+    @app.exception_handler(AuthenticationError)
+    async def authentication(request, exc):
+        category, message = HTTP_STATUS_POLICY[401]
+        return error(request, 401, category, message)
+
+    @app.exception_handler(AccessDenied)
+    async def denied(request, exc):
+        category, message = HTTP_STATUS_POLICY[403]
+        return error(request, 403, category, message)
+
+    @app.exception_handler(ResourceUnavailable)
+    async def unavailable(request, exc):
+        category, message = HTTP_STATUS_POLICY[503]
+        # details 只保留"哪一项没就绪"这种非敏感诊断信息，由调用方显式给出；
+        # 这里不带异常文本，避免把配置细节带出去。
+        return error(request, 503, category, message, {"ready": False})
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request, exc):
+        # 只回条数：Pydantic 的 input/ctx/msg 可能包含请求体原值（密码、Token）。
+        category, message = HTTP_STATUS_POLICY[422]
+        return error(request, 422, category, message, {"error_count": len(exc.errors())})
+
+    @app.exception_handler(HTTPException)
+    async def http_exception(request, exc):
+        category, message = policy_for(exc.status_code)
+        # 刻意丢弃 exc.detail：它可能包含 SQL、内部路径或用户输入。
+        return error(request, exc.status_code, category, message)
+
+    async def internal(request, exc):
+        logger.error("request_id=%s category=%s", getattr(request.state, "request_id", ""),
+                     "response_validation" if isinstance(exc, ResponseValidationError)
+                     else "database_error" if isinstance(exc, SQLAlchemyError) else "internal")
+        category, message = HTTP_STATUS_POLICY[500]
+        return error(request, 500, category, message)
+
+    app.add_exception_handler(ResponseValidationError, internal)
+    app.add_exception_handler(Exception, internal)
