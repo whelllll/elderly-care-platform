@@ -25,11 +25,32 @@
 
 ## 权限边界
 
-- `resource_id` 的可见性由业务模块在抛异常前完成 DataScope/RBAC 校验并放入
-  `visible_resources`；公共 handler 不查库、不做权限判断、不代替模块授权。
-- `ConflictPolicy` 必须是模块级不可变常量，不得从请求 JSON 构造。
+- `ConflictPolicy` 必须由业务模块定义为**模块级不可变常量**；禁止根据 HTTP 请求参数
+  动态构造 Policy，禁止把客户端提交的 reason/resource 字段直接传入 `BusinessConflict`。
+- `reason_code`、`resource_type` 不得直接由客户端决定；模块只能在已批准的原因码/资源
+  别名目录内选择。
+- `resource_id` 的可见性由业务模块在抛异常前完成 RBAC 及 DataScope 校验，确认该 ID
+  对调用者可见后才放入 `visible_resources`。公共 handler 不查库、不做权限判断、
+  不代替模块授权。
+- 公共层的 `visible_resources` 只是**模块提供的授权声明**，不是公共层独立完成的
+  权限证明；不能用它反推“公共层已经确认该资源可见”。
+- 不允许通过错误响应探测其他数据范围内的资源是否存在：不可见对象继续按既有
+  403/防枚举口径处理，不得用 409 的 reason/resource 组合做存在性探测。
 - 普通 `HTTPException(409)` 继续丢弃 detail，`details` 保持 `{}`。
 - 不读取/输出 SQL 原文、表名、约束名、连接串、异常 repr。
+- 每个接入模块必须补：请求不能选择 reason/resource、Policy 为模块常量、本人/他人
+  范围、跨机构/越权 ID 的负向测试；这些测试属于模块责任，不是公共层可替代的证明。
+
+## handler 序列化约束
+
+- handler 不调用实例上的 `to_details()`（子类可覆写），只调用
+  `BusinessConflict.safe_details`：仅接受精确的 `BusinessConflict` 类型，重新校验
+  不可变快照和字段白名单；子类、非 dict、额外键或内部校验异常一律 fail-closed 为
+  脱敏 500，不输出任意 details。
+- `BusinessConflict` 的正常属性赋值被拒绝（`_snapshot` / `args` 等），避免构造后
+  被普通代码改写；不宣称抵御恶意的 `object.__setattr__`。
+- 公共层不负责替代业务模块完成 DataScope；上述约束是“载体安全”，不是“业务授权
+  已完成”的证明。
 
 ## 当前范围
 

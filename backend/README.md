@@ -339,6 +339,6 @@ python -m pytest tests/api -q -p no:cacheprovider --basetemp="$env:TEMP\pytest"
 
 测试自己的conftest会禁止SQLAlchemy/pyodbc真实连接，注入可观察事务/Session替身，用dependency_overrides并在结束后恢复。替身成功不等于真实SQL Server、账号认证或DataScope已验收。没有SQL Server集成测试，也不加载persistence_python/conftest.py的真实库夹具。
 
-本轮公共分支 `tests/api` 为 **339 passed**（含 E2-A 47 项），仍为无数据库测试；原混合分支 355 项和旧公共切点 279 项不是本公共分支成绩。实际命令、环境、结果及审查结论见公共后端收尾交接报告。
+本轮公共分支 `tests/api` 为 **345 passed**（含 E2-A 53 项），仍为无数据库测试；原混合分支 355 项和旧公共切点 279 项不是本公共分支成绩。实际命令、环境、结果及审查结论见公共后端收尾交接报告。
 
 本轮没有连接真实数据库。真实SQL Server Runtime、LoginService/sys_user/PBKDF2登录、锁定与失败计数、真实HTTP查询及DataScope均尚未验收。统一环境已有准备报告，不等于公共后端验收；不引用M3/M5独立测试库成果作为统一验收。M1/M2/M3/M5业务模块在各自PR和后续联调中完成。

@@ -1,6 +1,6 @@
 # E2-A 公共受控冲突载体：待确认与已完成准备
 
-> **2026-12-05 后续状态：组长已确认 E2-A 四条口径，本分支已实现 `backend/conflicts.py`、公共 handler、`CONFLICT-NAMING.md` 与 `tests/api/contract/test_business_conflict.py`（47 项）。本文件保留原始提案与待确认历史；E2-B 仍未实现。**
+> **2026-12-05 后续状态：组长已确认 E2-A 四条口径，本分支已实现 `backend/conflicts.py`、公共 handler、`CONFLICT-NAMING.md` 与 `tests/api/contract/test_business_conflict.py`（53 项）。本文件保留原始提案与待确认历史；E2-B 仍未实现。**
 >
 > 已确认：三字段 `reason_code`/`resource_type`/`resource_id`；M1–M5 模块前缀、各模块维护原因码、不建中央枚举；`resource_id` 由业务模块先做 DataScope 后披露；无安全原因时 `details={}`。仍待确认：具体业务原因码/资源目录、披露角色、非法内部构造回退细节、E2-B 逐操作映射。
 

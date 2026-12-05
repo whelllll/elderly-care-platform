@@ -25,6 +25,9 @@ MAX_REASON_LENGTH = 64
 MAX_RESOURCE_LENGTH = 32
 MAX_SQL_INT = 2147483647
 
+#: handler 只允许序列化这三个键；即使内部实现被误改也不会放过额外字段。
+DETAIL_KEYS = frozenset({"reason_code", "resource_type", "resource_id"})
+
 
 def _validate_reason(reason, module_prefix):
     if (type(reason) is not str
@@ -107,13 +110,40 @@ def _validate(reason_code, resource_type, resource_id, policy):
 
 
 class BusinessConflict(Exception):
-    """受控业务冲突；构造时就校验，输出前再次校验。"""
+    """受控业务冲突；核心数据在构造后不可正常改写，输出前再次校验。
+
+    handler 不调用实例上的 ``to_details``（子类可覆写），而是调用
+    ``BusinessConflict.safe_details``：仅接受精确的 BusinessConflict 类型，
+    并重新校验快照、字段白名单；任何异常/非 dict/额外键都 fail-closed。
+    """
+
+    __slots__ = ("_snapshot",)
 
     def __init__(self, *, reason_code=None, resource_type=None, resource_id=None, policy=None):
         _validate(reason_code, resource_type, resource_id, policy)
-        self._values = (reason_code, resource_type, resource_id, policy)
+        object.__setattr__(self, "_snapshot", (reason_code, resource_type, resource_id, policy))
         super().__init__("Business conflict")
 
+    def __setattr__(self, name, value):
+        raise AttributeError("BusinessConflict is immutable")
+
+    def __delattr__(self, name):
+        raise AttributeError("BusinessConflict is immutable")
+
     def to_details(self):
-        # 只从已校验值重新生成 dict；不读取异常 args、__dict__、SQL 或原始异常。
-        return _validate(*self._values)
+        # 兼容内部调用/测试；handler 不会调用这个可被覆写的方法。
+        return _validate(*self._snapshot)
+
+    @staticmethod
+    def safe_details(exc):
+        """handler 专用：只从精确类型读取快照，任何异常都返回 None（fail-closed）。"""
+        if type(exc) is not BusinessConflict:
+            return None
+        try:
+            snapshot = object.__getattribute__(exc, "_snapshot")
+            details = _validate(*snapshot)
+        except Exception:
+            return None
+        if type(details) is not dict or not set(details) <= DETAIL_KEYS:
+            return None
+        return details

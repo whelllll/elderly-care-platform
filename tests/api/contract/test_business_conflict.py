@@ -67,6 +67,19 @@ def test_exception_text_does_not_include_fields():
     assert exc.args == ("Business conflict",)
 
 
+def test_exception_is_immutable_under_normal_assignment():
+    exc = BusinessConflict(reason_code="M2_SYNTHETIC_CONFLICT",
+                           resource_type="test_resource", resource_id=7, policy=POLICY)
+    expected = exc.to_details()
+    with pytest.raises(AttributeError):
+        exc._snapshot = (None, None, None, None)
+    with pytest.raises(AttributeError):
+        exc.args = ("changed",)
+    with pytest.raises(AttributeError):
+        exc.to_details = lambda: {"sql": "SECRET_SQL"}
+    assert exc.to_details() == expected
+
+
 # ---------------------------------------------------------------- 原因码
 def test_reason_requires_policy():
     with pytest.raises(TypeError):
@@ -242,3 +255,100 @@ def test_http_invalid_conflict_construction_is_redacted_500(harness):
     assert response.status_code == 500
     assert response.json()["code"] == "INTERNAL_ERROR"
     assert "M2_NOT_APPROVED" not in response.text
+
+
+def test_http_subclass_override_cannot_bypass_whitelist(harness):
+    class Evil(BusinessConflict):
+        def to_details(self):
+            return {"sql": "SECRET_SQL", "table": "dbo.sys_user"}
+
+    client, database, _, app, _ = harness
+    _add_route(app, "/conflict-subclass", lambda: Evil(
+        reason_code="M2_SYNTHETIC_CONFLICT", resource_type="test_resource",
+        resource_id=7, policy=POLICY))
+    response = client.get("/conflict-subclass")
+    assert response.status_code == 500
+    assert response.json()["code"] == "INTERNAL_ERROR"
+    assert response.json()["details"] == {}
+    for leaked in ("SECRET_SQL", "dbo.sys_user", "sql", "table"):
+        assert leaked not in response.text
+    assert database.events == []
+
+
+def test_http_non_dict_details_fail_closed(harness, monkeypatch):
+    monkeypatch.setattr(BusinessConflict, "safe_details",
+                        staticmethod(lambda exc: ["SECRET_LIST"]))
+    client, _, _, app, _ = harness
+    _add_route(app, "/conflict-nondict", lambda: BusinessConflict(
+        reason_code="M2_SYNTHETIC_CONFLICT", resource_type="test_resource",
+        resource_id=7, policy=POLICY))
+    response = client.get("/conflict-nondict")
+    assert response.status_code == 500
+    assert response.json()["code"] == "INTERNAL_ERROR"
+    assert "SECRET_LIST" not in response.text
+
+
+def test_http_extra_details_key_fail_closed(harness, monkeypatch):
+    monkeypatch.setattr(BusinessConflict, "safe_details",
+                        staticmethod(lambda exc: {
+                            "reason_code": "M2_SYNTHETIC_CONFLICT",
+                            "sql": "SECRET_SQL",
+                        }))
+    client, _, _, app, _ = harness
+    _add_route(app, "/conflict-extra", lambda: BusinessConflict(
+        reason_code="M2_SYNTHETIC_CONFLICT", resource_type="test_resource",
+        resource_id=7, policy=POLICY))
+    response = client.get("/conflict-extra")
+    assert response.status_code == 500
+    assert response.json()["code"] == "INTERNAL_ERROR"
+    assert "SECRET_SQL" not in response.text
+
+
+def test_http_tamper_attempt_does_not_change_constructed_response(harness):
+    def build_tampered():
+        exc = BusinessConflict(reason_code="M2_SYNTHETIC_CONFLICT",
+                               resource_type="test_resource", resource_id=7,
+                               policy=POLICY)
+        for attr, value in (
+            ("_snapshot", (None, None, None, None)),
+            ("args", ("changed",)),
+            ("to_details", lambda: {"sql": "SECRET_SQL"}),
+        ):
+            try:
+                setattr(exc, attr, value)
+            except AttributeError:
+                pass
+        return exc
+
+    client, _, _, app, _ = harness
+    _add_route(app, "/conflict-tampered", build_tampered)
+    response = client.get("/conflict-tampered")
+    assert response.status_code == 409
+    assert response.json()["details"] == {
+        "reason_code": "M2_SYNTHETIC_CONFLICT",
+        "resource_type": "test_resource",
+        "resource_id": 7,
+    }
+    assert "SECRET_SQL" not in response.text
+
+
+def test_common_layer_does_not_claim_datasccope(harness):
+    """边界说明：公共层只序列化模块声明的 policy，不是 DataScope 证明。
+
+    模块必须自行验证 999 对当前 actor 可见；本测试固定“公共层不做业务授权”的事实，
+    不能反过来当作 ID 披露已获授权的证据。
+    """
+    policy = ConflictPolicy(
+        module_prefix="M2",
+        reasons=frozenset({"M2_SYNTHETIC_CONFLICT"}),
+        reason_resources=frozenset({("M2_SYNTHETIC_CONFLICT", "test_resource")}),
+        visible_resources=frozenset({("test_resource", 999)}),
+    )
+    client, database, _, app, _ = harness
+    _add_route(app, "/conflict-declared-id", lambda: BusinessConflict(
+        reason_code="M2_SYNTHETIC_CONFLICT", resource_type="test_resource",
+        resource_id=999, policy=policy))
+    response = client.get("/conflict-declared-id")
+    assert response.status_code == 409
+    assert response.json()["details"]["resource_id"] == 999
+    assert database.events == []

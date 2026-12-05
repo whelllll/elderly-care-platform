@@ -64,10 +64,14 @@ def policy_for(status_code: int) -> tuple[str, str]:
 def register_handlers(app):
     @app.exception_handler(BusinessConflict)
     async def business_conflict(request, exc):
-        # details 已在 BusinessConflict 内完成白名单/组合校验；这里不查数据库、
-        # 不执行 DataScope、不读取异常原文或 SQL。
+        # 不调用实例上的 to_details（子类可覆写）；只接受精确类型 + 不可变快照。
+        # safe_details 对子类、非 dict、额外键、内部校验异常一律返回 None。
+        details = BusinessConflict.safe_details(exc)
+        if type(details) is not dict or set(details) - {"reason_code", "resource_type", "resource_id"}:
+            category, message = HTTP_STATUS_POLICY[500]
+            return error(request, 500, category, message)
         category, message = HTTP_STATUS_POLICY[409]
-        return error(request, 409, category, message, exc.to_details())
+        return error(request, 409, category, message, details)
 
     @app.exception_handler(AuthenticationError)
     async def authentication(request, exc):
