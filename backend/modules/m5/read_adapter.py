@@ -1,0 +1,180 @@
+"""M5 只读 SQL 构造（纯函数，不在内部执行查询；执行由 Router 在会话内完成）。
+
+与 M2 read_adapter 同一约定：
+* **视图不在 ORM 反射清单**（models/member5.py 只反射 6 张业务表），用 SQLAlchemy
+  ``table()`` Core 通配声明——``vw_M5_ApplicationProgress`` 由 DB 视图承担 JOIN，
+  这里只声明 WHERE/ORDER/分页需要的列；
+* **列表与 COUNT 必须使用同一份 ``_where()``**（M2 total 越权问题的正解形状）；
+* 数据范围一律 ``predicate(table_name, columns, actor)`` 下推 SQL，不自行新增规则：
+  - ``subsidy_application``：区域/管理角色全量，ORG_MANAGER 经明细→派单子查询；
+  - ``rectification``：CAREGIVER 本人 + 机构兜底，ORG_MANAGER 按 org_id。
+"""
+from sqlalchemy import func, select, table, column
+
+from persistence_python.permissions.data_scope import predicate
+
+#: 申报列表投影（26 列）= vw_M5_ApplicationProgress 全列（与契约 §一.1 一致）。
+APPLICATION_LABELS: tuple[str, ...] = (
+    "application_id", "settle_cycle", "elder_id", "elder_name", "community_name",
+    "policy_id", "policy_name", "target_category", "subsidy_mode", "subsidy_ratio",
+    "order_count", "item_count", "abnormal_count", "total_hours",
+    "application_amount", "self_pay_amount", "audit_status", "current_auditor_id",
+    "audit_finish_time", "pay_status", "pay_time", "pay_voucher_no",
+    "create_by", "create_time", "audit_days", "progress_stage",
+)
+
+
+def application_view():
+    """vw_M5_ApplicationProgress 的 Core 通配表对象。"""
+    return table("vw_M5_ApplicationProgress",
+                 *(column(label) for label in APPLICATION_LABELS), schema="dbo")
+
+
+def _applications_where(view, actor, *, settle_cycle, audit_status, pay_status, keyword):
+    """申报列表与 COUNT 的唯一 WHERE 来源（数据范围 + 筛选）。"""
+    conditions = [predicate("subsidy_application", view.c, actor)]
+    if settle_cycle is not None:
+        conditions.append(view.c.settle_cycle == settle_cycle)
+    if audit_status is not None:
+        conditions.append(view.c.audit_status == audit_status)
+    if pay_status is not None:
+        conditions.append(view.c.pay_status == pay_status)
+    if keyword:
+        pattern = f"%{keyword}%"
+        fuzzy = view.c.elder_name.like(pattern) | view.c.policy_name.like(pattern)
+        if keyword.isdigit():
+            # keyword 含数字时兼作单号精确匹配（老人名模糊 OR 单号等值）
+            conditions.append(fuzzy | (view.c.application_id == int(keyword)))
+        else:
+            conditions.append(fuzzy)
+    return conditions
+
+
+def build_applications_stmt(view, actor, *, page: int, page_size: int,
+                            settle_cycle=None, audit_status=None, pay_status=None,
+                            keyword=None):
+    """申报列表分页查询（ORDER BY 周期倒序 + 单号，与 pyodbc 早期口径一致）。"""
+    return (select(*getattr(view, "c"))
+            .where(*_applications_where(view, actor, settle_cycle=settle_cycle,
+                                        audit_status=audit_status, pay_status=pay_status,
+                                        keyword=keyword))
+            .order_by(view.c.settle_cycle.desc(), view.c.application_id)
+            .offset((page - 1) * page_size)
+            .limit(page_size))
+
+
+def build_applications_count_stmt(view, actor, *, settle_cycle=None, audit_status=None,
+                                  pay_status=None, keyword=None):
+    """总数查询：与列表完全相同的 WHERE，单表计数。"""
+    return (select(func.count())
+            .select_from(view)
+            .where(*_applications_where(view, actor, settle_cycle=settle_cycle,
+                                        audit_status=audit_status, pay_status=pay_status,
+                                        keyword=keyword)))
+
+
+#: 整改列表投影（含 reviewer 姓名 JOIN）。
+RECTIFICATION_LABELS: tuple[str, ...] = (
+    "rectify_id", "inspection_id", "caregiver_id", "org_id", "rectify_scope",
+    "problem_desc", "rectify_requirement", "rectify_deadline", "rectify_status",
+    "submit_time", "review_time", "reviewer_id", "review_result",
+    "restrict_flag", "release_time", "remark",
+)
+
+
+def rectification_table():
+    return table("rectification", *(column(label) for label in RECTIFICATION_LABELS),
+                 schema="dbo")
+
+
+def sys_user_table():
+    return table("sys_user", column("user_id"), column("real_name"), schema="dbo")
+
+
+def build_rectifications_stmt(rect, users, actor, *, page: int, page_size: int,
+                              rectify_status=None, rectify_scope=None,
+                              restrict_flag=None, org_id=None, caregiver_id=None):
+    """整改列表（LEFT JOIN sys_user 补 reviewer 姓名；数据范围按 rectification 规则）。"""
+    conditions = _rectifications_where(rect, actor, rectify_status=rectify_status,
+                                       rectify_scope=rectify_scope,
+                                       restrict_flag=restrict_flag,
+                                       org_id=org_id, caregiver_id=caregiver_id)
+    return (select(*(getattr(rect, "c")), users.c.real_name.label("reviewer_name"))
+            .select_from(rect.outerjoin(users, users.c.user_id == rect.c.reviewer_id))
+            .where(*conditions)
+            .order_by(rect.c.rectify_id.desc())
+            .offset((page - 1) * page_size)
+            .limit(page_size))
+
+
+def build_rectifications_count_stmt(rect, actor, *, rectify_status=None, rectify_scope=None,
+                                    restrict_flag=None, org_id=None, caregiver_id=None):
+    return (select(func.count())
+            .select_from(rect)
+            .where(*_rectifications_where(rect, actor, rectify_status=rectify_status,
+                                          rectify_scope=rectify_scope,
+                                          restrict_flag=restrict_flag,
+                                          org_id=org_id, caregiver_id=caregiver_id)))
+
+
+def _rectifications_where(rect, actor, *, rectify_status, rectify_scope, restrict_flag,
+                          org_id, caregiver_id):
+    conditions = [predicate("rectification", rect.c, actor)]
+    if rectify_status is not None:
+        conditions.append(rect.c.rectify_status == rectify_status)
+    if rectify_scope is not None:
+        conditions.append(rect.c.rectify_scope == rectify_scope)
+    if restrict_flag is not None:
+        conditions.append(rect.c.restrict_flag == restrict_flag)
+    if org_id is not None:
+        conditions.append(rect.c.org_id == org_id)
+    if caregiver_id is not None:
+        conditions.append(rect.c.caregiver_id == caregiver_id)
+    return conditions
+
+
+#: 复查留痕（rectification_review_log 不在 ORM 反射清单，用 Core 通配）。
+REVIEW_LOG_LABELS: tuple[str, ...] = (
+    "review_log_id", "rectify_id", "review_seq", "review_result",
+    "review_time", "reviewer_id", "remark",
+)
+
+
+def review_log_table():
+    return table("rectification_review_log",
+                 *(column(label) for label in REVIEW_LOG_LABELS), schema="dbo")
+
+
+def build_review_logs_stmt(logs, users, rectify_id: int):
+    """留痕按 review_seq 递增；基数 1:0..N，未复查单返回空列表是正常态。"""
+    return (select(*(getattr(logs, "c")), users.c.real_name.label("reviewer_name"))
+            .select_from(logs.outerjoin(users, users.c.user_id == logs.c.reviewer_id))
+            .where(logs.c.rectify_id == rectify_id)
+            .order_by(logs.c.review_seq))
+
+
+#: 限制看板（M2 派单复用）。
+ORG_BLOCK_LABELS: tuple[str, ...] = (
+    "org_id", "blocked_count", "earliest_deadline", "latest_deadline",
+    "latest_problem", "first_rectify_id",
+)
+ORG_BLOCK_LABELS_FULL = ORG_BLOCK_LABELS + ("org_name",)
+CAREGIVER_BLOCK_LABELS: tuple[str, ...] = (
+    "caregiver_id", "org_id", "block_level", "blocked_count",
+    "earliest_deadline", "latest_deadline", "latest_problem", "first_rectify_id",
+)
+CAREGIVER_BLOCK_LABELS_FULL = CAREGIVER_BLOCK_LABELS + ("caregiver_name", "org_name")
+
+
+def org_blocked_tables():
+    view = table("vw_M5_OrgBlocked", *(column(l) for l in ORG_BLOCK_LABELS), schema="dbo")
+    orgs = table("service_org", column("org_id"), column("org_name"), schema="dbo")
+    return view, orgs
+
+
+def caregiver_blocked_tables():
+    view = table("vw_M5_CaregiverBlocked",
+                 *(column(l) for l in CAREGIVER_BLOCK_LABELS), schema="dbo")
+    cgs = table("caregiver", column("caregiver_id"), column("caregiver_name"), schema="dbo")
+    orgs = table("service_org", column("org_id"), column("org_name"), schema="dbo")
+    return view, cgs, orgs

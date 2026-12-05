@@ -1,39 +1,22 @@
-# M5 后端查询接口（只读 · 已对齐组长 2026-12-04 公共规范）
+# M5 接口 · 已迁移至公共 FastAPI Runtime（2026-12-05）
 
-路由前缀 `/api/m5/`（组长模块前缀方案）；分页 `page`/`page_size`；成功响应
-`code/message/data`（code=0），错误响应 `code/message/details`。契约见 `frontend/docs/m5-接口契约.md`（v0.2）。
+> ⚠️ **本目录的 pyodbc 独立实现已退役**，仅供历史参考。
+> M5 接口现由公共 Runtime 统一承载：`backend/modules/m5/`
+> （注册于 `backend/module_index.py` 的 `RouterProvider("m5", ..., "/m5")`）。
+> 契约见 `frontend/docs/m5-接口契约.md`（v0.3）。
 
-## 接口清单（全部只读）
+## 迁移说明（保留已有成果，实现统一轨道）
 
-| 方法+路径 | 数据来源 | 说明 |
-|---|---|---|
-| `GET /api/m5/subsidy/applications` | `vw_M5_ApplicationProgress` | 申报列表，分页 + `settle_cycle/audit_status/pay_status/progress_stage/keyword` 筛选 |
-| `GET /api/m5/subsidy/applications/{id}` | 同上 | 申报详情主表，404 不存在 |
-| `GET /api/m5/subsidy/applications/{id}/items` | `vw_M5_SubsidyTrace` | 申报明细追溯（trace_result / reconcile_gap / actual_ratio） |
-| `GET /api/m5/quality/rectifications` | `dbo.rectification`（JOIN sys_user/caregiver/service_org） | 整改列表，状态/范围/限制/机构/护工筛选 + 留痕轮数 |
-| `GET /api/m5/quality/rectifications/{id}/logs` | `dbo.rectification_review_log` | 复查留痕（1:0..N，空数组=未复查，正常态） |
-| `GET /api/m5/quality/blocks` | `vw_M5_OrgBlocked` + `vw_M5_CaregiverBlocked` | 机构/护工限制看板，M2 派单可复用 |
+| 原独立实现（本目录） | 公共实现（backend/modules/m5/） |
+|---|---|
+| pyodbc 直连 + 环境变量库名 | 公共 Runtime `Database`（SQLAlchemy，ELDERCARE_DATABASE_URL） |
+| 自写响应包装 `{code:0,...}` | 公共 `responses.success/error`（code 字符串 SUCCESS/业务码，与 HTTP 状态码分离） |
+| 自写 HTTPException detail | 公共 `errors.py` B0 策略（固定文案，detail 不透传） |
+| 无认证 | RouterProvider require_auth + `CurrentPrincipal`（SessionStore 不透明 Token） |
+| 无 RBAC | `require(actor, action)`，动作词与 roles.py 一致 |
+| 无数据范围 | `data_scope.predicate` 下推 SQL |
+| 手写事务提示 | `Database.session()` 统一 begin/commit/rollback |
+| 查询直写 SQL | 查询=`Member5DAO` + `vw_M5_*` 视图 Core 通配 + predicate；写入=`Member5DAO` 薄层调 `usp_M5_*` 存储过程 |
 
-成功响应示例：`{"code": 0, "message": "ok", "data": {"items": [...], "total": 20, "page": 1, "page_size": 5}}`
-
-## 运行（独立自测）
-
-```bash
-set ELDERCARE_DB_NAME=ElderCareIntegration   # 独立测试库；正式 Data 库禁用
-python -m uvicorn main:app --port 8600 --app-dir member5/api
-# Swagger: http://localhost:8600/docs
-```
-
-依赖：fastapi、uvicorn、pyodbc、ODBC Driver 18（本机已验证 fastapi 0.135.2）。
-
-## 约定与边界
-
-1. **只读**：本初版不含写入接口；新建申报/审核流转/整改提交复查等写入操作
-   在成员2 统一鉴权与事务规范就绪后接入，**必须走 `usp_M5_*` 存储过程**
-   （52160/52162/52177 等校验都在过程内），禁止旁路直改表。
-2. **错误响应**：按契约模板 `code/message/details` 结构（HTTPException detail 承载）；
-   成员2 统一异常封装出来后切换为公共依赖。
-3. **不重复开发**：查询全部复用 member5 既有视图/表；连接层 `db.py` 仅有
-   环境变量切换，无独立连接池实现，等成员2 公共数据访问层出来后并入。
-4. **数据范围**：默认返回全量（演示角色）；正式接入鉴权后按社区管理员/机构/
-   护工角色做行级过滤（契约 §一.1 认证/权限栏）。
+本目录保留原因：git 历史中的实现演进记录（6586728 → 8ee875b），
+以及接口口径的第一版参考。不要再基于本目录开发。

@@ -21,10 +21,14 @@ def available_providers() -> dict[str, RouterProvider]:
     """
     from .modules.common import router as common_router
     from .modules.m2.router import router as m2_router
+    from .modules.m5.router import router as m5_router
 
     providers: dict[str, RouterProvider] = {
         "common": RouterProvider("common", common_router, "/common", require_auth=False),
         # M2 只读接口；生命周期接口（派单/接单/START/COMPLETE/取消）尚未实现。
         "m2": RouterProvider("m2", m2_router, "/m2"),
+        # M5 补贴与质量：查询复用 vw_M5_* 视图 + Member5DAO，写入薄层调
+        # usp_M5_* 存储过程（52162/52177 等校验在库层）。真实联调验收待独立测试库。
+        "m5": RouterProvider("m5", m5_router, "/m5"),
     }
     return providers
