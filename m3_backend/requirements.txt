@@ -1,0 +1,2 @@
+pydantic>=2.13,<3
+-r ../persistence_python/requirements.txt
