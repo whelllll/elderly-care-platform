@@ -90,3 +90,7 @@ def work_detail(request: Request, work_id: IdPath, session: RequestSession, acto
 def monthly(request: Request, params: Annotated[MonthlyParams,Query()], session: RequestSession, actor: CurrentPrincipal, service: Operations):
     require(actor,'work_record:read')
     return success(request,invoke(service,session,actor,'work','summary',params.business_payload()))
+
+# Registration remains owned by the common application/provider.
+from .write_router import router as write_router
+router.include_router(write_router)

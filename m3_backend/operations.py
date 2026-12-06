@@ -121,6 +121,8 @@ class OperationsService:
             elif kind=='work' and operation in {'review','check_in','check_out'}:
                 request=request_model(s.ReviewRequest if operation=='review' else s.CheckRequest,payload)
                 if operation=='review':
+                    if current['review_status'] != '待审核' or current['check_out_time'] is None:
+                        raise BusinessError(409,'WORK_NOT_REVIEWABLE','仅待审核且已签退的工时允许审核')
                     if repo.protected(session,current): raise BusinessError(409,'WORK_PROTECTED','终态订单或已引用工时暂不允许审核变更')
                     if request.approved:
                         end=current['check_out_time']; start=current['check_in_time']
