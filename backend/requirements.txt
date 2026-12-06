@@ -1,0 +1,7 @@
+# Validated A1 runtime pins. Transitive versions: requirements.lock.txt.
+fastapi==0.165.1
+starlette==1.10.0
+pydantic==2.14.4
+SQLAlchemy==2.0.51
+pyodbc==5.3.0
+uvicorn==0.40.0
