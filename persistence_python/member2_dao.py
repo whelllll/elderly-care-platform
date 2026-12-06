@@ -3,6 +3,7 @@ from sqlalchemy import text
 
 from .base_dao import BaseDAO
 from .errors import AccessDenied
+from .models import DispatchRecord
 from .permissions import require
 from .procedures import call_procedure
 from .order_validation import validate_order, validate_action
@@ -44,8 +45,20 @@ class Member2DAO:
                               CaregiverID=caregiver_id, DispatchID=dispatch_id, Reason=reason,
                               Confirmed=confirmed, ServiceRecord=service_record).outputs["DispatchID"]
 
-    def dispatch_order(self, session, actor, order_id, caregiver_id):
-        return self.action(session, actor, order_id, "DISPATCH", caregiver_id=caregiver_id)
+    def order_state(self, session, actor, order_id):
+        """按主键读取订单并完成 DataScope；不存在与越权统一 AccessDenied。"""
+        return self.orders.required(session, order_id, actor)
+
+    def active_dispatch(self, session, actor, order_id):
+        """当前有效派单（待接单/已接单），同样走 DataScope 谓词。"""
+        stmt = (self.dispatches._query(actor)
+                .where(DispatchRecord.order_id == order_id,
+                       DispatchRecord.dispatch_status.in_(("待接单", "已接单"))))
+        return session.scalars(stmt).first()
+
+    def dispatch_order(self, session, actor, order_id, caregiver_id, *, reason=None):
+        return self.action(session, actor, order_id, "DISPATCH",
+                           caregiver_id=caregiver_id, reason=reason)
 
     def accept_order(self, session, actor, order_id, dispatch_id):
         return self.action(session, actor, order_id, "ACCEPT", dispatch_id=dispatch_id)
