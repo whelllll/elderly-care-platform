@@ -15,7 +15,7 @@ import logging
 import pyodbc
 from fastapi.exceptions import RequestValidationError, ResponseValidationError
 from starlette.exceptions import HTTPException
-from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.requests import Request
 from sqlalchemy.exc import SQLAlchemyError
 
 from persistence_python.errors import AccessDenied, AuthenticationError
@@ -74,26 +74,72 @@ def error_category(exc) -> str:
     return "internal"
 
 
-class SanitizedErrorMiddleware(BaseHTTPMiddleware):
-    """兜住未处理异常，返回脱敏 500 后**不再 re-raise**。
+class SanitizedErrorMiddleware:
+    """纯 ASGI 错误边界：覆盖响应、BackgroundTask 与流式响应的完整生命周期。
 
-    Starlette ``ServerErrorMiddleware`` 的设计是：返回响应后仍 ``raise exc``，
-    以便服务器记录原始异常。对普通开发这很有用，但会把 SQL、绑定参数和连接串
-    写进 Uvicorn 日志。这里作为更内层的用户中间件先捕获未处理异常：
-    - 记录固定 ``request_id`` 与 ``category``，不记录异常文本；
-    - 返回统一 500 信封；
-    - 不再把原异常交给 ``ServerErrorMiddleware``/Uvicorn。
+    为什么不用 ``BaseHTTPMiddleware``：它只能包住 ``call_next`` 返回响应对象的阶段，
+    响应体迭代完成后的 BackgroundTask 异常、以及首段 body 之后才抛出的流式异常，
+    都会绕过它并落入 Starlette ``ServerErrorMiddleware``（该中间件返回响应后仍会
+    re-raise 原异常），最终由 Uvicorn 打印原始异常/SQL/参数。
+
+    本中间件按 ASGI 消息跟踪状态：
+
+    - ``http.response.start`` 之前异常：记录固定 request_id/category，返回脱敏 500，
+      不再 re-raise；
+    - 响应已完整发送后的 BackgroundTask 异常：只记录固定分类，不再发送第二个响应，
+      也不把原始异常交给服务器日志；
+    - 响应已开始但未完成（流式中途异常）：记录固定分类后抛出**不含原始上下文**的
+      ``RuntimeError``，让服务器/客户端看到传输失败，而不是伪装成完整响应；
+    - ``send`` 自身失败（客户端断开等传输错误）：原样传播，不伪装成业务 500。
     """
 
-    async def dispatch(self, request, call_next):
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        response_started = False
+        response_complete = False
+        transport_error = False
+
+        async def tracked_send(message):
+            nonlocal response_started, response_complete, transport_error
+            if message["type"] == "http.response.start":
+                response_started = True
+            elif message["type"] == "http.response.body" and not message.get("more_body", False):
+                response_complete = True
+            try:
+                await send(message)
+            except BaseException:
+                transport_error = True
+                raise
+
+        request = Request(scope)
         try:
-            return await call_next(request)
-        except Exception as exc:  # noqa: BLE001 - 边界必须兜住未知异常
+            await self.app(scope, receive, tracked_send)
+        except Exception as exc:  # noqa: BLE001 - ASGI 边界
+            if transport_error:
+                # 传输层错误不能被当成业务异常改写；否则会掩盖客户端断开/写入失败。
+                raise
             category = error_category(exc)
             logger.error("request_id=%s category=%s",
                          getattr(request.state, "request_id", ""), category)
-            code, message = HTTP_STATUS_POLICY[500]
-            return error(request, 500, code, message)
+            if not response_started:
+                code, message = HTTP_STATUS_POLICY[500]
+                await error(request, 500, code, message)(scope, receive, send)
+                return
+            if response_complete:
+                # BackgroundTask 在完整响应之后失败：不能再发 500，只留固定分类日志。
+                return
+            # 已开始但未完成：保留传输失败语义，但不把原始异常交给 Uvicorn。
+            raise RuntimeError("response stream failed") from None
+
+        if response_started and not response_complete:
+            logger.error("request_id=%s category=internal",
+                         getattr(request.state, "request_id", ""))
+            raise RuntimeError("response incomplete") from None
 
 
 def register_handlers(app):
