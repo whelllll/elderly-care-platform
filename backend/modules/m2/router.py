@@ -1,4 +1,4 @@
-"""M2 订单创建与主生命周期 HTTP 路由。
+"""M2 订单列表、详情、创建与主生命周期 HTTP 路由。
 
 认证与权限三层分工：
 1. 注册层：``RouterProvider(require_auth=True)`` → 无/坏令牌先 401；
@@ -13,14 +13,16 @@
 """
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 
 from ...conflicts import BusinessConflict
 from ...dependencies import CurrentPrincipal, RequestSession
+from ...pagination import PageResult
 from ...responses import success
 from persistence_python.permissions.guards import require
+from .repository import get_order_repository
 from .schemas import (AcceptRequest, CompleteRequest, DispatchRequest, OrderCreateRequest,
-                      StartRequest)
+                      OrderListParams, StartRequest)
 from .service import M2OrderService
 
 router = APIRouter()
@@ -31,7 +33,31 @@ def get_order_service() -> M2OrderService:
 
 
 OrderService = Annotated[M2OrderService, Depends(get_order_service)]
+Repository = Annotated[object, Depends(get_order_repository)]
 OrderId = Annotated[int, Path(gt=0, le=2147483647)]
+
+
+@router.get("/orders")
+def list_orders(request: Request,
+                params: Annotated[OrderListParams, Query()],
+                session: RequestSession,
+                actor: CurrentPrincipal,
+                repository: Repository):
+    require(actor, "service_order:read")
+    items, total = repository.list_page(session, actor, params)
+    return success(request, PageResult[dict](
+        items=items, total=total, page=params.page, page_size=params.page_size))
+
+
+@router.get("/orders/{order_id}")
+def order_detail(request: Request,
+                 order_id: OrderId,
+                 session: RequestSession,
+                 actor: CurrentPrincipal,
+                 repository: Repository):
+    # 不存在与越权统一由 orders.required() → AccessDenied(403)，不新增 404 枚举面。
+    require(actor, "service_order:read")
+    return success(request, repository.detail(session, actor, order_id))
 
 
 def _execute(call):

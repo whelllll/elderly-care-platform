@@ -9,7 +9,21 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from ...pagination import PageParams
+
 OrderChannel = Literal["电话", "家属端", "社区代下单"]
+OrderStatus = Literal["待派单", "待接单", "待服务", "服务中", "已完成", "已取消"]
+ORDER_STATUSES: tuple[str, ...] = ("待派单", "待接单", "待服务", "服务中", "已完成", "已取消")
+
+
+class OrderListParams(PageParams):
+    """列表查询参数：分页 + 状态。
+
+    ``PageParams`` 带 ``extra="forbid"``，筛选字段必须并入本模型；``keyword`` /
+    ``org_id`` 不在第一阶段范围（F-06），未声明即 422。
+    """
+
+    order_status: OrderStatus | None = None
 
 
 class OrderCreateRequest(BaseModel):
