@@ -1,0 +1,40 @@
+# M2 订单生命周期模块
+
+## 已实现
+
+| 方法 + 路径 | action | RBAC | 说明 |
+|---|---|---|---|
+| `POST /api/m2/orders` | — | `order:create` | 调 `usp_M2_CreateOrder`，返回 201 + `order_id` |
+| `POST /api/m2/orders/{id}/dispatch` | `DISPATCH` | `order:dispatch` | 首次派单；`reason` 可空 |
+| `POST /api/m2/orders/{id}/accept` | `ACCEPT` | `order:accept` | 必须传当前有效 `dispatch_id` |
+| `POST /api/m2/orders/{id}/start` | `START` | `order:start` | 依赖 M3 签到工时，由存储过程校验 |
+| `POST /api/m2/orders/{id}/complete` | `COMPLETE` | `order:complete` | 必须确认 + 非空服务记录；依赖 M3 签退/审核 |
+
+所有写入最终仍调 `Member2DAO` → `usp_M2_OrderAction`；HTTP 层只增加
+RBAC/DataScope 前置和已知状态冲突的受控 409，不复制数据库状态机。
+
+> 已知公共缺陷：`backend/conflicts.py` 的 `BusinessConflict` 用 `__setattr__` 全面
+> 禁止赋值，`RequestSession` 的上下文管理器在异常退出时写 `__traceback__` 会触发
+> `AttributeError`，导致 409 被转成 500。M2 在路由边界先转普通 `HTTPException(409)`
+> （`details={}`），公共修复后再恢复 E2-A 的 `reason_code` 细节。
+
+## 暂未暴露
+
+`REASSIGN`、`REJECT`、`WITHDRAW`、`CANCEL`，以及订单列表/详情。
+它们仍在既有 DAO/存储过程中实现，不在本轮 HTTP 范围。
+
+## WITHDRAW 与 CANCEL 的区别（按 `06_member2_procedures.sql`）
+
+| 动作 | 允许订单状态 | 有效派单要求 | 变更 | 结果 |
+|---|---|---|---|---|
+| `WITHDRAW` | 待接单 / 待服务 | 必有当前有效派单，且该派单下无 `work_record` | 派单→已撤回；订单→待派单 | 可重新派单 |
+| `CANCEL` | 待派单 / 待接单 / 待服务 | 若有有效派单，其下不得有 `work_record` | 有派单则撤回；订单→已取消 | 终止订单，不再流转 |
+
+两者不能合并：WITHDRAW 是“撤回派单回到待派单”，CANCEL 是“取消订单”。
+两者都拒绝已有工时的派单；`CANCEL` 不接收 `dispatch_id`，而 `WITHDRAW` 必须传当前有效派单。
+
+## 字段可见性（后续列表/详情迁移时执行）
+
+订单列表/详情只返回业务必需字段。详细地址、坐标、备注仅向有实际服务关系的角色
+（老人本人/家属、护工、机构负责人、社区管理员）返回；街道/民政/系统管理员等
+纯监管/管理角色返回 `null`，不以占位值代替。当前本轮只实现写入接口。
