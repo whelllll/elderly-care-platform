@@ -6,6 +6,7 @@ TestClient 的 ``raise_server_exceptions=False`` 会隐藏 Starlette
 """
 import os
 from pathlib import Path
+import re
 import socket
 import subprocess
 import sys
@@ -145,15 +146,18 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]), log_level="info",
             process.kill()
             stdout, stderr = process.communicate(timeout=5)
 
+    request_ids = []
     for status, headers, body in results:
         assert status == 500
         assert '"code":"INTERNAL_ERROR"' in body.replace(" ", "")
-        assert any(name.lower() == "x-request-id" for name in headers)
+        rid = next((value for name, value in headers.items()
+                    if name.lower() == "x-request-id"), None)
+        assert rid
+        request_ids.append(rid)
         assert "SECRET" not in body
 
-    assert "category=internal" in stderr
-    assert "category=database_error" in stderr
-    assert "category=database_driver" in stderr
+    for rid, category in zip(request_ids, ("internal", "database_error", "database_driver")):
+        assert re.search(rf"request_id={re.escape(rid)} category={category}", stderr), category
     for secret in SECRETS:
         assert secret not in stdout + stderr
     assert "Traceback" not in stderr
