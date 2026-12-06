@@ -12,8 +12,10 @@
 """
 import logging
 
+import pyodbc
 from fastapi.exceptions import RequestValidationError, ResponseValidationError
 from starlette.exceptions import HTTPException
+from starlette.middleware.base import BaseHTTPMiddleware
 from sqlalchemy.exc import SQLAlchemyError
 
 from persistence_python.errors import AccessDenied, AuthenticationError
@@ -59,6 +61,39 @@ def policy_for(status_code: int) -> tuple[str, str]:
     if known is not None:
         return known
     return FALLBACK_4XX if 400 <= status_code < 500 else FALLBACK_5XX
+
+
+def error_category(exc) -> str:
+    """固定故障分类；只用于日志，不读取异常文本/SQL/参数。"""
+    if isinstance(exc, ResponseValidationError):
+        return "response_validation"
+    if isinstance(exc, SQLAlchemyError):
+        return "database_error"
+    if isinstance(exc, pyodbc.Error):
+        return "database_driver"
+    return "internal"
+
+
+class SanitizedErrorMiddleware(BaseHTTPMiddleware):
+    """兜住未处理异常，返回脱敏 500 后**不再 re-raise**。
+
+    Starlette ``ServerErrorMiddleware`` 的设计是：返回响应后仍 ``raise exc``，
+    以便服务器记录原始异常。对普通开发这很有用，但会把 SQL、绑定参数和连接串
+    写进 Uvicorn 日志。这里作为更内层的用户中间件先捕获未处理异常：
+    - 记录固定 ``request_id`` 与 ``category``，不记录异常文本；
+    - 返回统一 500 信封；
+    - 不再把原异常交给 ``ServerErrorMiddleware``/Uvicorn。
+    """
+
+    async def dispatch(self, request, call_next):
+        try:
+            return await call_next(request)
+        except Exception as exc:  # noqa: BLE001 - 边界必须兜住未知异常
+            category = error_category(exc)
+            logger.error("request_id=%s category=%s",
+                         getattr(request.state, "request_id", ""), category)
+            code, message = HTTP_STATUS_POLICY[500]
+            return error(request, 500, code, message)
 
 
 def register_handlers(app):

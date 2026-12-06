@@ -109,12 +109,22 @@ def _validate(reason_code, resource_type, resource_id, policy):
     return result
 
 
+#: Python 异常协议会在传播/上下文退出时设置这些属性；不能把它们当成业务字段封死。
+#: 尤其是 ``contextlib`` 在生成器 ``__exit__`` 中写 ``exc.__traceback__``。
+_EXCEPTION_PROTOCOL_ATTRS = frozenset({
+    "__traceback__", "__context__", "__cause__", "__suppress_context__", "__notes__",
+})
+
+
 class BusinessConflict(Exception):
     """受控业务冲突；核心数据在构造后不可正常改写，输出前再次校验。
 
     handler 不调用实例上的 ``to_details``（子类可覆写），而是调用
     ``BusinessConflict.safe_details``：仅接受精确的 BusinessConflict 类型，
     并重新校验快照、字段白名单；任何异常/非 dict/额外键都 fail-closed。
+
+    不可变范围只覆盖业务字段；Python 异常协议属性（traceback/context/cause 等）
+    必须允许赋值，否则异常穿过 ``contextlib`` 上下文时会变成 ``AttributeError``。
     """
 
     __slots__ = ("_snapshot",)
@@ -125,6 +135,9 @@ class BusinessConflict(Exception):
         super().__init__("Business conflict")
 
     def __setattr__(self, name, value):
+        if name in _EXCEPTION_PROTOCOL_ATTRS:
+            object.__setattr__(self, name, value)
+            return
         raise AttributeError("BusinessConflict is immutable")
 
     def __delattr__(self, name):

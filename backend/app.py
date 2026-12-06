@@ -19,7 +19,7 @@ from .config import Settings
 from .runtime import Runtime, RuntimeConfigurationError
 from .registry import RouterProvider, register_modules
 from .logging import RequestLogMiddleware
-from .errors import register_handlers
+from .errors import SanitizedErrorMiddleware, register_handlers
 from .modules.health import router as health_router
 
 
@@ -102,6 +102,9 @@ def create_app(settings: Settings | None = None, *,
     app.state.settings = settings
     app.state.runtime = None
     register_handlers(app)
+    # 先加内层错误中间件，再加 RequestLog，保证 request_id 已生成后再兜异常；
+    # 这样未处理异常不会被 ServerErrorMiddleware 在响应后再次抛出并写入 Uvicorn 日志。
+    app.add_middleware(SanitizedErrorMiddleware)
     app.add_middleware(RequestLogMiddleware)
     if settings.cors_origins:
         # 后添加 = 更外层：预检在进入路由与鉴权依赖之前就被 CORS 中间件处理，

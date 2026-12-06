@@ -2,6 +2,8 @@
 
 所有原因码/资源名均为合成测试值，不代表任何 M2/M5 生产业务枚举。
 """
+from contextlib import contextmanager
+
 import pytest
 
 from backend.conflicts import BusinessConflict, ConflictPolicy
@@ -352,3 +354,40 @@ def test_common_layer_does_not_claim_datasccope(harness):
     assert response.status_code == 409
     assert response.json()["details"]["resource_id"] == 999
     assert database.events == []
+
+
+def test_http_conflict_through_request_session_is_409(harness):
+    """真实 FastAPI RequestSession 依赖：异常退出时写 traceback 不得破坏 409。"""
+    from backend.dependencies import RequestSession
+
+    client, database, _, app, _ = harness
+
+    @app.get("/conflict-with-session")
+    def conflict_with_session(session: RequestSession):
+        raise BusinessConflict(reason_code="M2_SYNTHETIC_CONFLICT", policy=POLICY)
+
+    response = client.get("/conflict-with-session")
+    assert response.status_code == 409
+    assert response.json()["details"] == {"reason_code": "M2_SYNTHETIC_CONFLICT"}
+    assert database.events == ["open", "rollback", "close"]
+
+
+def test_conflict_survives_request_session_context_exit():
+    """模拟 RequestSession 的生成器退出：contextlib 会写 ``exc.__traceback__``。
+
+    修复前 ``__setattr__`` 全封会把 BusinessConflict 替换成 AttributeError，
+    最终 500；修复后异常协议属性可写，业务字段仍不可改。
+    """
+    @contextmanager
+    def request_session():
+        yield object()
+
+    with pytest.raises(BusinessConflict) as caught:
+        with request_session():
+            raise BusinessConflict(reason_code="M2_SYNTHETIC_CONFLICT", policy=POLICY)
+
+    assert caught.value.__traceback__ is not None
+    assert BusinessConflict.safe_details(caught.value) == {"reason_code": "M2_SYNTHETIC_CONFLICT"}
+    with pytest.raises(AttributeError):
+        caught.value._snapshot = ()
+
