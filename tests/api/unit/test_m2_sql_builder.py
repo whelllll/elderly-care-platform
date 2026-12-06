@@ -106,6 +106,24 @@ def test_data_scope_predicate_is_applied_to_both_statements(monkeypatch):
         assert "service_order.order_id IN (1, 2)" in sql
 
 
+def test_list_where_uses_the_authenticated_actor_not_a_fixed_scope(monkeypatch):
+    """列表/COUNT 必须把当前 Principal 交给 predicate；不得写死某个角色范围。"""
+    seen = []
+
+    def spy(table_name, columns, actor):
+        seen.append((table_name, actor.role_code))
+        from sqlalchemy import true
+        return true()
+
+    monkeypatch.setattr(read_adapter, "predicate", spy)
+    for role in ("ELDER", "CAREGIVER", "ORG_MANAGER"):
+        actor = Principal(1, "u", role, elder_id=1, caregiver_id=1, org_id=1)
+        _list_and_count(actor=actor)
+    assert seen == [("service_order", role) for role in
+                    ("ELDER", "ELDER", "CAREGIVER", "CAREGIVER",
+                     "ORG_MANAGER", "ORG_MANAGER")]
+
+
 def test_detail_supplement_only_adds_elder_name_and_remark():
     order_t, elder_t, _ = _tables()
     stmt = read_adapter.build_detail_supplement_stmt(order_t, elder_t, 201)
