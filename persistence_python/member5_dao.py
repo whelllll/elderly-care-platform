@@ -65,10 +65,17 @@ class Member5DAO:
         session.flush()
         return obj.inspection_id
 
-    def create_application(self, session, actor, *, elder_id, policy_id, settle_cycle):
+    def _require_application_create_scope(self, session, actor, *, elder_id, policy_id):
         require(actor, "subsidy:create")
         BaseDAO("elder_profile").required(session, elder_id, actor)
-        self.policies.required(session, policy_id, actor)
+        return self.policies.required(session, policy_id, actor)
+
+    def require_application_create_scope(self, session, actor, *, elder_id, policy_id):
+        """冲突预检之前先完成 RBAC 与 DataScope，不返回可被探测的业务状态。"""
+        self._require_application_create_scope(session, actor, elder_id=elder_id, policy_id=policy_id)
+
+    def create_application(self, session, actor, *, elder_id, policy_id, settle_cycle):
+        self._require_application_create_scope(session, actor, elder_id=elder_id, policy_id=policy_id)
         return call_procedure(session, "usp_M5_CreateApplication", elder_id=elder_id, policy_id=policy_id,
                               settle_cycle=settle_cycle, create_by=str(actor.user_id)).outputs["application_id"]
 
@@ -110,12 +117,21 @@ class Member5DAO:
         return call_procedure(session, "usp_M5_AssignAuditor", application_id=application_id,
                               assignee_id=assignee_id).outputs["assigned_to"]
 
-    def add_item(self, session, actor, application_id, *, order_id, subsidy_amount, self_pay_amount=0, work_id=None):
+    def _require_item_create_scope(self, session, actor, application_id, *, order_id):
         require(actor, "subsidy:details")
         application = self._lock_application(session, actor, application_id)
+        order = BaseDAO("service_order").required(session, order_id, actor)
+        return application, order
+
+    def require_item_create_scope(self, session, actor, application_id, *, order_id):
+        """明细重复/同项目冲突预检之前先锁定并校验申报单、订单的数据范围。"""
+        self._require_item_create_scope(session, actor, application_id, order_id=order_id)
+
+    def add_item(self, session, actor, application_id, *, order_id, subsidy_amount, self_pay_amount=0, work_id=None):
+        application, order = self._require_item_create_scope(
+            session, actor, application_id, order_id=order_id)
         if application.audit_status != "待社区初审":
             raise ValueError("只能修改待社区初审的申报明细。")
-        order = BaseDAO("service_order").required(session, order_id, actor)
         policy = self.policies.required(session, application.policy_id, actor)
         if order.elder_id != application.elder_id or order.service_id != policy.service_item_id:
             raise ValueError("订单与申报老人或政策服务项目不匹配。")

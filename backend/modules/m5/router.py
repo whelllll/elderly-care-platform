@@ -24,6 +24,7 @@ from ...responses import success
 from . import read_adapter as ra
 from persistence_python.member5_dao import Member5DAO
 from persistence_python.permissions.guards import require
+from persistence_python.permissions.roles import REGIONAL_ROLES
 
 router = APIRouter()
 
@@ -118,8 +119,11 @@ def create_application(request: Request,
                        actor: CurrentPrincipal,
                        dao: M5Dao):
     require(actor, "subsidy:create")
-    # RBAC 已通过；预检带 DataScope 谓词（范围外申报查不到 → 不泄 409，
-    # 由 DAO 内 elder/policy 归属校验统一报错）。
+    # 先完成 DataScope（老人/政策可见），再做重复冲突查询；否则 409/201 的差异会
+    # 成为范围外对象存在性探针。数据库 UQ_M5_app_once 仍是最终一致性保障。
+    dao.require_application_create_scope(session, actor, elder_id=payload.elder_id,
+                                         policy_id=payload.policy_id)
+    # 受控预检：UQ_M5_app_once（同老人·同政策·同周期）唯一冲突 → 409，不落库层异常
     _conflict_if(
         session.execute(ra.build_dup_application_stmt(
             actor, elder_id=payload.elder_id, policy_id=payload.policy_id,
@@ -148,8 +152,11 @@ def add_application_item(request: Request,
                          actor: CurrentPrincipal,
                          dao: M5Dao):
     require(actor, "subsidy:details")
-    # 预检带 DataScope 谓词（范围外明细查不到 → 不泄 409，DAO _lock_application
-    # 归属校验兜底）。①UNIQUE(order_id)：同一订单全局一条明细；②51214 同项目语义。
+    # 先锁定申报单并校验订单 DataScope，再做重复冲突预检；范围外一律 403，
+    # 不因“订单是否已关联/是否同项目”返回不同状态码。
+    dao.require_item_create_scope(session, actor, application_id, order_id=payload.order_id)
+    # 受控预检（UNIQUE(order_id) 与 52114 同项目语义），冲突以 409 表达：
+    # ①同一订单全局只能关联一条补贴明细；②同申报周期内同服务项目不可重复。
     _conflict_if(
         session.execute(ra.build_order_referenced_stmt(
             actor, order_id=payload.order_id)).scalar_one() > 0,
@@ -254,8 +261,12 @@ def list_rectifications(request: Request,
 def rectification_logs(request: Request,
                        rectify_id: Annotated[int, Path(gt=0, le=2147483647)],
                        session: RequestSession,
-                       actor: CurrentPrincipal):
+                       actor: CurrentPrincipal,
+                       dao: M5Dao):
     require(actor, "rectification:read")
+    # 留痕是整改单的子资源：必须先按主键做 DataScope，否则可凭 rectify_id
+    # 枚举其他机构/护工的复查历史。
+    dao.require_rectification_scope(session, actor, rectify_id)
     logs, users = ra.review_log_table(), ra.sys_user_table()
     items = _rows(request, ra.build_review_logs_stmt(logs, users, rectify_id), session)
     return success(request, {"items": items, "total": len(items)})
@@ -339,22 +350,45 @@ def list_blocks(request: Request,
                 actor: CurrentPrincipal):
     require(actor, "rectification:read")
     view, orgs = ra.org_blocked_tables()
-    org_blocked = _rows(request, select_org_blocked(view, orgs), session)
+    org_blocked = _rows(request, select_org_blocked(view, orgs, actor), session)
     cview, cgs, orgs2 = ra.caregiver_blocked_tables()
-    caregiver_blocked = _rows(request, select_caregiver_blocked(cview, cgs, orgs2), session)
+    caregiver_blocked = _rows(request, select_caregiver_blocked(cview, cgs, orgs2, actor), session)
     return success(request, {"org_blocked": org_blocked,
                              "caregiver_blocked": caregiver_blocked})
 
 
-def select_org_blocked(view, orgs):
-    return (select(*(getattr(view, "c")), orgs.c.org_name)
+def _blocked_scope(view, actor, *, caregiver_column=None):
+    """限制看板的 DataScope：区域/管理角色全量，机构看本机构，护工看本人。
+
+    视图本身不做权限过滤（M2 派单直接查视图判限制），因此 HTTP 看板必须在
+    SQL 层补上与 ``predicate("rectification", ...)`` 相同的范围口径，不能
+    把全量机构/护工的限制原因暴露给机构负责人或护工本人。
+    """
+    if actor.role_code == "SYS_ADMIN" or actor.role_code in REGIONAL_ROLES:
+        return None
+    if actor.role_code == "ORG_MANAGER":
+        return view.c.org_id == actor.org_id if actor.org_id else false()
+    if (actor.role_code == "CAREGIVER" and caregiver_column is not None
+            and actor.caregiver_id):
+        return caregiver_column == actor.caregiver_id
+    # 护工看板用 caregiver_id 收敛；机构级限制已由 vw_M5_CaregiverBlocked 展开到本人。
+    # 机构看板对护工返回空集，避免暴露其他机构。
+    return false()
+
+
+def select_org_blocked(view, orgs, actor):
+    stmt = (select(*(getattr(view, "c")), orgs.c.org_name)
             .select_from(view.outerjoin(orgs, orgs.c.org_id == view.c.org_id))
             .order_by(view.c.org_id))
+    scope = _blocked_scope(view, actor)
+    return stmt if scope is None else stmt.where(scope)
 
 
-def select_caregiver_blocked(view, cgs, orgs):
-    return (select(*(getattr(view, "c")), cgs.c.caregiver_name, orgs.c.org_name)
+def select_caregiver_blocked(view, cgs, orgs, actor):
+    stmt = (select(*(getattr(view, "c")), cgs.c.caregiver_name, orgs.c.org_name)
             .select_from(view
                          .outerjoin(cgs, cgs.c.caregiver_id == view.c.caregiver_id)
                          .outerjoin(orgs, orgs.c.org_id == view.c.org_id))
             .order_by(view.c.caregiver_id))
+    scope = _blocked_scope(view, actor, caregiver_column=view.c.caregiver_id)
+    return stmt if scope is None else stmt.where(scope)
