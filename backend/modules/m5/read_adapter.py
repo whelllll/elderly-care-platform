@@ -153,6 +153,44 @@ def build_review_logs_stmt(logs, users, rectify_id: int):
             .order_by(logs.c.review_seq))
 
 
+# ---------------------------------------------------------------- 受控冲突预检
+# （成员2 第三阶段审查：预检必须带 DataScope 谓词——范围外对象查不到，
+#  由 DAO 归属校验统一报不存在/无权，杜绝 409 差异造成越权对象探测。）
+
+def _item_table():
+    return table("subsidy_application_item", column("item_id"), column("order_id"),
+                 column("application_id"), schema="dbo")
+
+
+def build_dup_application_stmt(actor, *, elder_id: int, policy_id: int, settle_cycle: str):
+    """同老人·同政策·同周期已存在申报（且在 actor 数据范围内）→ 409。"""
+    t = table("subsidy_application", column("application_id"), column("elder_id"),
+              column("policy_id"), column("settle_cycle"), schema="dbo")
+    return (select(func.count()).select_from(t)
+            .where(predicate("subsidy_application", t.c, actor),
+                   t.c.elder_id == elder_id, t.c.policy_id == policy_id,
+                   t.c.settle_cycle == settle_cycle))
+
+
+def build_order_referenced_stmt(actor, *, order_id: int):
+    """订单已关联补贴明细（且明细在 actor 数据范围内）→ 409（UNIQUE(order_id)）。"""
+    t = _item_table()
+    return (select(func.count()).select_from(t)
+            .where(predicate("subsidy_application_item", t.c, actor),
+                   t.c.order_id == order_id))
+
+
+def build_dup_service_stmt(actor, *, application_id: int, order_id: int):
+    """同申报周期内同服务项目已申报（且明细在 actor 数据范围内）→ 409（52114 语义）。"""
+    t = _item_table()
+    o = table("service_order", column("order_id"), column("service_id"), schema="dbo")
+    service = (select(o.c.service_id).where(o.c.order_id == order_id).scalar_subquery())
+    return (select(func.count())
+            .select_from(t.join(o, o.c.order_id == t.c.order_id))
+            .where(predicate("subsidy_application_item", t.c, actor),
+                   t.c.application_id == application_id, o.c.service_id == service))
+
+
 #: 限制看板（M2 派单复用）。
 ORG_BLOCK_LABELS: tuple[str, ...] = (
     "org_id", "blocked_count", "earliest_deadline", "latest_deadline",

@@ -17,7 +17,6 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
-from sqlalchemy import text as sqlalchemy_text
 
 from ...dependencies import CurrentPrincipal, RequestSession
 from ...pagination import PageParams, PageResult
@@ -38,7 +37,12 @@ M5Dao = Annotated[Member5DAO, Depends(get_m5_dao)]
 
 
 def _conflict_if(condition: bool, message: str):
-    """业务冲突以受控字段表达（409 CONFLICT），不依赖数据库异常文本。"""
+    """业务冲突以受控字段表达（409 CONFLICT），不依赖数据库异常文本。
+
+    顺序约束（成员2 第三阶段审查意见）：预检查询必须已包含 DataScope 谓词，
+    且必须在 RBAC（require）之后执行——范围外对象查不到（不返回 409），
+    由 DAO 的归属校验统一报不存在/无权，避免通过 409 差异探测对象存在性。
+    """
     if condition:
         raise HTTPException(409)  # 文案由公共 errors.py HTTP_STATUS_POLICY 统一给出
 
@@ -114,13 +118,12 @@ def create_application(request: Request,
                        actor: CurrentPrincipal,
                        dao: M5Dao):
     require(actor, "subsidy:create")
-    # 受控预检：UQ_M5_app_once（同老人·同政策·同周期）唯一冲突 → 409，不落库层异常
+    # RBAC 已通过；预检带 DataScope 谓词（范围外申报查不到 → 不泄 409，
+    # 由 DAO 内 elder/policy 归属校验统一报错）。
     _conflict_if(
-        session.execute(
-            sqlalchemy_text("SELECT 1 FROM dbo.subsidy_application "
-                            "WHERE elder_id = :e AND policy_id = :p AND settle_cycle = :c")
-            .bindparams(e=payload.elder_id, p=payload.policy_id,
-                        c=payload.settle_cycle)).first() is not None,
+        session.execute(ra.build_dup_application_stmt(
+            actor, elder_id=payload.elder_id, policy_id=payload.policy_id,
+            settle_cycle=payload.settle_cycle)).scalar_one() > 0,
         "重复申报")
     application_id = dao.create_application(
         session, actor, elder_id=payload.elder_id, policy_id=payload.policy_id,
@@ -145,22 +148,15 @@ def add_application_item(request: Request,
                          actor: CurrentPrincipal,
                          dao: M5Dao):
     require(actor, "subsidy:details")
-    # 受控预检（UNIQUE(order_id) 与 52114 同项目语义），冲突以 409 表达：
-    # ①同一订单全局只能关联一条补贴明细；②同申报周期内同服务项目不可重复。
+    # 预检带 DataScope 谓词（范围外明细查不到 → 不泄 409，DAO _lock_application
+    # 归属校验兜底）。①UNIQUE(order_id)：同一订单全局一条明细；②51214 同项目语义。
     _conflict_if(
-        session.execute(
-            sqlalchemy_text("SELECT 1 FROM dbo.subsidy_application_item WHERE order_id = :o")
-            .bindparams(o=payload.order_id)).first() is not None,
+        session.execute(ra.build_order_referenced_stmt(
+            actor, order_id=payload.order_id)).scalar_one() > 0,
         "订单已关联明细")
     _conflict_if(
-        session.execute(
-            sqlalchemy_text("""SELECT 1 FROM dbo.subsidy_application_item AS i
-                               JOIN dbo.service_order AS o ON o.order_id = i.order_id
-                               JOIN dbo.subsidy_application AS a ON a.application_id = i.application_id
-                               WHERE i.application_id = :aid
-                                 AND o.service_id = (SELECT service_id FROM dbo.service_order
-                                                     WHERE order_id = :oid)""")
-            .bindparams(aid=application_id, oid=payload.order_id)).first() is not None,
+        session.execute(ra.build_dup_service_stmt(
+            actor, application_id=application_id, order_id=payload.order_id)).scalar_one() > 0,
         "同项目已申报")
     dao.add_item(session, actor, application_id, order_id=payload.order_id,
                  subsidy_amount=payload.subsidy_amount,
@@ -273,11 +269,9 @@ class RectificationCreateRequest(BaseModel):
     inspection_id: int = Field(gt=0)
     org_id: int = Field(gt=0)
     caregiver_id: int | None = Field(default=None, gt=0)
-    rectify_scope: Literal["护工", "机构"]
     problem_desc: str = Field(min_length=1, max_length=200)
-    rectify_requirement: str = Field(min_length=1, max_length=200)
-    rectify_deadline: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
-    restrict_flag: Literal["Y", "N"] = "N"
+    requirement: str = Field(min_length=1, max_length=200)
+    deadline: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
 @router.post("/quality/rectifications")
@@ -286,13 +280,14 @@ def create_rectification(request: Request,
                          session: RequestSession,
                          actor: CurrentPrincipal,
                          dao: M5Dao):
+    # rectify_scope 由稽核单对象类型推导（DAO/存储过程），restrict_flag 由库层
+    # 逻辑管理——Router 不传，与 Member5DAO.create_rectification 签名严格对齐。
+    # 注：该动作授权当前为空集（roles.py），任何角色 403；授权口径待组长统一确认。
     require(actor, "rectification:create")
     rectify_id = dao.create_rectification(
         session, actor, inspection_id=payload.inspection_id, org_id=payload.org_id,
-        caregiver_id=payload.caregiver_id, rectify_scope=payload.rectify_scope,
-        problem_desc=payload.problem_desc,
-        rectify_requirement=payload.rectify_requirement,
-        rectify_deadline=payload.rectify_deadline, restrict_flag=payload.restrict_flag)
+        caregiver_id=payload.caregiver_id, problem_desc=payload.problem_desc,
+        requirement=payload.requirement, deadline=payload.deadline)
     return success(request, {"rectify_id": rectify_id}, message="整改单已创建")
 
 
