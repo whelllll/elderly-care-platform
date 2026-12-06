@@ -1,4 +1,4 @@
-"""M3 read-only routes. Registration is owned by the public application."""
+"""M3 routes. Registration is owned by the public application."""
 from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Request, HTTPException
 from backend.dependencies import RequestSession, CurrentPrincipal
