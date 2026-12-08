@@ -165,7 +165,7 @@
             user_id: 1, username, real_name: username === "admin" ? "曹庆庆" : username,
             role_code: "COMMUNITY_ADMIN", role_name: "社区管理员",
             org_name: "阳光社区养老服务中心",
-            permissions: ["service_order:read", "emergency:raise", "emergency:accept", "emergency:close"]
+            permissions: ["service_order:read", "monitor_device:read", "vital_sign:read", "vital_sign:write", "emergency_event:read", "emergency:raise", "emergency:accept", "emergency:close"]
           });
         }
         location.replace("dashboard.html");
