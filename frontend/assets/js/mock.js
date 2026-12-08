@@ -1,5 +1,11 @@
 /* 仅用于前端壳/Mock 演示；接入真实测试库后需替换为接口数据。 */
 window.MOCK = {
+  elders: [
+    { elder_id: 16, elder_name: "M3T2030阳光老人01", community_name: "阳光社区", archive_status: "正常" },
+    { elder_id: 17, elder_name: "M3T2030阳光老人02", community_name: "阳光社区", archive_status: "正常" },
+    { elder_id: 18, elder_name: "M3T2030阳光老人03", community_name: "阳光社区", archive_status: "正常" },
+    { elder_id: 19, elder_name: "M3T2030阳光老人04", community_name: "阳光社区", archive_status: "正常" }
+  ],
   user: {
     name: "曹庆庆",
     role: "COMMUNITY_ADMIN",
@@ -42,9 +48,9 @@ window.MOCK = {
     { time: "2030-01-05 09:35", elder: "M3T2030阳光老人04", type: "舒张压", value: "82 mmHg", abnormal: false, device: "M4TEST-DEV-004" }
   ],
   events: [
-    { id: "EVT-20300105-001", elder: "M3T2030阳光老人02", level: "紧急", source: "设备告警", status: "待响应", deadline: "2030-01-05 09:35", responder: "—" },
-    { id: "EVT-20300105-002", elder: "M3T2030阳光老人03", level: "重要", source: "设备告警", status: "处置中", deadline: "2030-01-05 10:28", responder: "社区值班员01" },
-    { id: "EVT-20300105-003", elder: "M3T2030阳光老人01", level: "一般", source: "家属呼叫", status: "已闭环", deadline: "2030-01-05 11:12", responder: "护理员03" }
+    { id: "EVT-20300105-001", elder: "M3T2030阳光老人02", level: "紧急", source: "设备告警", status: "待响应", happen_time: "2030-01-05 09:20", deadline: "2030-01-05 09:35", responder: "—" },
+    { id: "EVT-20300105-002", elder: "M3T2030阳光老人03", level: "重要", source: "设备告警", status: "处置中", happen_time: "2030-01-05 09:28", deadline: "2030-01-05 10:28", responder: "社区值班员01" },
+    { id: "EVT-20300105-003", elder: "M3T2030阳光老人01", level: "一般", source: "家属呼叫", status: "已闭环", happen_time: "2030-01-05 09:12", deadline: "2030-01-05 11:12", responder: "护理员03", arrive_time: "2030-01-05 09:26", dispose_result: "已到场查看，老人状态稳定。", close_time: "2030-01-05 09:40" }
   ],
   caregivers: [
     "M3T2030护工01", "M3T2030护工02", "M3T2030护工03", "M3T2030护工04",

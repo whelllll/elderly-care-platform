@@ -420,3 +420,22 @@ td .sub { display: block; color: #98a2b3; font-size: 10.5px; margin-top: 2px; }
   .table-wrap { margin: 0 -16px; }
   th, td { padding: 10px; }
 }
+
+.permission-banner {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 14px; padding: 11px 14px;
+  border: 1px solid #f0c9c4; border-radius: 10px;
+  background: #fff7f6; color: #8e3b34; font-size: 12px;
+}
+.permission-banner b { flex: 0 0 auto; font-size: 12px; }
+.permission-banner span { color: #a45a52; }
+
+.elder-select {
+  min-width: 190px; border: 1px solid #dfe6ee; border-radius: 9px;
+  padding: 8px 10px; background: #fff; color: var(--ink); font-size: 12px;
+}
+.loading-mask {
+  position: fixed; inset: 0; z-index: 90; display: grid; place-items: center;
+  background: rgba(244, 247, 250, .72); color: var(--primary); font-size: 13px;
+  backdrop-filter: blur(1px);
+}
