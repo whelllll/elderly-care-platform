@@ -4,6 +4,9 @@
  */
 (function(root) {
   ['M1', 'M2'].forEach(module => {
+    if (!root[module + '_MODE'] && root.__APP_CONFIG__) {
+      root[module + '_MODE'] = root.__APP_CONFIG__.mode === 'real' ? 'api' : 'mock';
+    }
     if (root[module + '_MODE'] !== 'api' || typeof root[module + '_REQUEST'] === 'function') return;
     root[module + '_REQUEST'] = (path, options = {}) => {
       if (!root.Api || typeof root.Api.request !== 'function') {

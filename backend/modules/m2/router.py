@@ -15,7 +15,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 
-from ...conflicts import BusinessConflict
 from ...dependencies import CurrentPrincipal, RequestSession
 from ...pagination import PageResult
 from ...responses import success
@@ -61,17 +60,9 @@ def order_detail(request: Request,
 
 
 def _execute(call):
-    """把服务层参数校验转成 422；不吞越权/数据库异常。
-
-    注意：公共 E2-A ``BusinessConflict`` 当前把 ``__setattr__`` 全部封死，
-    而 ``RequestSession`` 的上下文管理器在异常退出时会写 ``__traceback__``，
-    导致 409 被二次转成 500。M2 先在本边界转普通 ``HTTPException(409)``，
-    待公共 conflicts.py 修复后再直接交给全局 handler；本分支不修改公共文件。
-    """
+    """Map input errors to 422; preserve controlled conflicts for the common handler."""
     try:
         return call()
-    except BusinessConflict:
-        raise HTTPException(409) from None
     except ValueError:
         raise HTTPException(422) from None
 

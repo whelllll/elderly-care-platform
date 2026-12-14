@@ -32,11 +32,9 @@ RECTIFICATION_BODY = {
     "inspection_id": 51,
     "org_id": 21,
     "caregiver_id": None,
-    "rectify_scope": "机构",
     "problem_desc": "抽查不合格",
-    "rectify_requirement": "限期整改",
-    "rectify_deadline": "2026-12-20",
-    "restrict_flag": "Y",
+    "requirement": "限期整改",
+    "deadline": "2026-12-20",
 }
 
 
@@ -46,6 +44,9 @@ class StubResult:
 
     def first(self):
         return self.row
+
+    def scalar_one(self):
+        return int(self.row is not None)
 
 
 class StubRows:
@@ -295,8 +296,8 @@ def test_block_board_statements_apply_data_scope():
 
 # ---------------------------------------------------------------- 创建整改未开放
 @pytest.mark.parametrize("body", [
-    {**RECTIFICATION_BODY, "caregiver_id": 31, "rectify_scope": "机构"},
-    {**RECTIFICATION_BODY, "caregiver_id": None, "rectify_scope": "护工"},
+    {**RECTIFICATION_BODY, "rectify_scope": "legacy"},
+    {**RECTIFICATION_BODY, "restrict_flag": "Y"},
 ])
 def test_rectification_create_rejects_inconsistent_request(body):
     events = []
@@ -315,13 +316,13 @@ def test_rectification_create_is_denied_before_dao_even_with_valid_body():
     assert events == []
 
 
-def test_restrict_flag_contract_is_unchanged_pending_lead_decision():
-    # 本轮不改既有契约：N 仍能通过请求校验，但权限矩阵仍先拒绝，且值不会落库。
+def test_latest_contract_rejects_client_restrict_flag():
+    # Latest M5 contract keeps this flag under database control.
     events = []
     body = {**RECTIFICATION_BODY, "restrict_flag": "N"}
     response = _post(StubDAO(events), CIVIL_SUPERVISOR, StubSession(events),
                      "/api/m5/quality/rectifications", body)
-    assert response.status_code == 403
+    assert response.status_code == 422
     assert events == []
 
 

@@ -189,6 +189,11 @@ class Member5DAO:
         obj.pay_time = session.scalar(text("SELECT SYSDATETIME()"))
         session.flush()
 
+    def require_rectification_scope(self, session, actor, rectify_id):
+        """Authorize the parent before reading rectification child resources."""
+        require(actor, "rectification:read")
+        return self.rectifications.required(session, rectify_id, actor)
+
     def create_rectification(self, session, actor, *, inspection_id, org_id, caregiver_id=None,
                              problem_desc=None, requirement=None, deadline=None):
         require(actor, "rectification:create")

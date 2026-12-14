@@ -15,10 +15,9 @@
 所有写入最终仍调 `Member2DAO` → `usp_M2_OrderAction`；HTTP 层只增加
 RBAC/DataScope 前置和已知状态冲突的受控 409，不复制数据库状态机。
 
-> 已知公共缺陷：`backend/conflicts.py` 的 `BusinessConflict` 用 `__setattr__` 全面
-> 禁止赋值，`RequestSession` 的上下文管理器在异常退出时写 `__traceback__` 会触发
-> `AttributeError`，导致 409 被转成 500。M2 在路由边界先转普通 `HTTPException(409)`
-> （`details={}`），公共修复后再恢复 E2-A 的 `reason_code` 细节。
+公共异常传播修复已合入。M2 不再把 `BusinessConflict` 降级为普通
+`HTTPException(409)`，已知且通过权限/范围校验的冲突由公共处理器输出
+受控 `reason_code`；未知数据库异常继续脱敏为 500。
 
 ## 暂未暴露
 

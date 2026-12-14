@@ -208,9 +208,7 @@ def test_create_known_conflict_maps_to_409():
                         _auth())
     assert response.status_code == 409
     assert response.json()["code"] == "CONFLICT"
-    # E2-A 的 reason_code 细节当前受公共 BusinessConflict 上下文管理器缺陷影响，
-    # M2 边界先降级为受控 409 + details={}；不把内部原因码透给客户端。
-    assert response.json()["details"] == {}
+    assert response.json()["details"] == {"reason_code": "M2_ORDER_STATE"}
 
 
 def test_create_scope_denied_is_403_not_404():

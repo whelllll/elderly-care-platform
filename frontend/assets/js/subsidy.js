@@ -49,7 +49,7 @@
   }
 
   /* ---------- 数据源（真实 / 演示，显式区分） ---------- */
-  var REAL = typeof window.Api === "object" && window.Api && !!window.Api.getToken();
+  var REAL = (window.__APP_CONFIG__ || {}).mode === "real";
   var DS = {
     applications: [], items: {}, rectifications: [], rect_logs: {},
     org_blocked: [], caregiver_blocked: [], auditors: [], real: REAL
