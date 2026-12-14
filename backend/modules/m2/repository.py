@@ -4,8 +4,10 @@
 ``app.dependency_overrides[get_order_repository]`` 注入替身，不触碰数据库。
 所有查询都带 ``predicate`` DataScope；序列化阶段再按角色收敛敏感字段。
 """
+from sqlalchemy import func, select
+from persistence_python.permissions.data_scope import predicate
 from . import read_adapter, serializers
-from .schemas import OrderListParams
+from .schemas import OrderListParams, ServiceItemParams
 from persistence_python.member2_dao import Member2DAO
 
 
@@ -19,6 +21,18 @@ def _tables():
 
 class M2OrderRepository:
     """订单只读访问；调用方已通过 RBAC，内部仍强制 DataScope。"""
+
+    def service_items(self, session, actor, params: ServiceItemParams):
+        _, _, items = _tables()
+        c = items.c
+        filters = (predicate("service_item", c, actor), c.status == params.status)
+        total = session.scalar(select(func.count()).select_from(items).where(*filters))
+        query = (select(c.service_id, c.service_name, c.service_type, c.price, c.duration,
+                        c.description, c.status, c.charge_unit, c.is_subsidizable)
+                 .where(*filters).order_by(c.service_id)
+                 .offset((params.page - 1) * params.page_size).limit(params.page_size))
+        rows = session.execute(query).mappings()
+        return [{**row, "price": format(row["price"], ".2f")} for row in rows], total
 
     def list_page(self, session, actor, params: OrderListParams) -> tuple[list[dict], int]:
         order_t, elder_t, item_t = _tables()

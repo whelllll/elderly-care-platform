@@ -2,6 +2,8 @@
 
 ## 已实现
 
+新建订单时，`GET /api/m2/service-items` 按 `service_item:read` 权限查询项目。默认筛选上架项目，支持 `status`（上架或下架）、`page` 和 `page_size`（最多 200）。结果按 service_id 排序，价格为两位小数字符串。
+
 | 方法 + 路径 | action | RBAC | 说明 |
 |---|---|---|---|
 | `GET /api/m2/orders` | — | `service_order:read` | 分页 + 状态筛选；仅 `page/page_size/order_status` |

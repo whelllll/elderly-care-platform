@@ -7,7 +7,7 @@
 
 本分支提供公共组装、Runtime 三档、公共认证 login/me/logout、统一响应与错误码、CORS、E2-A 受控冲突载体，以及无数据库测试。已包含 `02e1044` 的 E1/E3 修复：可空 real_name 与幂等注销。
 
-公共 PR **不交付 M1–M5 业务 Router**，不包含 M2 列表/详情、订单创建/生命周期或 Reason 便捷入口与批次透传修复。基线中的既有 DAO、SQL、DataScope 保留原样；本 PR 不修改持久层。
+整合版已包含 M1 档案、M2 服务项目和订单、M3 只读查询及 M5 补贴与质量接口。
 
 **E2-A 已实现**：按组长 2026-12-05 确认，新增独立 `BusinessConflict` / `ConflictPolicy`，固定 `reason_code` / `resource_type` / `resource_id` 三字段；原因码按 M1–M5 前缀、资源类型用业务别名、ID 为正 SQL INT；无安全原因时 `details={}`。`resource_id` 必须先由业务模块完成 RBAC/DataScope 并放入 `visible_resources`，公共 handler 不查库、不代替授权。**E2-B 仍未实现**：不把 2627/2601/THROW/ValueError 自动映射为 409，候选仅见 `E2-DATABASE-MAPPING-REVIEW.md`。普通 `HTTPException(409)` 仍丢弃 detail、`details={}`。
 
@@ -40,7 +40,9 @@ python -m uvicorn backend.app:create_app --factory --host 127.0.0.1 --port 8000 
 ```powershell
 $env:ELDERCARE_API_PROFILE = 'server'
 $env:ELDERCARE_DATABASE_URL = 'mssql+pyodbc://<user>:<password>@<host>:1433/<BusinessDb>?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes'
-$env:ELDERCARE_ENABLED_MODULES = 'common'      # 留空 = 不挂模块；本公共分支仅实现 common
+$env:ELDERCARE_ENABLED_MODULES = 'common,m1,m2,m3,m5'
+$env:ELDERCARE_CORS_ORIGINS = 'http://127.0.0.1:8090'
+$env:ELDERCARE_CORS_ALLOW_METHODS = 'GET,POST,PUT,OPTIONS'
 # 可选：审核单位名称（服务端配置，决定 Principal.audit_org，绝不接受客户端提交）
 # $env:ELDERCARE_ORGANIZATION_NAMES_FILE = 'C:\cfg\organization_names.json'
 
@@ -55,7 +57,7 @@ python -m backend.server --host 127.0.0.1 --port 8000
 | --- | --- | --- |
 | `ELDERCARE_API_PROFILE` | `bootstrap` | 只接受 `bootstrap` / `test` / `server` |
 | `ELDERCARE_DATABASE_URL` | 无 | **server 必填**；只支持 `mssql+pyodbc`，拒绝系统库（master/tempdb/model/msdb） |
-| `ELDERCARE_ENABLED_MODULES` | 空 | 配置名称允许 `common`/`m1`..`m5`，本分支实际仅登记common；空 = 不挂模块 |
+| `ELDERCARE_ENABLED_MODULES` | 空 | 已登记 common、m1、m2、m3、m5，留空不挂载模块 |
 | `ELDERCARE_ORGANIZATION_NAMES_FILE` | 无 | 见上 |
 | `ELDERCARE_CORS_ORIGINS` | 空 | 中间件已接线；非空时启用精确来源白名单，见下 |
 | `ELDERCARE_SESSION_IDLE_SECONDS` | 1800 | 空闲期限，上限 1800 |
@@ -81,13 +83,13 @@ Runtime 也会在读取数据库 URL 前拒绝 multiprocessing 派生进程（�
 | 项 | 状态 |
 | --- | --- |
 | `/api/common/login`、`/me`、`/logout` | 已实现HTTP契约与Session集成；真实账号及数据库尚未验收 |
-| M1–M5业务路由 | 本公共分支不交付，登记表只有common；业务PR分别接入 |
+| 业务路由 | M1、M2、M3 只读查询、M5 已接入，M4 业务接口待交付 |
 | `CORSMiddleware` | 已接线，非空origins时启用 |
 
 启用未实现的模块会得到明确错误而不是 404：
 
 ```text
-backend.runtime.RuntimeConfigurationError: 模块 'm2' 尚无路由实现，不能启用；已实现模块：['common']
+backend.runtime.RuntimeConfigurationError: 模块 'm4' 尚无路由实现，不能启用；已实现模块：['common', 'm1', 'm2', 'm3', 'm5']
 ```
 
 ### server profile 的失败语义（进程/替身测试，不等于真实库验收）
@@ -146,7 +148,7 @@ curl.exe -s "http://127.0.0.1:8000/api/demo/orders?page=0" -H "Authorization: Be
 **给 M2 实现留的坑**：`PageParams` 带 `extra="forbid"`,同路由上另起的查询参数会被它当未知字段拒掉（合法筛选也 422）。
 筛选字段必须并入同一查询模型（示例里的 `OrderListParams` 继承 `PageParams`），否则 `order_status` 直接不可用。
 
-示例不占用 `/api/m1`..`/api/m5` 与 `/api/common` 的任何路径；仅在此独立示例应用中这些路径404。正式应用启用common后提供认证接口，本公共分支不提供M2业务接口。
+独立示例应用只挂载演示路由。需要认证和订单接口时，按上方 server 配置启用 common 和 m2。
 
 ## 统一错误码（B0）
 
@@ -327,7 +329,7 @@ curl.exe -s -X POST http://127.0.0.1:8000/api/common/logout -H "Authorization: B
 - 只有显式test profile允许 `runtime_factory` 注入；`server` profile 反向禁止注入（真实档位不接受任何外部资源，避免上线认证旁路）。`server` 的资源由 `backend/runtime_factory.py` 自行装配，见上文「三档运行模式」。
 - get_session包现有session上下文，不调用begin/commit；RequestSession采用function scope，所有依赖复用同一引用，响应发送前提交/关闭。DTO在会话内物化/验证，不返回懒加载ORM，不跨后台/并发任务共享Session。
 - get_principal调用resolve；require_action调用原require，DAO内部RBAC/DataScope不替代、不修改。候选Bearer只作不透明凭据，不解析JWT。WSGI认证适配器不挂到ASGI。
-- RouterProvider显式注册，仅启用清单中的已提供模块，缺模块报错。本公共分支只提供common，不注册M1-M5占位路由。require_auth默认True；common由路由契约分别保护。缺失/格式错误令牌可在开Session前拒绝，令牌有效性校验需要请求Session。
+- RouterProvider 仅启用清单中已登记的模块，缺模块报错。业务模块默认要求认证，common 由各路由分别保护。
 - PageParams默认1/20，上限200，dao_kwargs映射size；PageResult是内部值，不是已经实现total查询。
 - 响应code/message/data与code/message/details、字符串业务码集中于responses/config。默认前缀/api、Bearer传输、D1/D8按已确认契约实现；D7、expires_in语义（当前空闲期限）、E2字段及其他未决项不自行冻结。
 - 不输出异常原文/SQL/连接串；验证错误只返回数量，404/405/HTTPException统一封装。未知ValueError是500，不作为用户422；未知SQL错误也只脱敏500，未虚构已完成SQL业务码解析。

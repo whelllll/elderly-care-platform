@@ -16,6 +16,10 @@ OrderStatus = Literal["待派单", "待接单", "待服务", "服务中", "已�
 ORDER_STATUSES: tuple[str, ...] = ("待派单", "待接单", "待服务", "服务中", "已完成", "已取消")
 
 
+class ServiceItemParams(PageParams):
+    status: Literal["上架", "下架"] = "上架"
+
+
 class OrderListParams(PageParams):
     """列表查询参数：分页 + 状态。
 

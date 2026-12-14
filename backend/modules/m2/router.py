@@ -21,7 +21,7 @@ from ...responses import success
 from persistence_python.permissions.guards import require
 from .repository import get_order_repository
 from .schemas import (AcceptRequest, CompleteRequest, DispatchRequest, OrderCreateRequest,
-                      OrderListParams, StartRequest)
+                      OrderListParams, ServiceItemParams, StartRequest)
 from .service import M2OrderService
 
 router = APIRouter()
@@ -34,6 +34,15 @@ def get_order_service() -> M2OrderService:
 OrderService = Annotated[M2OrderService, Depends(get_order_service)]
 Repository = Annotated[object, Depends(get_order_repository)]
 OrderId = Annotated[int, Path(gt=0, le=2147483647)]
+
+
+@router.get("/service-items")
+def list_service_items(request: Request, params: Annotated[ServiceItemParams, Query()],
+                       session: RequestSession, actor: CurrentPrincipal, repository: Repository):
+    require(actor, "service_item:read")
+    items, total = repository.service_items(session, actor, params)
+    return success(request, PageResult[dict](
+        items=items, total=total, page=params.page, page_size=params.page_size))
 
 
 @router.get("/orders")

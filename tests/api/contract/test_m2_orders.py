@@ -170,6 +170,47 @@ def _auth():
 
 
 # ---------------------------------------------------------------- 列表
+def test_service_selector_requires_login_and_valid_filter():
+    url = "/api/m2/service-items"
+    assert _get(FakeRepository(), ADMIN, url).status_code == 401
+    assert _get(FakeRepository(), ADMIN, url + "?status=未知", _auth()).status_code == 422
+
+
+def test_service_selector_filters_and_pages(monkeypatch):
+    from sqlalchemy import column, table
+    from backend.modules.m2 import repository
+
+    items = table("service_item", *(column(name) for name in (
+        "service_id", "service_name", "service_type", "price", "duration",
+        "description", "status", "charge_unit", "is_subsidizable")))
+    monkeypatch.setattr(repository, "_tables", lambda: (None, None, items))
+    queries = []
+
+    def count(self, statement):
+        queries.append(statement)
+        return 201
+
+    def fetch(self, statement):
+        queries.append(statement)
+        from types import SimpleNamespace
+        return SimpleNamespace(mappings=lambda: [
+            {"service_id": 301, "service_name": "助餐", "price": Decimal("18.50")}])
+
+    monkeypatch.setattr(StubSession, "scalar", count, raising=False)
+    monkeypatch.setattr(StubSession, "execute", fetch, raising=False)
+    response = _get(repository.M2OrderRepository(), ADMIN,
+                    "/api/m2/service-items?status=上架&page_size=200&page=2", _auth())
+    assert response.status_code == 200
+    assert response.json()["data"] == {
+        "items": [{"service_id": 301, "service_name": "助餐", "price": "18.50"}],
+        "page": 2, "page_size": 200, "total": 201}
+    assert len(queries) == 2
+    assert all("上架" in q.compile().params.values() for q in queries)
+    sql = str(queries[1].compile(compile_kwargs={"literal_binds": True}))
+    assert "ORDER BY service_item.service_id" in sql
+    assert "LIMIT 200 OFFSET 200" in sql
+
+
 def test_list_returns_paged_envelope():
     response = _get(FakeRepository(items=[_row()], total=1), ADMIN,
                     "/api/m2/orders", _auth())
