@@ -16,19 +16,20 @@
         <div class="page-head">
           <div>
             <h1>健康监测</h1>
-            <p>设备绑定、体征上传、异常告警与应急事件闭环 · M4 前端（Mock）</p>
+            <p>设备绑定、体征采集、异常告警与应急事件闭环 · M4</p>
           </div>
           <div class="page-actions">
-            <button class="btn" onclick="App.toast('设备绑定待接入')">+ 绑定设备</button>
-            <button class="btn btn-primary" onclick="openEventModal()">+ 登记事件</button>
+            <select id="elderSelect" class="elder-select" title="选择老人"></select>
+            <button class="btn" id="deviceBindBtn" onclick="HealthPage.openBind()">+ 绑定设备</button>
+            <button class="btn btn-primary" id="raiseBtn" onclick="HealthPage.openRaise()">+ 登记事件</button>
           </div>
         </div>
 
         <section class="grid grid-4">
-          <article class="card kpi"><div class="label">在用设备</div><div class="value">4</div><div class="trend">正常 3 · 故障 1</div><div class="kpi-icon">⌁</div></article>
-          <article class="card kpi"><div class="label">今日体征</div><div class="value">20</div><div class="trend warn">异常 3 条</div><div class="kpi-icon">♡</div></article>
-          <article class="card kpi"><div class="label">未闭环事件</div><div class="value">3</div><div class="trend warn">待响应 1 · 处置中 2</div><div class="kpi-icon">⚑</div></article>
-          <article class="card kpi"><div class="label">平均响应</div><div class="value">18<span style="font-size:14px;">分钟</span></div><div class="trend">目标：紧急 15 分钟</div><div class="kpi-icon">◷</div></article>
+          <article class="card kpi"><div class="label">在用设备</div><div class="value" id="kpiDevices">—</div><div class="trend">当前老人 · 未解绑</div><div class="kpi-icon">⌁</div></article>
+          <article class="card kpi"><div class="label">体征记录</div><div class="value" id="kpiVitals">—</div><div class="trend">当前老人 · 全部记录</div><div class="kpi-icon">♡</div></article>
+          <article class="card kpi"><div class="label">应急事件</div><div class="value" id="kpiEvents">—</div><div class="trend warn" id="kpiEventsSub">待响应 / 处置中</div><div class="kpi-icon">⚑</div></article>
+          <article class="card kpi"><div class="label">响应目标</div><div class="value">15<span style="font-size:14px;">分钟</span></div><div class="trend">紧急事件响应时限</div><div class="kpi-icon">◷</div></article>
         </section>
 
         <section class="card" style="margin-top:16px;">
@@ -38,80 +39,132 @@
               <button class="tab" data-tab="vitals">体征记录</button>
               <button class="tab" data-tab="devices">设备管理</button>
             </div>
-            <span class="small muted">演示数据 · 独立测试库</span>
+            <span class="small muted" id="healthModeHint">演示数据 · 独立测试库</span>
           </div>
 
-          <div class="table-wrap" id="tab-events">
-            <table>
+          <div id="tab-events">
+            <div class="toolbar">
+              <select id="eventStatus"><option value="">全部状态</option><option>待响应</option><option>处置中</option><option>已闭环</option><option>已误报</option></select>
+              <select id="eventLevel"><option value="">全部等级</option><option>一般</option><option>重要</option><option>紧急</option></select>
+              <button class="btn btn-sm btn-soft" id="eventRefresh" type="button">刷新</button>
+              <span class="spacer"></span><span class="small muted">按发生时间倒序</span>
+            </div>
+            <div class="table-wrap"><table>
               <thead><tr><th>事件</th><th>老人</th><th>等级</th><th>触发来源</th><th>响应截止</th><th>响应人</th><th>状态</th><th>操作</th></tr></thead>
               <tbody id="eventsBody"></tbody>
-            </table>
+            </table></div>
+            <div class="page-foot" id="eventsPager" style="padding:10px 16px;margin:0;"></div>
           </div>
 
-          <div class="table-wrap hidden" id="tab-vitals">
-            <table>
+          <div id="tab-vitals" class="hidden">
+            <div class="toolbar">
+              <select id="vitalType"><option value="">全部指标</option><option>收缩压</option><option>舒张压</option><option>心率</option><option>血氧</option><option>跌倒告警</option></select>
+              <select id="vitalAbnormal"><option value="">全部结果</option><option value="true">只看异常</option></select>
+              <button class="btn btn-sm btn-soft" id="vitalRefresh" type="button">刷新</button>
+              <button class="btn btn-sm" id="vitalAddBtn" type="button" onclick="HealthPage.openVital()">+ 录入体征</button>
+            </div>
+            <div class="table-wrap"><table>
               <thead><tr><th>采集时间</th><th>老人</th><th>指标</th><th>指标值</th><th>异常</th><th>设备</th></tr></thead>
               <tbody id="vitalsBody"></tbody>
-            </table>
+            </table></div>
+            <div class="page-foot" id="vitalsPager" style="padding:10px 16px;margin:0;"></div>
           </div>
 
-          <div class="table-wrap hidden" id="tab-devices">
-            <table>
+          <div id="tab-devices" class="hidden">
+            <div class="toolbar">
+              <select id="deviceStatus"><option value="">全部状态</option><option>正常</option><option>故障</option><option>报废</option></select>
+              <select id="deviceActive"><option value="">全部绑定</option><option value="true">只看在用</option></select>
+              <button class="btn btn-sm btn-soft" id="deviceRefresh" type="button">刷新</button>
+            </div>
+            <div class="table-wrap"><table>
               <thead><tr><th>设备编号</th><th>序列号</th><th>绑定老人</th><th>类型</th><th>安装位置</th><th>绑定时间</th><th>状态</th></tr></thead>
               <tbody id="devicesBody"></tbody>
-            </table>
+            </table></div>
+            <div class="page-foot" id="devicesPager" style="padding:10px 16px;margin:0;"></div>
           </div>
         </section>
       </main>
     </div>
   </div>
 
-  <div class="modal-backdrop" id="eventModal">
+  <div id="loadingMask" class="loading-mask hidden">加载中...</div>
+
+  <!-- 登记事件 -->
+  <div class="modal-backdrop" id="raiseModal">
     <div class="modal">
-      <div class="modal-head"><h3>登记应急事件</h3><button class="icon-btn" onclick="closeModal('eventModal')">×</button></div>
+      <div class="modal-head"><h3>登记应急事件</h3><button class="icon-btn" onclick="HealthPage.closeModal('raiseModal')">×</button></div>
       <div class="modal-body">
         <div class="form-grid">
-          <div class="field full"><label>老人</label><select><option>M3T2030阳光老人02</option><option>M3T2030阳光老人03</option></select></div>
-          <div class="field"><label>触发来源</label><select><option>设备告警</option><option>家属呼叫</option><option>主动上报</option></select></div>
-          <div class="field"><label>事件等级</label><select><option>紧急（15分钟）</option><option>重要（60分钟）</option><option>一般（120分钟）</option></select></div>
-          <div class="field full"><label>发生时间</label><input type="datetime-local" value="2030-01-05T09:20"></div>
-          <div class="field full"><label>备注</label><textarea rows="3" placeholder="现场情况、家属描述等"></textarea></div>
+          <div class="field full"><label>老人</label><input id="raiseElder" readonly></div>
+          <div class="field"><label>触发来源</label><select id="raiseSource"><option>设备告警</option><option>家属呼叫</option><option>主动上报</option></select></div>
+          <div class="field"><label>事件等级</label><select id="raiseLevel"><option>紧急</option><option>重要</option><option>一般</option></select></div>
+          <div class="field full"><label>发生时间</label><input id="raiseTime" type="datetime-local"></div>
         </div>
-        <p class="small muted" style="margin:8px 0 0;">正式联调由 sp_raise_emergency 按等级写 response_deadline，前端不自行计算截止时间。</p>
+        <p class="small muted" style="margin:8px 0 0;">响应截止时间由服务端按等级计算（紧急 15 / 重要 60 / 一般 120 分钟），前端不提交。</p>
       </div>
-      <div class="modal-foot">
-        <button class="btn" onclick="closeModal('eventModal')">取消</button>
-        <button class="btn btn-primary" onclick="closeModal('eventModal');App.toast('演示版未写入，接入接口后生效','success')">提交</button>
+      <div class="modal-foot"><button class="btn" onclick="HealthPage.closeModal('raiseModal')">取消</button><button class="btn btn-primary" onclick="HealthPage.submitRaise()">提交</button></div>
+    </div>
+  </div>
+
+  <!-- 事件详情 -->
+  <div class="modal-backdrop" id="eventDetailModal">
+    <div class="modal">
+      <div class="modal-head"><h3>事件详情</h3><button class="icon-btn" onclick="HealthPage.closeModal('eventDetailModal')">×</button></div>
+      <div class="modal-body"><div id="eventDetailBody"></div></div>
+      <div class="modal-foot"><button class="btn" onclick="HealthPage.closeModal('eventDetailModal')">关闭</button><span id="eventDetailActions"></span></div>
+    </div>
+  </div>
+
+  <!-- 闭环 -->
+  <div class="modal-backdrop" id="closeModal">
+    <div class="modal">
+      <div class="modal-head"><h3>闭环事件</h3><button class="icon-btn" onclick="HealthPage.closeModal('closeModal')">×</button></div>
+      <div class="modal-body">
+        <div class="field"><label>事件</label><input id="closeEventLabel" readonly></div>
+        <div class="field"><label>到场时间</label><input id="closeArrive" type="datetime-local"></div>
+        <div class="field"><label>处置结果</label><textarea id="closeResult" rows="4" placeholder="现场处置措施、老人状态、是否转诊等"></textarea></div>
       </div>
+      <div class="modal-foot"><button class="btn" onclick="HealthPage.closeModal('closeModal')">取消</button><button class="btn btn-primary" onclick="HealthPage.confirmClose()">确认闭环</button></div>
+    </div>
+  </div>
+
+  <!-- 录入体征 -->
+  <div class="modal-backdrop" id="vitalModal">
+    <div class="modal">
+      <div class="modal-head"><h3>录入体征</h3><button class="icon-btn" onclick="HealthPage.closeModal('vitalModal')">×</button></div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field full"><label>设备</label><select id="vitalDevice"></select></div>
+          <div class="field"><label>采集时间</label><input id="vitalTime" type="datetime-local"></div>
+          <div class="field"><label>指标</label><select id="vitalTypeInput"><option>收缩压</option><option>舒张压</option><option>心率</option><option>血氧</option><option>跌倒告警</option></select></div>
+          <div class="field full"><label>指标值</label><input id="vitalValue" placeholder="如 128 mmHg、98 %、1"></div>
+        </div>
+        <p class="small muted" style="margin:8px 0 0;">设备必须属于当前老人；异常标记由后端规则判定，前端不提交 is_abnormal。</p>
+      </div>
+      <div class="modal-foot"><button class="btn" onclick="HealthPage.closeModal('vitalModal')">取消</button><button class="btn btn-primary" onclick="HealthPage.submitVital()">保存</button></div>
+    </div>
+  </div>
+
+  <!-- 绑定设备（Mock） -->
+  <div class="modal-backdrop" id="bindModal">
+    <div class="modal">
+      <div class="modal-head"><h3>绑定设备（Mock）</h3><button class="icon-btn" onclick="HealthPage.closeModal('bindModal')">×</button></div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field full"><label>设备序列号</label><input id="bindSn" placeholder="M4TEST-DEV-005"></div>
+          <div class="field"><label>设备类型</label><select id="bindType"><option>血压计</option><option>心电贴</option><option>跌倒雷达</option><option>一键呼叫</option></select></div>
+          <div class="field"><label>安装位置</label><input id="bindPosition" placeholder="卧室床头"></div>
+        </div>
+        <p class="small muted" style="margin:8px 0 0;">真实模式设备绑定接口尚未纳入本轮，按钮会提示待接入。</p>
+      </div>
+      <div class="modal-foot"><button class="btn" onclick="HealthPage.closeModal('bindModal')">取消</button><button class="btn btn-primary" onclick="HealthPage.submitBind()">绑定</button></div>
     </div>
   </div>
 
   <script src="assets/js/mock.js"></script>
-  <script>
-    window.initHealthPage = function () {
-      document.getElementById("eventsBody").innerHTML = MOCK.events.map(e => `
-        <tr><td><span class="mono">${e.id}</span></td><td>${e.elder}</td><td>${e.level}</td><td>${e.source}</td>
-        <td>${e.deadline}</td><td>${e.responder}</td><td>${App.statusBadge(e.status)}</td>
-        <td><button class="btn btn-sm" onclick="App.toast('事件详情待接入')">详情</button></td></tr>`).join("");
-      document.getElementById("vitalsBody").innerHTML = MOCK.vitals.map(v => `
-        <tr><td>${v.time}</td><td>${v.elder}</td><td>${v.type}</td><td>${v.value}</td>
-        <td>${v.abnormal ? '<span class="badge danger">异常</span>' : '<span class="badge success">正常</span>'}</td><td class="mono">${v.device}</td></tr>`).join("");
-      document.getElementById("devicesBody").innerHTML = MOCK.devices.map(d => `
-        <tr><td class="mono">${d.id}</td><td>${d.sn}</td><td>${d.elder}</td><td>${d.type}</td><td>${d.position}</td><td>${d.bind}</td><td>${App.statusBadge(d.status)}</td></tr>`).join("");
-
-      document.querySelectorAll("#healthTabs .tab").forEach(tab => {
-        tab.addEventListener("click", () => {
-          document.querySelectorAll("#healthTabs .tab").forEach(x => x.classList.remove("active"));
-          tab.classList.add("active");
-          ["events", "vitals", "devices"].forEach(name => {
-            document.getElementById("tab-" + name).classList.toggle("hidden", name !== tab.dataset.tab);
-          });
-        });
-      });
-    };
-    function openEventModal() { document.getElementById("eventModal").classList.add("open"); }
-    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
-  </script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/m4-page.js"></script>
   <script src="assets/js/app.js"></script>
 </body>
 </html>
