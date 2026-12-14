@@ -14,17 +14,32 @@
 | `POST /api/m2/orders/{id}/start` | `START` | `order:start` | 依赖 M3 签到工时，由存储过程校验 |
 | `POST /api/m2/orders/{id}/complete` | `COMPLETE` | `order:complete` | 必须确认 + 非空服务记录；依赖 M3 签退/审核 |
 
-所有写入最终仍调 `Member2DAO` → `usp_M2_OrderAction`；HTTP 层只增加
-RBAC/DataScope 前置和已知状态冲突的受控 409，不复制数据库状态机。
+创建使用 `usp_M2_CreateOrder`，订单流转通过 `Member2DAO.action` 调用
+`usp_M2_OrderAction`。预检通过后，数据库仍在事务内重新校验状态、资质、排班和工时。
 
 公共异常传播修复已合入。M2 不再把 `BusinessConflict` 降级为普通
 `HTTPException(409)`，已知且通过权限/范围校验的冲突由公共处理器输出
 受控 `reason_code`；未知数据库异常继续脱敏为 500。
 
-## 暂未暴露
+## 改派、拒单、撤回和取消
 
-`REASSIGN`、`REJECT`、`WITHDRAW`、`CANCEL`。它们仍在既有 DAO/存储过程中实现，
-不在本轮 HTTP 范围。
+以下均为 `POST /api/m2/orders/{order_id}/操作名`，携带登录令牌和 JSON 请求体。
+社区管理员和护工可从订单详情的 `dispatch_id` 读取当前可见的有效派单编号。
+没有可见有效派单时该值为 null，其他角色的详情不附加此字段。
+
+| 操作名 | 角色 | 请求示例 | 成功后的处理 |
+| --- | --- | --- | --- |
+| `reassign` | 社区管理员 | `{"dispatch_id":8,"caregiver_id":32,"reason":"原护工请假"}` | 待接单，使用返回的新派单号 |
+| `reject` | 当前待接单护工 | `{"dispatch_id":8,"reason":"时间冲突"}` | 回到待派单，旧派单已拒绝 |
+| `withdraw` | 社区管理员 | `{"dispatch_id":8}` | 回到待派单，旧派单已撤回 |
+| `cancel` | 老人本人、绑定家属或社区管理员 | `{}` | 已取消，仅返回 order_id |
+
+改派与撤回适用于待接单或待服务。改派原因必填，最多 200 个 UTF-16 代码单元。
+其余三项的 reason 可省略，提供时不可全为空白，最多 255 个 UTF-16 代码单元。
+拒单或撤回后重新指派应调用 dispatch 并提供不超过 200 个代码单元的原因。
+四项都禁止操作已有工时的有效派单。未登录返回 401，权限或订单范围不足返回 403，
+参数不合法返回 422。已识别的状态冲突返回 409，原因码为 M2_ORDER_STATE，
+此时应刷新详情。未映射的数据库错误仍返回脱敏 500。
 
 ## WITHDRAW 与 CANCEL 的区别（按 `06_member2_procedures.sql`）
 

@@ -20,8 +20,9 @@ from ...pagination import PageResult
 from ...responses import success
 from persistence_python.permissions.guards import require
 from .repository import get_order_repository
-from .schemas import (AcceptRequest, CompleteRequest, DispatchRequest, OrderCreateRequest,
-                      OrderListParams, ServiceItemParams, StartRequest)
+from .schemas import (AcceptRequest, CancelRequest, CompleteRequest, DispatchChangeRequest,
+                      DispatchRequest, OrderCreateRequest, OrderListParams, ReassignRequest,
+                      ServiceItemParams, StartRequest)
 from .service import M2OrderService
 
 router = APIRouter()
@@ -103,6 +104,40 @@ def dispatch_order(request: Request,
         session, actor, order_id, payload.caregiver_id, reason=payload.reason))
     return success(request, {"order_id": order_id, "dispatch_id": dispatch_id},
                    message="派单成功")
+
+
+def _change(request, session, actor, service, order_id, action, payload, message):
+    require(actor, "order:" + action.lower())
+    result = _execute(lambda: service.change_assignment(
+        session, actor, order_id, action, **payload.model_dump()))
+    data = {"order_id": order_id}
+    if action != "CANCEL":
+        data["dispatch_id"] = result
+    return success(request, data, message=message)
+
+
+@router.post("/orders/{order_id}/reassign")
+def reassign_order(request: Request, order_id: OrderId, payload: ReassignRequest,
+                   session: RequestSession, actor: CurrentPrincipal, service: OrderService):
+    return _change(request, session, actor, service, order_id, "REASSIGN", payload, "改派成功")
+
+
+@router.post("/orders/{order_id}/reject")
+def reject_order(request: Request, order_id: OrderId, payload: DispatchChangeRequest,
+                 session: RequestSession, actor: CurrentPrincipal, service: OrderService):
+    return _change(request, session, actor, service, order_id, "REJECT", payload, "已拒单")
+
+
+@router.post("/orders/{order_id}/withdraw")
+def withdraw_order(request: Request, order_id: OrderId, payload: DispatchChangeRequest,
+                   session: RequestSession, actor: CurrentPrincipal, service: OrderService):
+    return _change(request, session, actor, service, order_id, "WITHDRAW", payload, "派单已撤回")
+
+
+@router.post("/orders/{order_id}/cancel")
+def cancel_order(request: Request, order_id: OrderId, payload: CancelRequest,
+                 session: RequestSession, actor: CurrentPrincipal, service: OrderService):
+    return _change(request, session, actor, service, order_id, "CANCEL", payload, "订单已取消")
 
 
 @router.post("/orders/{order_id}/accept")

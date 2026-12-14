@@ -1,9 +1,9 @@
 """成员2：状态流转一律经过正式存储过程，复用整改共同锁及原子校验。"""
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from .base_dao import BaseDAO
 from .errors import AccessDenied
-from .models import DispatchRecord
+from .models import DispatchRecord, WorkRecord
 from .permissions import require
 from .procedures import call_procedure
 from .order_validation import validate_order, validate_action
@@ -55,6 +55,13 @@ class Member2DAO:
                 .where(DispatchRecord.order_id == order_id,
                        DispatchRecord.dispatch_status.in_(("待接单", "已接单"))))
         return session.scalars(stmt).first()
+
+    def dispatch_has_work(self, session, actor, order_id, dispatch_id):
+        """仅判断范围内的派单是否已产生工时，不返回工时内容。"""
+        stmt = self.dispatches._query(actor).where(
+            DispatchRecord.order_id == order_id, DispatchRecord.dispatch_id == dispatch_id,
+            DispatchRecord.dispatch_id.in_(select(WorkRecord.dispatch_id)))
+        return session.scalars(stmt.limit(1)).first() is not None
 
     def dispatch_order(self, session, actor, order_id, caregiver_id, *, reason=None):
         return self.action(session, actor, order_id, "DISPATCH",

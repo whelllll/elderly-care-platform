@@ -16,7 +16,7 @@ from datetime import datetime
 from ...conflicts import BusinessConflict, ConflictPolicy
 from persistence_python.base_dao import BaseDAO
 from persistence_python.member2_dao import Member2DAO
-from persistence_python.order_validation import validate_order
+from persistence_python.order_validation import validate_action, validate_order
 from persistence_python.permissions.guards import require
 
 #: E2-A 受控冲突策略：只披露原因码，不披露订单/派单 ID。
@@ -71,6 +71,31 @@ class M2OrderService:
         if order.order_status != "待派单" or active is not None:
             _conflict("M2_ORDER_STATE")
         return self.dao.dispatch_order(session, actor, order_id, caregiver_id, reason=reason)
+
+    def change_assignment(self, session, actor, order_id, action, *, dispatch_id=None,
+                          caregiver_id=None, reason=None):
+        """操作名由路由固定。数据库过程会在锁内再次检查派单和工时。"""
+        if action not in {"REASSIGN", "REJECT", "WITHDRAW", "CANCEL"}:
+            raise ValueError("未知派单变更")
+        require(actor, "order:" + action.lower())
+        validate_action(order_id, action, caregiver_id, dispatch_id, reason, False, None)
+        order = self.dao.order_state(session, actor, order_id)
+        if action == "REASSIGN":
+            BaseDAO("caregiver").required(session, caregiver_id, actor)
+        active = self.dao.active_dispatch(session, actor, order_id)
+        if action == "CANCEL" and order.order_status == "待派单":
+            if active is not None:
+                _conflict("M2_ORDER_STATE")
+        else:
+            expected = {"待接单": "待接单", "待服务": "已接单"}.get(order.order_status)
+            if (not expected or active is None or active.dispatch_status != expected
+                    or (action == "REJECT" and expected != "待接单")
+                    or (action != "CANCEL" and active.dispatch_id != dispatch_id)):
+                _conflict("M2_ORDER_STATE")
+            if self.dao.dispatch_has_work(session, actor, order_id, active.dispatch_id):
+                _conflict("M2_ORDER_STATE")
+        return self.dao.action(session, actor, order_id, action, dispatch_id=dispatch_id,
+                               caregiver_id=caregiver_id, reason=reason)
 
     # ------------------------------------------------------------ 接单
     def accept(self, session, actor, order_id, dispatch_id):

@@ -54,8 +54,12 @@ class M2OrderRepository:
         supplement = session.execute(
             read_adapter.build_detail_supplement_stmt(order_t, elder_t, order_id)
         ).mappings().one_or_none()
-        return serializers.detail(view_row, supplement,
-                                  reveal_sensitive=serializers.can_view_sensitive(actor))
+        dto = serializers.detail(view_row, supplement,
+                                 reveal_sensitive=serializers.can_view_sensitive(actor))
+        if actor.role_code in {"COMMUNITY_ADMIN", "CAREGIVER"}:
+            active = dao.active_dispatch(session, actor, order_id)
+            dto["dispatch_id"] = active.dispatch_id if active else None
+        return dto
 
     def order_count(self, session, actor) -> int:
         order_t, _, _ = _tables()

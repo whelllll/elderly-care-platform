@@ -77,6 +77,27 @@ class DispatchRequest(BaseModel):
     reason: str | None = Field(default=None, max_length=255)
 
 
+class CancelRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: str | None = Field(default=None, max_length=255)
+
+    @field_validator("reason")
+    @classmethod
+    def nonblank_reason(cls, value):
+        if value is not None and not value.strip():
+            raise ValueError("原因不可为空白")
+        return value
+
+
+class DispatchChangeRequest(CancelRequest):
+    dispatch_id: int = Field(strict=True, gt=0, le=2147483647)
+
+
+class ReassignRequest(DispatchChangeRequest):
+    caregiver_id: int = Field(strict=True, gt=0, le=2147483647)
+    reason: str = Field(min_length=1, max_length=200)
+
+
 class AcceptRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
