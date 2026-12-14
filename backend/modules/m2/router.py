@@ -1,0 +1,148 @@
+"""M2 订单列表、详情、创建与主生命周期 HTTP 路由。
+
+认证与权限三层分工：
+1. 注册层：``RouterProvider(require_auth=True)`` → 无/坏令牌先 401；
+2. 路由层：``require(actor, "order:*")`` → 403；
+3. 服务层：DAO 的 ``BaseDAO.required`` / ``predicate`` 做 DataScope，越权与不存在
+   统一 ``AccessDenied``(403)，不产生 404/403 差异。
+
+错误语义（E2-A/B 边界）：
+* 已完成权限/范围校验后的已知状态冲突 → ``BusinessConflict``(409)；
+* 输入/跨字段校验失败 → 422；
+* 未知数据库异常仍由公共 handler 脱敏 500，不按 SQL 错误号全局映射。
+"""
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
+
+from ...conflicts import BusinessConflict
+from ...dependencies import CurrentPrincipal, RequestSession
+from ...pagination import PageResult
+from ...responses import success
+from persistence_python.permissions.guards import require
+from .repository import get_order_repository
+from .schemas import (AcceptRequest, CompleteRequest, DispatchRequest, OrderCreateRequest,
+                      OrderListParams, StartRequest)
+from .service import M2OrderService
+
+router = APIRouter()
+
+
+def get_order_service() -> M2OrderService:
+    return M2OrderService()
+
+
+OrderService = Annotated[M2OrderService, Depends(get_order_service)]
+Repository = Annotated[object, Depends(get_order_repository)]
+OrderId = Annotated[int, Path(gt=0, le=2147483647)]
+
+
+@router.get("/orders")
+def list_orders(request: Request,
+                params: Annotated[OrderListParams, Query()],
+                session: RequestSession,
+                actor: CurrentPrincipal,
+                repository: Repository):
+    require(actor, "service_order:read")
+    items, total = repository.list_page(session, actor, params)
+    return success(request, PageResult[dict](
+        items=items, total=total, page=params.page, page_size=params.page_size))
+
+
+@router.get("/orders/{order_id}")
+def order_detail(request: Request,
+                 order_id: OrderId,
+                 session: RequestSession,
+                 actor: CurrentPrincipal,
+                 repository: Repository):
+    # 不存在与越权统一由 orders.required() → AccessDenied(403)，不新增 404 枚举面。
+    require(actor, "service_order:read")
+    return success(request, repository.detail(session, actor, order_id))
+
+
+def _execute(call):
+    """把服务层参数校验转成 422；不吞越权/数据库异常。
+
+    注意：公共 E2-A ``BusinessConflict`` 当前把 ``__setattr__`` 全部封死，
+    而 ``RequestSession`` 的上下文管理器在异常退出时会写 ``__traceback__``，
+    导致 409 被二次转成 500。M2 先在本边界转普通 ``HTTPException(409)``，
+    待公共 conflicts.py 修复后再直接交给全局 handler；本分支不修改公共文件。
+    """
+    try:
+        return call()
+    except BusinessConflict:
+        raise HTTPException(409) from None
+    except ValueError:
+        raise HTTPException(422) from None
+
+
+@router.post("/orders", status_code=201)
+def create_order(request: Request,
+                 payload: OrderCreateRequest,
+                 session: RequestSession,
+                 actor: CurrentPrincipal,
+                 service: OrderService):
+    require(actor, "order:create")
+    order_id = _execute(lambda: service.create_order(
+        session, actor, elder_id=payload.elder_id, service_id=payload.service_id,
+        appointment_time=payload.appointment_time, service_address=payload.service_address,
+        latitude=payload.latitude, longitude=payload.longitude, radius_m=payload.radius_m,
+        remark=payload.remark, order_channel=payload.order_channel))
+    return success(request, {"order_id": order_id}, message="订单创建成功")
+
+
+@router.post("/orders/{order_id}/dispatch")
+def dispatch_order(request: Request,
+                   order_id: OrderId,
+                   payload: DispatchRequest,
+                   session: RequestSession,
+                   actor: CurrentPrincipal,
+                   service: OrderService):
+    require(actor, "order:dispatch")
+    dispatch_id = _execute(lambda: service.dispatch(
+        session, actor, order_id, payload.caregiver_id, reason=payload.reason))
+    return success(request, {"order_id": order_id, "dispatch_id": dispatch_id},
+                   message="派单成功")
+
+
+@router.post("/orders/{order_id}/accept")
+def accept_order(request: Request,
+                 order_id: OrderId,
+                 payload: AcceptRequest,
+                 session: RequestSession,
+                 actor: CurrentPrincipal,
+                 service: OrderService):
+    require(actor, "order:accept")
+    dispatch_id = _execute(lambda: service.accept(
+        session, actor, order_id, payload.dispatch_id))
+    return success(request, {"order_id": order_id, "dispatch_id": dispatch_id},
+                   message="接单成功")
+
+
+@router.post("/orders/{order_id}/start")
+def start_order(request: Request,
+                order_id: OrderId,
+                payload: StartRequest,
+                session: RequestSession,
+                actor: CurrentPrincipal,
+                service: OrderService):
+    require(actor, "order:start")
+    dispatch_id = _execute(lambda: service.start(
+        session, actor, order_id, payload.dispatch_id))
+    return success(request, {"order_id": order_id, "dispatch_id": dispatch_id},
+                   message="服务已开始")
+
+
+@router.post("/orders/{order_id}/complete")
+def complete_order(request: Request,
+                   order_id: OrderId,
+                   payload: CompleteRequest,
+                   session: RequestSession,
+                   actor: CurrentPrincipal,
+                   service: OrderService):
+    require(actor, "order:complete")
+    dispatch_id = _execute(lambda: service.complete(
+        session, actor, order_id, payload.dispatch_id,
+        confirmed=payload.confirmed, service_record=payload.service_record))
+    return success(request, {"order_id": order_id, "dispatch_id": dispatch_id},
+                   message="订单已完成")

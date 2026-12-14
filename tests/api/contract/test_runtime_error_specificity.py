@@ -90,7 +90,7 @@ def test_missing_database_url_message_names_the_variable(monkeypatch):
 
 def test_unimplemented_module_error_is_not_flattened():
     with pytest.raises(RuntimeConfigurationError, match="尚无路由实现"):
-        create_app(Settings(profile="server", enabled_modules=("m2",)))
+        create_app(Settings(profile="server", enabled_modules=("m3",)))
 
 
 # ---------------------------------------------------------------- 泛化未知错误
