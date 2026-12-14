@@ -1,0 +1,84 @@
+{
+  "note": "成员2确认后的P0字段示例；全部合成，不是实际HTTP或数据库结果",
+  "list_response": {
+    "code": "SUCCESS",
+    "message": "成功",
+    "data": {
+      "items": [
+        {
+          "order_id": 1001,
+          "elder_id": 2001,
+          "service_id": 9001,
+          "order_time": "2029-12-28T10:00:00",
+          "appointment_time": "2030-01-05T09:00:00",
+          "order_status": "服务中",
+          "total_amount": "68.00",
+          "remark": "合成订单备注",
+          "duration_minutes": 60,
+          "service_address": "阳光社区-合成住宅1号",
+          "service_latitude": null,
+          "service_longitude": null,
+          "allowed_radius_m": null,
+          "order_channel": "社区代下单",
+          "confirm_status": "未确认",
+          "elder_name": "陈建国",
+          "service_name": "上门做饭"
+        }
+      ],
+      "total": 1,
+      "page": 1,
+      "page_size": 10
+    }
+  },
+  "detail_response": {
+    "code": "SUCCESS",
+    "message": "成功",
+    "data": {
+      "order_id": 1001,
+      "elder_id": 2001,
+      "service_id": 9001,
+      "order_time": "2029-12-28T10:00:00",
+      "appointment_time": "2030-01-05T09:00:00",
+      "duration_minutes": 60,
+      "order_status": "服务中",
+      "total_amount": "68.00",
+      "service_address": "阳光社区-合成住宅1号",
+      "order_channel": "社区代下单",
+      "confirm_status": "未确认",
+      "service_latitude": null,
+      "service_longitude": null,
+      "allowed_radius_m": null,
+      "service_name": "上门做饭",
+      "service_type": "助餐",
+      "service_end": "2030-01-05T10:00:00",
+      "charge_unit": "次",
+      "is_subsidizable": true,
+      "elder_name": "陈建国",
+      "remark": "合成订单备注"
+    }
+  },
+  "create_request": {
+    "elder_id": 2001,
+    "service_id": 9001,
+    "appointment_time": "2030-01-05T09:00:00",
+    "service_address": "阳光社区-合成住宅1号",
+    "order_channel": "社区代下单"
+  },
+  "create_response": {
+    "code": "SUCCESS",
+    "message": "订单创建成功",
+    "data": {
+      "order_id": 1001
+    }
+  },
+  "supported_list_query": {
+    "page": 1,
+    "page_size": 10,
+    "order_status": "服务中"
+  },
+  "p1_omitted": [
+    "caregiver_name",
+    "org_name",
+    "work_review_status"
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "result": "PASS",
+  "checks": [
+    "M1 列表复用公共 Api，权限字符串控制按钮",
+    "M1 新增 JSON 对象只编码一次，成功后回读",
+    "M2 列表与详情经公共 Api 解包，保留第一阶段筛选限制",
+    "公共 422 展示错误且不退回 Mock",
+    "所有模块请求均复用公共 Bearer 注入"
+  ],
+  "page_errors": [],
+  "calls": [
+    {
+      "url": "http://127.0.0.1:50799/api/m1/elders?page=1&page_size=10",
+      "method": "GET",
+      "authorization": "Bearer offline-browser-token",
+      "body": null
+    },
+    {
+      "url": "http://127.0.0.1:50799/api/m1/elders",
+      "method": "POST",
+      "authorization": "Bearer offline-browser-token",
+      "body": {
+        "elder_name": "合成新增老人",
+        "id_card_no": "11010119400101999X",
+        "birth_date": "1940-01-01",
+        "community_name": "阳光社区",
+        "address": "阳光社区-合成住宅",
+        "guardian_name": null,
+        "guardian_phone": null,
+        "is_living_alone": false,
+        "is_disabled": false,
+        "is_low_income": false
+      }
+    },
+    {
+      "url": "http://127.0.0.1:50799/api/m1/elders?page=1&page_size=10",
+      "method": "GET",
+      "authorization": "Bearer offline-browser-token",
+      "body": null
+    },
+    {
+      "url": "http://127.0.0.1:50799/api/m1/elders/987",
+      "method": "GET",
+      "authorization": "Bearer offline-browser-token",
+      "body": null
+    },
+    {
+      "url": "http://127.0.0.1:50799/api/m2/orders?page=1&page_size=10",
+      "method": "GET",
+      "authorization": "Bearer offline-browser-token",
+      "body": null
+    },
+    {
+      "url": "http://127.0.0.1:50799/api/m2/orders/1024",
+      "method": "GET",
+      "authorization": "Bearer offline-browser-token",
+      "body": null
+    },
+    {
+      "url": "http://127.0.0.1:50799/api/m2/orders?page=1&page_size=10",
+      "method": "GET",
+      "authorization": "Bearer offline-browser-token",
+      "body": null
+    }
+  ],
+  "public_api_commit": "d55010dcd6c29dbb5a85f465675f89f93410244d",
+  "database_connections": 0,
+  "evidence_type": "实际公共 Api + 浏览器 fetch 替身；非真实认证、HTTP 后端或 SQL Server 验收"
+}

@@ -1,0 +1,26 @@
+{
+  "backend_commit": "9797052251916ee8222803eb118c593a12f15b96",
+  "public_api_commit": "d55010dcd6c29dbb5a85f465675f89f93410244d",
+  "python": "3.12.6",
+  "dependencies": {
+    "fastapi": "0.165.1",
+    "starlette": "1.10.0",
+    "pydantic": "2.14.4",
+    "sqlalchemy": "2.0.58",
+    "pyodbc": "5.5.0",
+    "pytest": "9.2.0",
+    "httpx": "0.29.0"
+  },
+  "commands": [
+    {
+      "log": "http-raw.txt",
+      "exit_code": 0
+    },
+    {
+      "log": "node-raw.txt",
+      "exit_code": 0
+    }
+  ],
+  "database_connections": 0,
+  "scope": "公共工厂/HTTP依赖与客户端源码验证；资源为替身，不是SQL Server验收"
+}

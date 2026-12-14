@@ -1,0 +1,56 @@
+{
+  "性质": "浏览器API模式/请求封装替身测试，不是真实HTTP后端或SQL Server验收",
+  "结果": "PASS",
+  "检查": [
+    "前缀与筛选参数白名单",
+    "不支持控件禁用",
+    "P1缺失不推断未派单",
+    "订单备注独立展示",
+    "创建返回ID后列表回读",
+    "失败不退回Mock"
+  ],
+  "实际调用": [
+    {
+      "path": "/api/m2/orders?page=1&page_size=10",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/api/m2/orders?page=1&page_size=10&order_status=%E6%9C%8D%E5%8A%A1%E4%B8%AD",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/api/m2/orders?page=1&page_size=10",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/api/m2/orders/1024",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/api/m1/elders?status=正常&page_size=200",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/api/m2/service-items?status=上架&page_size=200",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/api/m2/orders",
+      "method": "POST",
+      "body": "{\"elder_id\":2001,\"service_id\":9001,\"appointment_time\":\"2030-01-05T09:00:00\",\"service_address\":\"阳光社区-合成住宅1号\",\"order_channel\":\"社区代下单\"}"
+    },
+    {
+      "path": "/api/m2/orders?page=1&page_size=10",
+      "method": "GET",
+      "body": null
+    }
+  ],
+  "页面异常": [],
+  "数据库连接": 0
+}

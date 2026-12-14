@@ -1,0 +1,83 @@
+/* 成员1维护的M1/M2业务内容样式。公共导航、登录和其他模块不受影响。 */
+.business-page {max-width:1600px;margin:0 auto;padding-top:30px}
+.workspace-head {display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:26px}
+.workspace-eyebrow {font-size:11px;font-weight:500;color:#7b8792;letter-spacing:1px;margin-bottom:6px}
+.workspace-head h1 {font-size:25px;letter-spacing:-.5px;font-weight:600;line-height:1.4;margin:0;color:#202d36}
+.workspace-head p {font-size:13px;color:#7c8792;margin:8px 0 0}
+.business-page .btn,.record-dialog .btn,.record-drawer .btn,.order-create .btn {border-radius:5px;min-height:34px;font-size:12px;padding:8px 15px;box-shadow:none}
+.business-page .btn-primary,.record-dialog .btn-primary,.order-create .btn-primary {background:#246c7b;border-color:#246c7b}
+.business-page .btn-primary:hover,.record-dialog .btn-primary:hover,.order-create .btn-primary:hover {background:#195563}
+.btn-outline {border:1px solid #dce2e7;background:#fff;color:#59636e}
+.record-panel {background:#fff;border:1px solid #e0e5e9;border-radius:8px;overflow:hidden;box-shadow:0 2px 4px #253b4b03}
+.record-heading {display:flex;align-items:center;justify-content:space-between;padding:22px 24px 18px;gap:16px}
+.record-heading>div {display:flex;gap:14px;align-items:baseline}
+.record-heading h2 {font-size:15px;font-weight:600;color:#26343f;margin:0}
+.record-heading>div>span {font-size:12px;color:#929ba3}
+.environment-label {display:inline-flex;align-items:center;gap:6px;color:#828b94;font-size:11px;white-space:nowrap}
+.environment-label:before {content:'';width:5px;height:5px;border-radius:50%;background:#b8a478}
+.record-tabs {display:flex;gap:28px;padding:0 24px;border-bottom:1px solid #edf0f2;overflow:auto}
+.record-tabs button {border:0;border-bottom:2px solid transparent;background:none;padding:12px 0;font-size:13px;color:#7c858e;white-space:nowrap}
+.record-tabs button.active {border-color:#246c7b;color:#246c7b;font-weight:600}
+.record-filter {display:flex;gap:14px;align-items:flex-end;padding:20px 24px 22px;background:#fff;flex-wrap:wrap}
+.record-filter label {display:flex;flex-direction:column;gap:7px;flex:1;min-width:140px;max-width:220px}
+.record-filter .search-field {flex:1.5;max-width:300px}
+.record-filter label>span {font-size:12px;color:#687480}
+.record-filter input,.record-filter select,.form-columns input,.form-columns select {border:1px solid #dce2e7;border-radius:5px;background:#fff;color:#35414b;font-size:12px;height:36px;padding:7px 10px;width:100%;min-width:0;outline:none}
+.record-filter input::placeholder,.form-columns input::placeholder {color:#a3abb2}
+.record-filter input:focus,.record-filter select:focus,.form-columns input:focus,.form-columns select:focus {border-color:#448897;box-shadow:0 0 0 2px #246c7b0c}
+.filter-actions {display:flex;gap:8px}
+.record-table th {background:#f7f9fa;color:#7a858e;font-size:11px;font-weight:500;padding:12px 20px;border-top:1px solid #edf0f2;border-bottom:1px solid #edf0f2;letter-spacing:0}
+.record-table td {padding:12px 20px;color:#4c5864;font-size:12px;border-color:#f0f2f4;height:60px}
+.record-table tbody tr:last-child td {border-bottom:0}
+.record-table tbody tr:hover td {background:#f8fbfc}
+.record-table .action-cell {text-align:right;padding-right:24px}
+.record-table .amount-cell {text-align:right;font-variant-numeric:tabular-nums}
+.person-cell {display:flex;align-items:center;gap:11px}
+.person-avatar {display:inline-grid;place-items:center;flex:0 0 auto;width:34px;height:34px;background:#edf3f2;border:1px solid #e5eeec;color:#5b7f76;border-radius:50%;font-size:13px}
+.person-avatar.warm {background:#f6f1e9;border-color:#f0e9dd;color:#a58b5c}
+.person-avatar.blue {background:#edf1f8;border-color:#e3eaf5;color:#6c83ab}
+.person-avatar.large {width:48px;height:48px;font-size:20px}
+.cell-primary {display:block;font-size:13px;font-weight:500;color:#33414b;line-height:1.6}
+.cell-secondary {display:block;font-size:11px;color:#9aa2a9;line-height:1.6;margin-top:3px}
+.cell-code {font-family:Consolas,monospace;font-size:11px;letter-spacing:.1px;color:#7c8790}
+.record-tag {display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#678477;white-space:nowrap}
+.record-tag:before {content:'';width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.65}
+.record-tag.inactive {color:#939ba2}.record-tag.pending {color:#b18c43}.record-tag.ongoing {color:#5981a6}
+.care-tag {display:inline-block;background:#f6f3ed;color:#9c865f;border:1px solid #eee9df;border-radius:3px;padding:2px 6px;font-size:10px;margin:2px 3px 2px 0}
+.quiet-text {color:#a4abb1;font-size:11px}
+.row-action {border:0;background:none;color:#377e8b;font-size:12px;padding:4px 0;min-width:30px}
+.row-action+.row-action {margin-left:14px;color:#838d95}
+.row-action:hover {text-decoration:underline}
+.record-footer {padding:16px 24px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #edf0f2;font-size:11px;color:#8a949d;gap:12px}
+.record-pagination {display:flex;align-items:center;gap:8px}.record-pagination>span {margin-right:8px}
+.record-pagination .btn {min-height:30px;padding:6px 12px;font-size:11px}
+.workspace-note {font-size:11px;color:#a1a9b0;margin:16px 2px}
+.record-dialog {padding:0;border:1px solid #e0e5e9;border-radius:9px;width:min(680px,calc(100vw - 32px));max-height:calc(100dvh - 48px);color:#35414b;box-shadow:0 12px 60px #1e334b26}
+.record-dialog::backdrop,.record-drawer::backdrop {background:#24364652;backdrop-filter:blur(1px)}
+.dialog-heading,.drawer-heading {padding:24px 28px 20px;display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #edf0f2}
+.section-kicker {font-size:10px;color:#99a2a9;letter-spacing:1px}
+.dialog-heading h2,.drawer-heading h2 {font-size:19px;font-weight:600;margin:4px 0 6px;color:#283842}
+.dialog-heading p {font-size:12px;color:#949da5;margin:0}
+.close-button {border:0;background:transparent;color:#8c969f;font-size:25px;line-height:1;width:28px;height:28px;border-radius:4px}
+.close-button:hover {background:#f2f5f6;color:#263842}
+.dialog-content {padding:22px 28px;overflow:auto}
+.dialog-content fieldset {padding:0;margin:0 0 24px;border:0}
+.dialog-content fieldset:last-of-type {margin-bottom:10px}
+.dialog-content legend {font-size:12px;font-weight:600;color:#566673;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.form-columns {display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}
+.form-columns label {font-size:12px;color:#74808a;display:block;position:relative}
+.form-columns input,.form-columns select {display:block;margin-top:8px}
+.form-columns .full {grid-column:1/-1}.form-columns em {color:#b17970;font-style:normal}
+.check-options {display:flex;gap:24px;flex-wrap:wrap;font-size:12px;color:#6b7882}.check-options label {display:flex;align-items:center;gap:6px}.check-options input {accent-color:#246c7b}
+.dialog-footer {padding:16px 28px;display:flex;justify-content:flex-end;align-items:center;gap:10px;border-top:1px solid #edf0f2;background:#fafbfc}
+.dialog-footer>span {font-size:11px;color:#9aa3aa;margin-right:auto}
+.record-description {display:grid;grid-template-columns:100px minmax(0,1fr);gap:18px 20px;margin:0;font-size:12px}
+.record-description dt {color:#929ba3}.record-description dd {margin:0;color:#45545f;overflow-wrap:anywhere}
+.field-help {font-size:11px;color:#9aa3ab;margin:12px 0 0}
+.record-table .table-empty {text-align:center;color:#929ba3;height:150px}
+.mobile-table-hint {display:none}
+.business-page :focus-visible,.record-dialog :focus-visible,.record-drawer :focus-visible {outline:2px solid #3d8290;outline-offset:3px}
+@media(min-width:1500px){.business-page {padding-left:40px;padding-right:40px}}
+@media(max-width:900px){.record-table td,.record-table th {padding-left:14px;padding-right:14px}.record-heading>div>span {display:none}.record-filter label {max-width:none}.record-tabs {gap:24px}}
+@media(max-width:600px){.business-page {padding:20px 16px}.workspace-head {align-items:flex-start;margin-bottom:22px}.workspace-head h1 {font-size:22px}.workspace-head p {max-width:210px;font-size:12px;line-height:1.8}.workspace-eyebrow {font-size:10px}.workspace-head .btn {padding:9px 11px;font-size:11px;margin-top:23px}.record-heading {padding:18px 16px}.record-tabs {padding:0 16px}.record-filter {padding:16px;gap:12px}.record-filter label,.record-filter .search-field {min-width:calc(50% - 12px);max-width:none}.record-filter .search-field {min-width:100%}.filter-actions {align-self:flex-end}.record-footer {padding:14px 16px;flex-wrap:wrap}.record-pagination>span {display:none}.form-columns {grid-template-columns:1fr}.dialog-content,.dialog-heading,.dialog-footer {padding-left:20px;padding-right:20px}.dialog-footer>span {display:none}}
+@media(max-width:600px){.mobile-table-hint {display:block;margin:0;padding:0 16px 12px;font-size:10px;color:#909ba4}.record-panel .record-table {min-width:730px}.record-panel .record-table .action-cell {position:sticky;right:0;background:#fff;box-shadow:-4px 0 8px #253b4b06}.record-panel .record-table th.action-cell {background:#f7f9fa}}
