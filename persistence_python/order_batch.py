@@ -11,7 +11,7 @@ from sqlalchemy import text
 
 from .base_dao import BaseDAO
 from .member2_dao import Member2DAO
-from .order_validation import positive_id, validate_order
+from .order_validation import bounded_text, positive_id, validate_order
 from .permissions import require
 from .procedures import begin_sql_transaction
 
@@ -29,6 +29,7 @@ def load_batch(path):
         positive_id(entry["caregiver_id"], "caregiver_id")
         positive_id(entry["schedule_id"], "schedule_id")
         validate_order(**order_values(entry, batch["batch"]))
+        bounded_text(entry.get("reason"), "原因", 255)
         if not entry.get("caregiver_username") or not entry.get("password_env"):
             raise ValueError("每条需提供实际护工username及密码环境变量名。")
     return batch
@@ -61,6 +62,7 @@ def preflight(session, actor, batch):
     planned, capacity = [], Counter()
     for entry in entries:
         validate_order(**order_values(entry, batch["batch"]))
+        bounded_text(entry.get("reason"), "原因", 255)
         positive_id(entry["caregiver_id"], "caregiver_id")
         positive_id(entry["schedule_id"], "schedule_id")
         elder = BaseDAO("elder_profile").required(session, entry["elder_id"], actor)
@@ -129,7 +131,8 @@ def execute_batch(session, actor, batch, caregivers, *, b1_b2_accepted=False):
             if caregiver.role_code != "CAREGIVER" or caregiver.caregiver_id != entry["caregiver_id"]:
                 raise ValueError("接单身份与本条护工不匹配。")
             order_id = dao.create_order(session, actor, **order_values(entry, batch["batch"]))
-            dispatch_id = dao.dispatch_order(session, actor, order_id, entry["caregiver_id"])
+            dispatch_id = dao.dispatch_order(session, actor, order_id, entry["caregiver_id"],
+                                             reason=entry.get("reason"))
             dao.accept_order(session, caregiver, order_id, dispatch_id)
             order = dao.orders.required(session, order_id, actor)
             dispatch = dao.dispatches.required(session, dispatch_id, actor)

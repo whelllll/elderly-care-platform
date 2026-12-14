@@ -1,0 +1,445 @@
+{
+  "timestamp": "2026-12-04T14:36:00.379895+00:00",
+  "target_server": "LAPTOP-5SQMJQQD\\SQLEXPRESS",
+  "target_database": "M1_Integration_Test_ElderCare",
+  "sqlalchemy": "2.0.58",
+  "pyodbc": "5.5.0",
+  "mode": "structure_only",
+  "business_queries": "NOT_RUN: baseline acceptance and authenticated identity pending",
+  "http": "NOT_RUN",
+  "writes": "NOT_RUN",
+  "connection": {
+    "database_name": "M1_Integration_Test_ElderCare",
+    "server_name": "LAPTOP-5SQMJQQD\\SQLEXPRESS",
+    "product_version": "17.0.1000.7",
+    "auth_scheme": "NTLM"
+  },
+  "tables": {
+    "caregiver": {
+      "columns": [
+        {
+          "name": "caregiver_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "identity": true
+        },
+        {
+          "name": "caregiver_name",
+          "type": "NVARCHAR(50) COLLATE \"Chinese_PRC_CI_AS\"",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "org_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "phone",
+          "type": "VARCHAR(20) COLLATE \"Chinese_PRC_CI_AS\"",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "service_area",
+          "type": "NVARCHAR(200) COLLATE \"Chinese_PRC_CI_AS\"",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "employment_status",
+          "type": "NVARCHAR(10) COLLATE \"Chinese_PRC_CI_AS\"",
+          "nullable": false,
+          "identity": false
+        }
+      ],
+      "primary_key": {
+        "constrained_columns": [
+          "caregiver_id"
+        ],
+        "name": "PK_M3_caregiver",
+        "dialect_options": {
+          "mssql_clustered": 1
+        }
+      },
+      "foreign_keys": [
+        {
+          "name": "FK_M3_caregiver_org_id",
+          "constrained_columns": [
+            "org_id"
+          ],
+          "referred_schema": "dbo",
+          "referred_table": "service_org",
+          "referred_columns": [
+            "org_id"
+          ],
+          "options": {}
+        }
+      ],
+      "unique_constraints": []
+    },
+    "caregiver_certificate": {
+      "columns": [
+        {
+          "name": "certificate_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "identity": true
+        },
+        {
+          "name": "caregiver_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "certificate_no",
+          "type": "NVARCHAR(50) COLLATE \"Chinese_PRC_CI_AS\"",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "certificate_type",
+          "type": "NVARCHAR(50) COLLATE \"Chinese_PRC_CI_AS\"",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "service_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "qualification_level",
+          "type": "NVARCHAR(30) COLLATE \"Chinese_PRC_CI_AS\"",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "valid_from",
+          "type": "DATE",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "valid_to",
+          "type": "DATE",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "certificate_status",
+          "type": "NVARCHAR(10) COLLATE \"Chinese_PRC_CI_AS\"",
+          "nullable": false,
+          "identity": false
+        }
+      ],
+      "primary_key": {
+        "constrained_columns": [
+          "certificate_id"
+        ],
+        "name": "PK_M3_caregiver_certificate",
+        "dialect_options": {
+          "mssql_clustered": 1
+        }
+      },
+      "foreign_keys": [
+        {
+          "name": "FK_M3_caregiver_certificate_caregiver_id",
+          "constrained_columns": [
+            "caregiver_id"
+          ],
+          "referred_schema": "dbo",
+          "referred_table": "caregiver",
+          "referred_columns": [
+            "caregiver_id"
+          ],
+          "options": {}
+        },
+        {
+          "name": "FK_M3_caregiver_certificate_service_id",
+          "constrained_columns": [
+            "service_id"
+          ],
+          "referred_schema": "dbo",
+          "referred_table": "service_item",
+          "referred_columns": [
+            "service_id"
+          ],
+          "options": {}
+        }
+      ],
+      "unique_constraints": [
+        {
+          "name": "UQ_M3_certificate_caregiver_no",
+          "column_names": [
+            "caregiver_id",
+            "certificate_no"
+          ]
+        }
+      ]
+    },
+    "caregiver_schedule": {
+      "columns": [
+        {
+          "name": "schedule_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "identity": true
+        },
+        {
+          "name": "caregiver_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "start_time",
+          "type": "DATETIME2",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "end_time",
+          "type": "DATETIME2",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "max_orders",
+          "type": "INTEGER",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "schedule_status",
+          "type": "NVARCHAR(10) COLLATE \"Chinese_PRC_CI_AS\"",
+          "nullable": false,
+          "identity": false
+        }
+      ],
+      "primary_key": {
+        "constrained_columns": [
+          "schedule_id"
+        ],
+        "name": "PK_M3_caregiver_schedule",
+        "dialect_options": {
+          "mssql_clustered": 1
+        }
+      },
+      "foreign_keys": [
+        {
+          "name": "FK_M3_caregiver_schedule_caregiver_id",
+          "constrained_columns": [
+            "caregiver_id"
+          ],
+          "referred_schema": "dbo",
+          "referred_table": "caregiver",
+          "referred_columns": [
+            "caregiver_id"
+          ],
+          "options": {}
+        }
+      ],
+      "unique_constraints": []
+    },
+    "work_record": {
+      "columns": [
+        {
+          "name": "work_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "identity": true
+        },
+        {
+          "name": "schedule_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "dispatch_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "check_in_time",
+          "type": "DATETIME2",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "check_out_time",
+          "type": "DATETIME2",
+          "nullable": true,
+          "identity": false
+        },
+        {
+          "name": "check_in_location",
+          "type": "NVARCHAR(200) COLLATE \"Chinese_PRC_CI_AS\"",
+          "nullable": true,
+          "identity": false
+        },
+        {
+          "name": "check_out_location",
+          "type": "NVARCHAR(200) COLLATE \"Chinese_PRC_CI_AS\"",
+          "nullable": true,
+          "identity": false
+        },
+        {
+          "name": "fence_result",
+          "type": "NVARCHAR(10) COLLATE \"Chinese_PRC_CI_AS\"",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "effective_minutes",
+          "type": "INTEGER",
+          "nullable": true,
+          "identity": false
+        },
+        {
+          "name": "review_status",
+          "type": "NVARCHAR(10) COLLATE \"Chinese_PRC_CI_AS\"",
+          "nullable": false,
+          "identity": false
+        },
+        {
+          "name": "review_note",
+          "type": "NVARCHAR(255) COLLATE \"Chinese_PRC_CI_AS\"",
+          "nullable": true,
+          "identity": false
+        }
+      ],
+      "primary_key": {
+        "constrained_columns": [
+          "work_id"
+        ],
+        "name": "PK_M3_work_record",
+        "dialect_options": {
+          "mssql_clustered": 1
+        }
+      },
+      "foreign_keys": [
+        {
+          "name": "FK_M3_work_record_dispatch_id",
+          "constrained_columns": [
+            "dispatch_id"
+          ],
+          "referred_schema": "dbo",
+          "referred_table": "dispatch_record",
+          "referred_columns": [
+            "dispatch_id"
+          ],
+          "options": {}
+        },
+        {
+          "name": "FK_M3_work_record_schedule_id",
+          "constrained_columns": [
+            "schedule_id"
+          ],
+          "referred_schema": "dbo",
+          "referred_table": "caregiver_schedule",
+          "referred_columns": [
+            "schedule_id"
+          ],
+          "options": {}
+        }
+      ],
+      "unique_constraints": [
+        {
+          "name": "UQ_M3_work_dispatch",
+          "column_names": [
+            "dispatch_id"
+          ]
+        }
+      ]
+    }
+  },
+  "constraints": [
+    {
+      "table_name": "work_record",
+      "name": "FK_M3_work_record_schedule_id",
+      "is_disabled": false,
+      "is_not_trusted": false
+    },
+    {
+      "table_name": "caregiver",
+      "name": "FK_M3_caregiver_org_id",
+      "is_disabled": false,
+      "is_not_trusted": false
+    },
+    {
+      "table_name": "caregiver_certificate",
+      "name": "FK_M3_caregiver_certificate_service_id",
+      "is_disabled": false,
+      "is_not_trusted": false
+    },
+    {
+      "table_name": "work_record",
+      "name": "FK_M3_work_record_dispatch_id",
+      "is_disabled": false,
+      "is_not_trusted": false
+    },
+    {
+      "table_name": "caregiver_certificate",
+      "name": "FK_M3_caregiver_certificate_caregiver_id",
+      "is_disabled": false,
+      "is_not_trusted": false
+    },
+    {
+      "table_name": "caregiver_schedule",
+      "name": "FK_M3_caregiver_schedule_caregiver_id",
+      "is_disabled": false,
+      "is_not_trusted": false
+    }
+  ],
+  "orm": {
+    "caregiver": [
+      "caregiver_id",
+      "caregiver_name",
+      "org_id",
+      "phone",
+      "service_area",
+      "employment_status"
+    ],
+    "caregiver_certificate": [
+      "certificate_id",
+      "caregiver_id",
+      "certificate_no",
+      "certificate_type",
+      "service_id",
+      "qualification_level",
+      "valid_from",
+      "valid_to",
+      "certificate_status"
+    ],
+    "caregiver_schedule": [
+      "schedule_id",
+      "caregiver_id",
+      "start_time",
+      "end_time",
+      "max_orders",
+      "schedule_status"
+    ],
+    "work_record": [
+      "work_id",
+      "schedule_id",
+      "dispatch_id",
+      "check_in_time",
+      "check_out_time",
+      "check_in_location",
+      "check_out_location",
+      "fence_result",
+      "effective_minutes",
+      "review_status",
+      "review_note"
+    ]
+  },
+  "column_counts_match": true,
+  "foreign_keys_enabled_trusted": true,
+  "status": "STRUCTURE_PASS"
+}
