@@ -80,6 +80,9 @@ class StubSession:
         if "rectification_review_log" in sql:
             self.events.append("logs_query")
             return StubRows(self.logs)
+        if "rectification" in sql and "rectify_status" in sql:
+            # 整改创建预检：同抽查单未完结整改计数（0 条，不记录事件以保持调用顺序断言）
+            return StubResult(None)
         self.events.append("conflict_query")
         # 同项目预检带 JOIN dbo.subsidy_application；订单已关联预检是单表查询。
         if "subsidy_application_item" in sql and "JOIN dbo.subsidy_application" in sql:
@@ -127,6 +130,13 @@ class StubDAO:
         self.application_error = application_error
         self.item_error = item_error
         self.rectification_error = rectification_error
+        # 拨付预检：申报单归属读取（返回“审核通过且未拨付”的替身对象，不记录事件）
+        self.applications = SimpleNamespace(
+            required=lambda session, pk, actor: SimpleNamespace(audit_status="审核通过", pay_status="未拨付"))
+
+    def require_rectification_create_scope(self, session, actor, *, inspection_id, org_id, caregiver_id=None):
+        # 整改创建预检：归属读取成功（不记录事件，范围拒绝由业务方法/替身表达）
+        return SimpleNamespace(caregiver_id=None), None
 
     def require_application_create_scope(self, session, actor, *, elder_id, policy_id):
         self.events.append(("guard_application", elder_id, policy_id))
