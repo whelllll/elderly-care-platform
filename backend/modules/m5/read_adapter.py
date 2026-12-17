@@ -107,6 +107,15 @@ def build_rectifications_stmt(rect, users, actor, *, page: int, page_size: int,
             .limit(page_size))
 
 
+def build_open_rectification_count_stmt(rect, actor, inspection_id: int):
+    """同一抽查单未完结整改单计数（与 usp_M5_CreateRectification 52156 同口径，含 DataScope）。"""
+    return (select(func.count())
+            .select_from(rect)
+            .where(predicate("rectification", rect.c, actor),
+                   rect.c.inspection_id == inspection_id,
+                   rect.c.rectify_status != "复查通过"))
+
+
 def build_rectifications_count_stmt(rect, actor, *, rectify_status=None, rectify_scope=None,
                                     restrict_flag=None, org_id=None, caregiver_id=None):
     return (select(func.count())

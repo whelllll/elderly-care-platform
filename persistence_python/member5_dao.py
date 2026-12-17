@@ -194,6 +194,14 @@ class Member5DAO:
         require(actor, "rectification:read")
         return self.rectifications.required(session, rectify_id, actor)
 
+    def require_rectification_create_scope(self, session, actor, *, inspection_id, org_id, caregiver_id=None):
+        """受控预检第一步：RBAC + 抽查单/机构/护工归属读取（冲突判定由路由在数据范围内完成）。"""
+        require(actor, "rectification:create")
+        inspection = self.inspections.required(session, inspection_id, actor)
+        BaseDAO("service_org").required(session, org_id, actor)
+        caregiver = BaseDAO("caregiver").required(session, caregiver_id, actor) if caregiver_id is not None else None
+        return inspection, caregiver
+
     def create_rectification(self, session, actor, *, inspection_id, org_id, caregiver_id=None,
                              problem_desc=None, requirement=None, deadline=None):
         require(actor, "rectification:create")

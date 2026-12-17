@@ -219,7 +219,7 @@ def audit_application(request: Request,
 class PaymentRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    voucher_no: str = Field(max_length=30)
+    voucher_no: str = Field(min_length=1, max_length=30)
 
 
 @router.post("/subsidy/applications/{application_id}/payment")
@@ -396,8 +396,21 @@ def create_rectification(request: Request,
                          dao: M5Dao):
     # rectify_scope 由稽核单对象类型推导（DAO/存储过程），restrict_flag 由库层
     # 逻辑管理——Router 不传，与 Member5DAO.create_rectification 签名严格对齐。
-    # 注：该动作授权当前为空集（roles.py），任何角色 403；授权口径待组长统一确认。
+    # 授权口径（组长 2026-12-17 统一确认）：rectification:create 授予 CIVIL_SUPERVISOR。
     require(actor, "rectification:create")
+    # 受控预检：归属不匹配、同抽查单已有未完结整改（存储过程 52155/52156）→ 409 而非 500。
+    inspection, caregiver = dao.require_rectification_create_scope(
+        session, actor, inspection_id=payload.inspection_id, org_id=payload.org_id,
+        caregiver_id=payload.caregiver_id)
+    if caregiver is not None:
+        _conflict_if(
+            caregiver.org_id != payload.org_id
+            or (inspection.caregiver_id is not None and inspection.caregiver_id != payload.caregiver_id),
+            "整改护工、机构或抽查对象不匹配")
+    _conflict_if(
+        session.execute(ra.build_open_rectification_count_stmt(
+            ra.rectification_table(), actor, payload.inspection_id)).scalar_one() > 0,
+        "该抽查单已存在未完结的整改单")
     rectify_id = dao.create_rectification(
         session, actor, inspection_id=payload.inspection_id, org_id=payload.org_id,
         caregiver_id=payload.caregiver_id, problem_desc=payload.problem_desc,
