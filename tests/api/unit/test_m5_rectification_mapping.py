@@ -90,19 +90,32 @@ def test_rectification_scope_guard_reads_parent_after_rbac(monkeypatch):
                       ("scope", "rectification", 7)]
 
 
-# ---------------------------------------------------------------- 权限保持空集
+
+@pytest.mark.parametrize("action", ["subsidy:pay", "rectification:create"])
 @pytest.mark.parametrize("role", sorted(ROLES))
-def test_rectification_create_is_still_denied_for_every_role(role):
+def test_civil_writes(role, action):
+    if role == "CIVIL_SUPERVISOR":
+        require(_actor(role), action)
+        return
     with pytest.raises(AccessDenied):
-        require(_actor(role), "rectification:create")
-
-
-@pytest.mark.parametrize("role", sorted(ROLES))
-def test_dao_denies_before_any_database_access(role):
-    class ExplodingSession:
-        def __getattr__(self, name):
-            raise AssertionError("RBAC 拒绝前不得访问数据库")
-
+        require(_actor(role), action)
     with pytest.raises(AccessDenied):
-        Member5DAO().create_rectification(
-            ExplodingSession(), _actor(role), inspection_id=1, org_id=2)
+        if action == "subsidy:pay":
+            Member5DAO().pay(None, _actor(role), 1, "V1")
+        else:
+            Member5DAO().create_rectification(None, _actor(role), inspection_id=1, org_id=2)
+
+
+def test_civil_writes_respect_denied_scope(monkeypatch):
+    dao = Member5DAO()
+    actor = _actor("CIVIL_SUPERVISOR")
+
+    def outside(*args, **kwargs):
+        raise AccessDenied("outside")
+
+    monkeypatch.setattr(dao, "_lock_application", outside)
+    monkeypatch.setattr(BaseDAO, "required", outside)
+    with pytest.raises(AccessDenied, match="outside"):
+        dao.pay(None, actor, 1, "V1")
+    with pytest.raises(AccessDenied, match="outside"):
+        dao.create_rectification(None, actor, inspection_id=1, org_id=2)
