@@ -42,8 +42,8 @@ BUSINESS = {
     "subsidy:community_audit": {"COMMUNITY_ADMIN"},
     "subsidy:street_audit": {"STREET_SUPERVISOR"},
     "subsidy:assign": {"COMMUNITY_ADMIN", "STREET_SUPERVISOR"},  # 入口在行锁内继续校验节点。
-    "subsidy:pay": set(),
-    "rectification:create": set(),
+    "subsidy:pay": {"CIVIL_SUPERVISOR"},
+    "rectification:create": {"CIVIL_SUPERVISOR"},
     "rectification:submit": {"ORG_MANAGER"},
     "rectification:review": {"STREET_SUPERVISOR"},
     "account:manage": {"SYS_ADMIN"},
