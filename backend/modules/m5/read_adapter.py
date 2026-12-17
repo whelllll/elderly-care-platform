@@ -153,6 +153,72 @@ def build_review_logs_stmt(logs, users, rectify_id: int):
             .order_by(logs.c.review_seq))
 
 
+# ---------------------------------------------------------------- 质量抽查（quality_inspection）
+
+#: 抽查列表投影（score_level 为计算列，随表直接返回）。
+INSPECTION_LABELS: tuple[str, ...] = (
+    "inspection_id", "object_type", "order_id", "caregiver_id", "inspect_method",
+    "inspect_source", "inspect_time", "inspector_id", "inspector_org", "score",
+    "score_level", "authenticity", "problem_tags", "inspect_result", "rectify_flag",
+    "rectify_deadline", "inspect_status", "remark",
+)
+
+
+def inspection_table():
+    return table("quality_inspection", *(column(label) for label in INSPECTION_LABELS),
+                 schema="dbo")
+
+
+def _inspections_where(insp, actor, *, object_type, inspect_result, inspect_method, keyword):
+    """抽查列表与 COUNT 的唯一 WHERE 来源（DataScope + 筛选）。"""
+    conditions = [predicate("quality_inspection", insp.c, actor)]
+    if object_type is not None:
+        conditions.append(insp.c.object_type == object_type)
+    if inspect_result is not None:
+        conditions.append(insp.c.inspect_result == inspect_result)
+    if inspect_method is not None:
+        conditions.append(insp.c.inspect_method == inspect_method)
+    if keyword:
+        pattern = f"%{keyword}%"
+        fuzzy = insp.c.problem_tags.like(pattern) | insp.c.remark.like(pattern)
+        if keyword.isdigit():
+            conditions.append(fuzzy | (insp.c.inspection_id == int(keyword)))
+        else:
+            conditions.append(fuzzy)
+    return conditions
+
+
+def build_inspections_stmt(insp, users, actor, *, page: int, page_size: int,
+                           object_type=None, inspect_result=None, inspect_method=None,
+                           keyword=None):
+    """抽查列表分页（LEFT JOIN sys_user 补抽查人姓名；按抽查时间倒序）。"""
+    return (select(*(getattr(insp, "c")), users.c.real_name.label("inspector_name"))
+            .select_from(insp.outerjoin(users, users.c.user_id == insp.c.inspector_id))
+            .where(*_inspections_where(insp, actor, object_type=object_type,
+                                       inspect_result=inspect_result,
+                                       inspect_method=inspect_method, keyword=keyword))
+            .order_by(insp.c.inspect_time.desc(), insp.c.inspection_id.desc())
+            .offset((page - 1) * page_size)
+            .limit(page_size))
+
+
+def build_inspections_count_stmt(insp, actor, *, object_type=None, inspect_result=None,
+                                 inspect_method=None, keyword=None):
+    """抽查总数：与列表完全相同的 WHERE。"""
+    return (select(func.count())
+            .select_from(insp)
+            .where(*_inspections_where(insp, actor, object_type=object_type,
+                                       inspect_result=inspect_result,
+                                       inspect_method=inspect_method, keyword=keyword)))
+
+
+def build_inspection_detail_stmt(insp, users, inspection_id: int):
+    """单条抽查详情（调用方已用 DAO 完成归属校验）。"""
+    return (select(*(getattr(insp, "c")), users.c.real_name.label("inspector_name"))
+            .select_from(insp.outerjoin(users, users.c.user_id == insp.c.inspector_id))
+            .where(insp.c.inspection_id == inspection_id))
+
+
 # ---------------------------------------------------------------- 受控冲突预检
 # （成员2 第三阶段审查：预检必须带 DataScope 谓词——范围外对象查不到，
 #  由 DAO 归属校验统一报不存在/无权，杜绝 409 差异造成越权对象探测。）
