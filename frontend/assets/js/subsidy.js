@@ -18,6 +18,8 @@
     "待整改": "warning", "整改中": "info", "待复查": "warning",
     "复查通过": "success", "复查不通过": "danger", "逾期未改": "danger",
     "通过": "success", "不通过": "danger", "部分通过": "warning",
+    "合格": "success", "基本合格": "warning", "不合格": "danger",
+    "订单": "info", "护工": "muted",
     "护工级": "info", "机构级": "danger", "护工+机构": "danger"
   };
   function badge(status) {
@@ -52,7 +54,7 @@
   var REAL = (window.__APP_CONFIG__ || {}).mode === "real";
   var DS = {
     applications: [], items: {}, rectifications: [], rect_logs: {},
-    org_blocked: [], caregiver_blocked: [], auditors: [], real: REAL
+    inspections: [], org_blocked: [], caregiver_blocked: [], auditors: [], real: REAL
   };
   function apiErr(e) {
     App.toast("[" + (e.code || "HTTP_ERROR") + "] " + (e.message || "请求失败"), "danger");
@@ -61,12 +63,14 @@
     return Promise.all([
       Api.get("/api/m5/subsidy/applications", { page: 1, page_size: 50 }),
       Api.get("/api/m5/quality/rectifications", { page: 1, page_size: 50 }),
-      Api.get("/api/m5/quality/blocks")
+      Api.get("/api/m5/quality/blocks"),
+      Api.get("/api/m5/quality/inspections", { page: 1, page_size: 50 })
     ]).then(function (rs) {
       DS.applications = rs[0].items || [];
       DS.rectifications = rs[1].items || [];
       DS.org_blocked = rs[2].org_blocked || [];
       DS.caregiver_blocked = rs[2].caregiver_blocked || [];
+      DS.inspections = rs[3].items || [];
     }, apiErr);
   }
   function loadMock() {
@@ -75,6 +79,7 @@
     DS.items = M.items;
     DS.rectifications = M.rectifications;
     DS.rect_logs = M.rect_logs;
+    DS.inspections = M.inspections || [];
     DS.org_blocked = M.org_blocked;
     DS.caregiver_blocked = M.caregiver_blocked;
     DS.auditors = M.auditors;
@@ -129,7 +134,10 @@
         "<td>" + badge(a.pay_status) + "</td>" +
         "<td>" + badge(a.progress_stage) + "</td>" +
         "<td>" + abnormal + "</td>" +
-        '<td><button class="btn btn-sm" onclick="M5.openApp(' + a.application_id + ')">详情</button></td>' +
+        "<td>" + (a.audit_status === "审核通过" && a.pay_status !== "已拨付"
+          ? '<button class="btn btn-sm btn-soft" onclick="M5.payApplication(' + a.application_id + ')">拨付</button> '
+          : "") +
+        '<button class="btn btn-sm" onclick="M5.openApp(' + a.application_id + ')">详情</button></td>' +
         "</tr>";
     }).join("") || '<tr><td colspan="10" class="table-empty">没有符合条件的申报单</td></tr>';
   }
@@ -248,7 +256,30 @@
     App.toast("审核动作已演示：" + action + "（正式调 usp_M5_AuditAdvance）", "success");
   }
   function now() { return new Date().toISOString().replace("T", " ").slice(0, 19); }
-  function refresh() { renderApps(); renderAudits(); renderRects(); renderBlocks(); markMode(); }
+
+  /* ---------- 拨付登记（POST /api/m5/subsidy/applications/{id}/payment） ---------- */
+  function payApplication(id) {
+    var a = DS.applications.filter(function (x) { return x.application_id === id; })[0];
+    if (!a) return;
+    var voucher = window.prompt("请输入拨付凭证号（已审核通过、未拨付的申报单）", "PAY-" + now().slice(0, 10).replace(/-/g, "") + "-" + id);
+    if (voucher === null) return;
+    voucher = String(voucher).trim();
+    if (!voucher) { App.toast("拨付凭证号不能为空", "danger"); return; }
+    if (REAL) {
+      Api.post("/api/m5/subsidy/applications/" + id + "/payment", { voucher_no: voucher })
+        .then(function () { return load().then(refresh); },
+              function (e) { apiErr(e); });
+      return;
+    }
+    if (a.audit_status !== "审核通过") { App.toast("仅审核通过的申报单可拨付", "danger"); return; }
+    a.pay_status = "已拨付";
+    a.pay_voucher_no = voucher;
+    a.pay_time = now();
+    refresh();
+    App.toast("拨付已登记（演示；正式走 subsidy:pay 权限）", "success");
+  }
+
+  function refresh() { renderApps(); renderAudits(); renderInsps(); renderRects(); renderBlocks(); markMode(); }
 
   /* ---------- Tab3 整改记录 ---------- */
   function filterRects() {
@@ -337,6 +368,90 @@
     }).join("") || '<tr><td colspan="6" class="table-empty">当前无受限护工</td></tr>';
   }
 
+  /* ---------- Tab5 质量抽查（GET/POST /api/m5/quality/inspections） ---------- */
+  function filterInsps() {
+    var f = document.getElementById("inspFilter");
+    if (!f) return DS.inspections;
+    var ot = f.object_type.value;
+    var ir = f.inspect_result.value;
+    var im = f.inspect_method.value;
+    var kw = f.insp_keyword.value.trim();
+    return DS.inspections.filter(function (x) {
+      if (ot && x.object_type !== ot) return false;
+      if (ir && x.inspect_result !== ir) return false;
+      if (im && x.inspect_method !== im) return false;
+      if (kw && ((x.problem_tags || "") + (x.remark || "") + x.inspection_id).indexOf(kw) < 0) return false;
+      return true;
+    });
+  }
+  function renderInsps() {
+    var body = document.getElementById("inspsBody");
+    if (!body) return;
+    var list = filterInsps();
+    document.getElementById("inspCount").textContent = "共 " + list.length + " 条";
+    body.innerHTML = list.map(function (x) {
+      var obj = x.object_type === "订单" ? "订单 #O" + x.order_id : "护工 #" + x.caregiver_id;
+      var score = x.score == null ? "-" : Number(x.score).toFixed(1) + (x.score_level ? "（" + x.score_level + "）" : "");
+      var rectify = x.rectify_flag === "Y"
+        ? '<span class="badge danger">需整改</span><span class="sub">' + esc(x.rectify_deadline || "") + "</span>"
+        : '<span class="badge success">无需整改</span>';
+      return "<tr>" +
+        '<td><span class="mono">#I' + x.inspection_id + "</span><span class='sub'>" + esc(x.inspect_status || "-") + "</span></td>" +
+        "<td>" + badge(x.object_type) + " " + esc(obj) + "</td>" +
+        "<td>" + esc(x.inspect_method) + '<span class="sub">' + esc(x.inspect_source || "-") + "</span></td>" +
+        "<td>" + score + "</td>" +
+        "<td>" + badge(x.inspect_result) + "</td>" +
+        "<td>" + rectify + "</td>" +
+        "<td>" + esc(x.inspector_name || ("#" + x.inspector_id)) + '<span class="sub">' + dt(x.inspect_time) + "</span></td>" +
+        "</tr>";
+    }).join("") || '<tr><td colspan="7" class="table-empty">没有符合条件的抽查记录</td></tr>';
+  }
+  function openInspCreate() {
+    if (!REAL) App.toast("演示模式：登记抽查需在真实模式登录 CIVIL_SUPERVISOR 账号", "warning");
+    openModal("inspCreateModal");
+  }
+  function submitInsp() {
+    var ot = document.getElementById("inspObjectType").value;
+    var oid = Number(document.getElementById("inspObjectId").value);
+    if (!oid) { App.toast("请填写对象编号（订单ID / 护工ID）", "danger"); return; }
+    var body = {
+      object_type: ot,
+      inspect_method: document.getElementById("inspMethod").value,
+      inspect_result: document.getElementById("inspResult").value,
+      score: Number(document.getElementById("inspScore").value),
+      rectify_flag: document.getElementById("inspRectifyFlag").value,
+      remark: document.getElementById("inspRemark").value.trim() || null
+    };
+    if (ot === "订单") body.order_id = oid; else body.caregiver_id = oid;
+    var source = document.getElementById("inspSource").value;
+    if (source) body.inspect_source = source;
+    var auth = document.getElementById("inspAuth").value;
+    if (auth) body.authenticity = auth;
+    var tags = document.getElementById("inspTags").value.trim();
+    if (tags) body.problem_tags = tags;
+    var deadline = document.getElementById("inspDeadline").value;
+    if (deadline) body.rectify_deadline = deadline;
+    if (REAL) {
+      Api.post("/api/m5/quality/inspections", body)
+        .then(function () { closeModal("inspCreateModal"); return load().then(refresh); },
+              function (e) { apiErr(e); });
+    } else {
+      DS.inspections.unshift({
+        inspection_id: 900 + DS.inspections.length, object_type: ot,
+        order_id: ot === "订单" ? oid : null, caregiver_id: ot === "护工" ? oid : null,
+        inspect_method: body.inspect_method, inspect_source: body.inspect_source || null,
+        inspect_time: now(), inspector_id: 0, inspector_name: "演示用户", inspector_org: "演示",
+        score: body.score, score_level: body.score >= 90 ? "优秀" : (body.score >= 75 ? "良好" : (body.score >= 60 ? "合格" : "不合格")),
+        authenticity: body.authenticity || null, problem_tags: body.problem_tags || null,
+        inspect_result: body.inspect_result, rectify_flag: body.rectify_flag,
+        rectify_deadline: body.rectify_deadline || null, inspect_status: "已完成", remark: body.remark
+      });
+      closeModal("inspCreateModal");
+      refresh();
+      App.toast("抽查记录已演示（不写库）", "success");
+    }
+  }
+
   /* ---------- 模式徽标（Mock/真实显式区分，组长 12-05 统一要求） ---------- */
   function markMode() {
     var el = document.getElementById("dataSourceMode");
@@ -354,8 +469,9 @@
   function init() {
     if (document.body.dataset.page !== "subsidy") return;
     initTabs();
-    ["appFilter", "rectFilter"].forEach(function (fid) {
+    ["appFilter", "rectFilter", "inspFilter"].forEach(function (fid) {
       var f = document.getElementById(fid);
+      if (!f) return;
       f.addEventListener("submit", function (e) { e.preventDefault(); refresh(); });
       f.addEventListener("reset", function () { setTimeout(refresh, 0); });
     });
@@ -364,8 +480,9 @@
   }
 
   window.M5 = {
-    openApp: openApp, assignAuditor: assignAuditor, audit: audit,
-    openLogs: openLogs, closeModal: closeModal, init: init
+    openApp: openApp, assignAuditor: assignAuditor, audit: audit, payApplication: payApplication,
+    openLogs: openLogs, openInspCreate: openInspCreate, submitInsp: submitInsp,
+    closeModal: closeModal, init: init
   };
   document.addEventListener("DOMContentLoaded", init);
 })();

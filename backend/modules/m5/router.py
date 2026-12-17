@@ -15,8 +15,8 @@
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
-from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from sqlalchemy import false, select
 
 from ...dependencies import CurrentPrincipal, RequestSession
 from ...pagination import PageParams, PageResult
@@ -195,6 +195,13 @@ class AuditActionRequest(BaseModel):
     action: Literal["通过", "驳回", "退回补正"]
     opinion: str | None = Field(default=None, max_length=200)
 
+    @model_validator(mode="after")
+    def _require_opinion_on_reject(self):
+        # 与 DAO audit()「驳回必须填写意见」同口径，避免 ValueError 落成 500。
+        if self.action == "驳回" and not (self.opinion and self.opinion.strip()):
+            raise ValueError("驳回必须填写意见。")
+        return self
+
 
 @router.post("/subsidy/applications/{application_id}/audit")
 def audit_application(request: Request,
@@ -212,7 +219,7 @@ def audit_application(request: Request,
 class PaymentRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    voucher_no: str = Field(max_length=30)
+    voucher_no: str = Field(min_length=1, max_length=30)
 
 
 @router.post("/subsidy/applications/{application_id}/payment")
@@ -223,6 +230,10 @@ def pay_application(request: Request,
                     actor: CurrentPrincipal,
                     dao: M5Dao):
     require(actor, "subsidy:pay")
+    # 受控状态预检（DAO 内同样校验）：非法状态 → 409 而非 500。
+    obj = dao.applications.required(session, application_id, actor)
+    _conflict_if(obj.audit_status != "审核通过" or obj.pay_status == "已拨付",
+                 "仅审核通过且未拨付的申报单可拨付")
     dao.pay(session, actor, application_id, payload.voucher_no)
     return success(request, {"application_id": application_id}, message="拨付已登记")
 
@@ -272,6 +283,98 @@ def rectification_logs(request: Request,
     return success(request, {"items": items, "total": len(items)})
 
 
+# ---------------------------------------------------------------- 二、质量抽查（查询 + 写入）
+
+class InspectionListParams(PageParams):
+    object_type: Literal["订单", "护工"] | None = None
+    inspect_result: Literal["合格", "基本合格", "不合格"] | None = None
+    inspect_method: Literal["电话回访", "上门核查", "系统稽核"] | None = None
+    keyword: str | None = Field(default=None, max_length=50)
+
+
+@router.get("/quality/inspections")
+def list_inspections(request: Request,
+                     params: Annotated[InspectionListParams, Query()],
+                     session: RequestSession,
+                     actor: CurrentPrincipal):
+    require(actor, "quality_inspection:read")
+    insp, users = ra.inspection_table(), ra.sys_user_table()
+    where_kwargs = dict(object_type=params.object_type,
+                        inspect_result=params.inspect_result,
+                        inspect_method=params.inspect_method, keyword=params.keyword)
+    total = session.execute(
+        ra.build_inspections_count_stmt(insp, actor, **where_kwargs)).scalar_one()
+    items = _rows(request, ra.build_inspections_stmt(
+        insp, users, actor, page=params.page, page_size=params.page_size,
+        **where_kwargs), session)
+    return success(request, PageResult[dict](
+        items=items, total=total, page=params.page, page_size=params.page_size))
+
+
+@router.get("/quality/inspections/{inspection_id}")
+def inspection_detail(request: Request,
+                      inspection_id: Annotated[int, Path(gt=0, le=2147483647)],
+                      session: RequestSession,
+                      actor: CurrentPrincipal,
+                      dao: M5Dao):
+    require(actor, "quality_inspection:read")
+    # 归属校验走 DAO（不存在与范围外统一拒绝，避免存在性泄露）。
+    dao.inspections.required(session, inspection_id, actor)
+    insp, users = ra.inspection_table(), ra.sys_user_table()
+    rows = _rows(request, ra.build_inspection_detail_stmt(insp, users, inspection_id), session)
+    return success(request, rows[0] if rows else {})
+
+
+class InspectionCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    object_type: Literal["订单", "护工"]
+    order_id: int | None = Field(default=None, gt=0)
+    caregiver_id: int | None = Field(default=None, gt=0)
+    inspect_method: Literal["电话回访", "上门核查", "系统稽核"]
+    inspect_source: Literal["系统随机", "投诉转办", "专项整治"] | None = None
+    inspect_result: Literal["合格", "基本合格", "不合格"]
+    score: float | None = Field(default=None, ge=0, le=100)
+    authenticity: Literal["真实", "部分真实", "不真实"] | None = None
+    problem_tags: str | None = Field(default=None, max_length=100)
+    rectify_flag: Literal["Y", "N"] = "N"
+    rectify_deadline: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    inspect_status: Literal["待核查", "已完成", "已作废"] = "已完成"
+    remark: str | None = Field(default=None, max_length=200)
+
+    @model_validator(mode="after")
+    def _check_target(self):
+        # 与 CK_M5_insp_object_exclusive / CK_M5_insp_deadline 同口径的前置校验，
+        # 避免把数据库 CHECK 冲突当 500 抛给前端。
+        if self.object_type == "订单":
+            if self.order_id is None or self.caregiver_id is not None:
+                raise ValueError("object_type=订单 时必须且只能提供 order_id。")
+        elif self.caregiver_id is None or self.order_id is not None:
+            raise ValueError("object_type=护工 时必须且只能提供 caregiver_id。")
+        if self.rectify_flag == "Y" and not self.rectify_deadline:
+            raise ValueError("rectify_flag=Y 时必须提供 rectify_deadline。")
+        return self
+
+
+@router.post("/quality/inspections")
+def create_inspection(request: Request,
+                      payload: InspectionCreateRequest,
+                      session: RequestSession,
+                      actor: CurrentPrincipal,
+                      dao: M5Dao):
+    # quality_inspection:write 仅授予 CIVIL_SUPERVISOR（roles.py），抽查对象归属由 DAO 校验。
+    require(actor, "quality_inspection:write")
+    inspection_id = dao.create_inspection(
+        session, actor, object_type=payload.object_type,
+        order_id=payload.order_id, caregiver_id=payload.caregiver_id,
+        inspect_method=payload.inspect_method, inspect_source=payload.inspect_source,
+        inspect_result=payload.inspect_result, score=payload.score,
+        authenticity=payload.authenticity, problem_tags=payload.problem_tags,
+        rectify_flag=payload.rectify_flag, rectify_deadline=payload.rectify_deadline,
+        inspect_status=payload.inspect_status, remark=payload.remark)
+    return success(request, {"inspection_id": inspection_id}, message="抽查记录已登记")
+
+
 # ---------------------------------------------------------------- 二、质量监管（写入）
 
 class RectificationCreateRequest(BaseModel):
@@ -293,8 +396,21 @@ def create_rectification(request: Request,
                          dao: M5Dao):
     # rectify_scope 由稽核单对象类型推导（DAO/存储过程），restrict_flag 由库层
     # 逻辑管理——Router 不传，与 Member5DAO.create_rectification 签名严格对齐。
-    # 注：该动作授权当前为空集（roles.py），任何角色 403；授权口径待组长统一确认。
+    # 授权口径（组长 2026-12-17 统一确认）：rectification:create 授予 CIVIL_SUPERVISOR。
     require(actor, "rectification:create")
+    # 受控预检：归属不匹配、同抽查单已有未完结整改（存储过程 52155/52156）→ 409 而非 500。
+    inspection, caregiver = dao.require_rectification_create_scope(
+        session, actor, inspection_id=payload.inspection_id, org_id=payload.org_id,
+        caregiver_id=payload.caregiver_id)
+    if caregiver is not None:
+        _conflict_if(
+            caregiver.org_id != payload.org_id
+            or (inspection.caregiver_id is not None and inspection.caregiver_id != payload.caregiver_id),
+            "整改护工、机构或抽查对象不匹配")
+    _conflict_if(
+        session.execute(ra.build_open_rectification_count_stmt(
+            ra.rectification_table(), actor, payload.inspection_id)).scalar_one() > 0,
+        "该抽查单已存在未完结的整改单")
     rectify_id = dao.create_rectification(
         session, actor, inspection_id=payload.inspection_id, org_id=payload.org_id,
         caregiver_id=payload.caregiver_id, problem_desc=payload.problem_desc,
@@ -316,6 +432,11 @@ def submit_rectification(request: Request,
                          actor: CurrentPrincipal,
                          dao: M5Dao):
     require(actor, "rectification:submit")
+    # 受控状态预检：归属校验 + 仅 待整改/整改中/逾期未改/复查不通过 可提交（与 ⑧ 同口径），
+    # 非法状态返回 409，避免 DAO ValueError 落成 500。并发下仍由 ⑧ 内 UPDLOCK 重读兜底。
+    obj = dao.rectifications.required(session, rectify_id, actor)
+    _conflict_if(obj.rectify_status not in ("待整改", "整改中", "逾期未改", "复查不通过"),
+                 "当前状态不允许提交整改")
     dao.submit_rectification(session, actor, rectify_id, payload.submit_note)
     return success(request, {"rectify_id": rectify_id}, message="整改已提交")
 
@@ -335,8 +456,11 @@ def review_rectification(request: Request,
                          actor: CurrentPrincipal,
                          dao: M5Dao):
     # 复查仅允许「待复查」（52162）、结论唯一写入路径=存储过程（旁路直改 52177），
-    # 语义校验全部在库层，路由不重复。
+    # 语义校验全部在库层，路由不重复；这里只做受控状态预检（非待复查 → 409 而非 500）。
     require(actor, "rectification:review")
+    obj = dao.rectifications.required(session, rectify_id, actor)
+    _conflict_if(obj.rectify_status != "待复查" or obj.submit_time is None,
+                 "复查仅允许待复查状态")
     dao.review_rectification(session, actor, rectify_id,
                              review_result=payload.review_result, remark=payload.remark)
     return success(request, {"rectify_id": rectify_id}, message="复查结论已登记")

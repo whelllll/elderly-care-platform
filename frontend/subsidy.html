@@ -15,7 +15,7 @@
         <div class="page-head">
           <div>
             <h1>补贴与质量</h1>
-            <p>补贴申报 · 审核流转 · 整改复查留痕 · 机构/护工限制看板 · 页面归属：成员5</p>
+            <p>补贴申报 · 审核流转 · 拨付登记 · 质量抽查 · 整改复查留痕 · 机构/护工限制看板 · 页面归属：成员5</p>
             <p id="dataSourceMode"></p>
           </div>
           <div class="page-actions">
@@ -27,6 +27,7 @@
         <div class="tabs" id="subsidyTabs">
           <button class="tab active" data-tab="apps">补贴申报</button>
           <button class="tab" data-tab="audits">审核任务</button>
+          <button class="tab" data-tab="inspections">质量抽查</button>
           <button class="tab" data-tab="rects">整改记录</button>
           <button class="tab" data-tab="blocks">限制看板</button>
         </div>
@@ -127,6 +128,36 @@
             </table>
           </div>
         </section>
+        <!-- ===== Tab5 质量抽查（quality_inspection，GET/POST /api/m5/quality/inspections） ===== -->
+        <section class="card hidden" data-tabpanel="inspections">
+          <div class="card-head">
+            <div><h3>质量抽查记录</h3><div class="sub">dbo.quality_inspection · 对象为订单或护工（互斥）；登记权限：CIVIL_SUPERVISOR</div></div>
+            <button class="btn btn-primary btn-sm" onclick="M5.openInspCreate()">+ 登记抽查</button>
+          </div>
+          <form class="filter-bar" id="inspFilter">
+            <select name="object_type"><option value="">全部对象</option><option>订单</option><option>护工</option></select>
+            <select name="inspect_result"><option value="">全部结论</option><option>合格</option><option>基本合格</option><option>不合格</option></select>
+            <select name="inspect_method"><option value="">全部方式</option><option>电话回访</option><option>上门核查</option><option>系统稽核</option></select>
+            <input name="insp_keyword" placeholder="问题标签 / 备注 / 抽查单号">
+            <button class="btn btn-soft" type="submit">查询</button>
+            <button class="btn" type="button" onclick="document.getElementById('inspFilter').reset()">重置</button>
+            <span class="spacer"></span>
+            <span class="small muted" id="inspCount"></span>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>抽查单</th><th>对象</th><th>方式/来源</th><th>得分/等级</th>
+                <th>结论</th><th>需整改</th><th>抽查人/时间</th>
+              </tr></thead>
+              <tbody id="inspsBody"></tbody>
+            </table>
+          </div>
+          <div class="page-foot" style="padding:12px 16px;margin:0;">
+            <span>规则：不合格/基本合格可标记 rectify_flag=Y 并设整改期限；整改单由「整改记录」Tab 的提交/复查流程闭环</span>
+            <div class="pagination"><button class="active">1</button></div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -172,6 +203,43 @@
       <div class="modal-foot">
         <span class="small muted" id="logNote" style="margin-right:auto;"></span>
         <button class="btn" onclick="M5.closeModal('logModal')">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 登记抽查弹窗（POST /api/m5/quality/inspections，CIVIL_SUPERVISOR） ===== -->
+  <div class="modal-backdrop" id="inspCreateModal">
+    <div class="modal" style="max-width:640px;">
+      <div class="modal-head">
+        <h3>登记质量抽查</h3>
+        <button class="icon-btn" onclick="M5.closeModal('inspCreateModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label>抽查对象类型</label>
+            <select id="inspObjectType"><option value="订单">订单</option><option value="护工">护工</option></select></div>
+          <div class="field"><label>对象编号（订单ID / 护工ID）</label>
+            <input id="inspObjectId" type="number" min="1" placeholder="与对象类型对应，只填一个"></div>
+          <div class="field"><label>抽查方式</label>
+            <select id="inspMethod"><option>上门核查</option><option>电话回访</option><option>系统稽核</option></select></div>
+          <div class="field"><label>抽查来源</label>
+            <select id="inspSource"><option value="">（不填）</option><option>系统随机</option><option>投诉转办</option><option>专项整治</option></select></div>
+          <div class="field"><label>抽查结论</label>
+            <select id="inspResult"><option>合格</option><option>基本合格</option><option>不合格</option></select></div>
+          <div class="field"><label>得分（0-100）</label><input id="inspScore" type="number" min="0" max="100" step="0.1" value="90"></div>
+          <div class="field"><label>真实性</label>
+            <select id="inspAuth"><option value="">（不填）</option><option>真实</option><option>部分真实</option><option>不真实</option></select></div>
+          <div class="field"><label>问题标签</label><input id="inspTags" maxlength="100" placeholder="如：服务记录不完整"></div>
+          <div class="field"><label>需整改</label>
+            <select id="inspRectifyFlag"><option value="N">否</option><option value="Y">是</option></select></div>
+          <div class="field"><label>整改期限（需整改时必填）</label><input id="inspDeadline" type="date"></div>
+          <div class="field full"><label>备注</label><input id="inspRemark" maxlength="200"></div>
+        </div>
+        <p class="small muted" style="margin:6px 0 0;">抽查人/监管单位由后端登录身份与审核单位配置生成，前端不传；仅 CIVIL_SUPERVISOR 可登记。</p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="M5.closeModal('inspCreateModal')">取消</button>
+        <button class="btn btn-primary" onclick="M5.submitInsp()">提交登记</button>
       </div>
     </div>
   </div>

@@ -63,6 +63,13 @@ window.MOCK_M5 = {
     5: []
   },
 
+  /* ---- 质量抽查（quality_inspection 口径） ---- */
+  inspections: [
+    { inspection_id: 1, object_type: "订单", order_id: 9001, caregiver_id: null, inspect_method: "电话回访", inspect_source: "系统随机", inspect_time: "2026-12-01 10:00:00", inspector_id: 4, inspector_name: "民政监管员", inspector_org: "海淀区民政局监管科", score: 92.0, score_level: "优秀", authenticity: "真实", problem_tags: null, inspect_result: "合格", rectify_flag: "N", rectify_deadline: null, inspect_status: "已完成", remark: "服务记录完整" },
+    { inspection_id: 2, object_type: "护工", order_id: null, caregiver_id: 5, inspect_method: "上门核查", inspect_source: "投诉转办", inspect_time: "2026-11-28 09:30:00", inspector_id: 4, inspector_name: "民政监管员", inspector_org: "海淀区民政局监管科", score: 58.0, score_level: "不合格", authenticity: "部分真实", problem_tags: "签到定位缺失", inspect_result: "不合格", rectify_flag: "Y", rectify_deadline: "2026-12-05", inspect_status: "已完成", remark: "已生成整改单" },
+    { inspection_id: 3, object_type: "订单", order_id: 9003, caregiver_id: null, inspect_method: "系统稽核", inspect_source: "专项整治", inspect_time: "2026-11-26 15:00:00", inspector_id: 4, inspector_name: "民政监管员", inspector_org: "海淀区民政局监管科", score: 78.0, score_level: "良好", authenticity: "部分真实", problem_tags: "服务记录不完整", inspect_result: "基本合格", rectify_flag: "N", rectify_deadline: null, inspect_status: "已完成", remark: null }
+  ],
+
   /* ---- 限制看板（vw_M5_OrgBlocked / vw_M5_CaregiverBlocked 口径） ---- */
   org_blocked: [
     { org_id: 1, org_name: "阳光社区养老服务中心", blocked_count: 2, earliest_deadline: "2026-12-06", latest_deadline: "2026-12-08", latest_problem: "服务质量抽查不达标（拒绝对话）" },
