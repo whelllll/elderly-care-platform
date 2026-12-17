@@ -83,13 +83,13 @@ Runtime 也会在读取数据库 URL 前拒绝 multiprocessing 派生进程（�
 | 项 | 状态 |
 | --- | --- |
 | `/api/common/login`、`/me`、`/logout` | 已实现HTTP契约与Session集成；真实账号及数据库尚未验收 |
-| 业务路由 | M1、M2、M3 只读查询、M5 已接入，M4 业务接口待交付 |
+| 业务路由 | M1、M2、M3、M4、M5 已接入（M4 为设备/体征/事件查询及事件登记/接单/闭环） |
 | `CORSMiddleware` | 已接线，非空origins时启用 |
 
 启用未实现的模块会得到明确错误而不是 404：
 
 ```text
-backend.runtime.RuntimeConfigurationError: 模块 'm4' 尚无路由实现，不能启用；已实现模块：['common', 'm1', 'm2', 'm3', 'm5']
+backend.runtime.RuntimeConfigurationError: 模块 'm4' 尚无路由实现，不能启用（旧版本示例）；当前可用模块：['common', 'm1', 'm2', 'm3', 'm4', 'm5']
 ```
 
 ### server profile 的失败语义（进程/替身测试，不等于真实库验收）
