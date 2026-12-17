@@ -294,7 +294,7 @@ def test_block_board_statements_apply_data_scope():
     assert "org_id" in str(manager_scoped.whereclause)
 
 
-# ---------------------------------------------------------------- 创建整改未开放
+# ---------------------------------------------------------------- 创建整改权限
 @pytest.mark.parametrize("body", [
     {**RECTIFICATION_BODY, "rectify_scope": "legacy"},
     {**RECTIFICATION_BODY, "restrict_flag": "Y"},
@@ -304,15 +304,6 @@ def test_rectification_create_rejects_inconsistent_request(body):
     response = _post(StubDAO(events), CIVIL_SUPERVISOR, StubSession(events),
                      "/api/m5/quality/rectifications", body)
     assert response.status_code == 422
-    assert events == []
-
-
-def test_rectification_create_is_denied_before_dao_even_with_valid_body():
-    events = []
-    response = _post(StubDAO(events), CIVIL_SUPERVISOR, StubSession(events),
-                     "/api/m5/quality/rectifications", RECTIFICATION_BODY)
-    assert response.status_code == 403
-    assert response.json()["code"] == "ACCESS_DENIED"
     assert events == []
 
 
@@ -326,14 +317,14 @@ def test_latest_contract_rejects_client_restrict_flag():
     assert events == []
 
 
-def test_rectification_create_denied_for_every_role():
+def test_rectification_create_denied_for_non_civil_roles():
     for role, binding in (("COMMUNITY_ADMIN", {"org_id": 21}),
                           ("ELDER", {"elder_id": 11}),
                           ("FAMILY", {"elder_id": 11}),
                           ("CAREGIVER", {"caregiver_id": 31}),
                           ("ORG_MANAGER", {"org_id": 21}),
                           ("STREET_SUPERVISOR", {}),
-                          ("CIVIL_SUPERVISOR", {}),
+
                           ("SYS_ADMIN", {})):
         actor = Principal(500, f"{role.lower()}_user", role, **binding)
         events = []
@@ -341,3 +332,26 @@ def test_rectification_create_denied_for_every_role():
                          "/api/m5/quality/rectifications", RECTIFICATION_BODY)
         assert response.status_code == 403, role
         assert events == [], role
+
+
+@pytest.mark.parametrize("payment", [True, False])
+@pytest.mark.parametrize("outside", [True, False])
+def test_civil_write_scope(payment, outside):
+    events = []
+
+    class ScopedDAO(StubDAO):
+        def pay(self, session, actor, application_id, voucher_no):
+            if outside:
+                raise AccessDenied("范围外")
+            events.append(voucher_no)
+
+        def create_rectification(self, session, actor, **kwargs):
+            if outside:
+                raise AccessDenied("范围外")
+            return super().create_rectification(session, actor, **kwargs)
+
+    path, body = (("/api/m5/subsidy/applications/1/payment", {"voucher_no": "V001"})
+                  if payment else ("/api/m5/quality/rectifications", RECTIFICATION_BODY))
+    response = _post(ScopedDAO(events), CIVIL_SUPERVISOR, StubSession(events), path, body)
+    assert response.status_code == (403 if outside else 200)
+    assert len(events) == (0 if outside else 1)

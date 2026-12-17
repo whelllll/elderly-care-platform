@@ -23,7 +23,7 @@ MAX_LIFETIME_SECONDS = 28800
 
 # CORS 默认值：只放行本项目前端实际使用的三个方法与两个头。
 # 不提供 "*" 默认，也不在配置里允许 "*"——通配会把来源限制整个作废。
-DEFAULT_CORS_METHODS = ("GET", "POST", "OPTIONS")
+DEFAULT_CORS_METHODS = ("GET", "POST", "PATCH", "OPTIONS")
 DEFAULT_CORS_HEADERS = ("Authorization", "Content-Type")
 ALLOWED_CORS_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"})
 
