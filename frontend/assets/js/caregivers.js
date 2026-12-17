@@ -159,9 +159,17 @@
         }
         form.append(errorBox, grid); $('dialog-body').replaceChildren(form);
         const save = el('button', '保存', 'btn btn-primary'); save.type = 'submit'; save.setAttribute('form', form.id);
+        const communityMissing = r === 'caregivers' && (!options.communities.length || Boolean(options.communityError));
+        const communityBlocked = communityMissing && id == null;
+        if (communityBlocked) { errorBox.textContent = options.communityError || '标准社区目录为空，暂不能保存护工，请联系接口负责人'; save.disabled = true; }
+        if (communityMissing && id != null) {
+          const area = form.elements.service_area;
+          area.replaceChildren(new Option(item.service_area, item.service_area)); area.disabled = true;
+          errorBox.textContent = '标准社区目录不可用：原社区只读保留，本次仅可修改其他字段。';
+        }
         $('dialog-foot').replaceChildren(button('取消', closeDialog), save);
         form.addEventListener('submit', async e => {
-          e.preventDefault(); if (submitting || !form.reportValidity()) return;
+          e.preventDefault(); if (communityBlocked || submitting || !form.reportValidity()) return;
           const body = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()]));
           if (Object.values(body).some(v => !v)) { errorBox.textContent = '必填项不能只包含空格。'; return; }
           if (r === 'caregivers') body.org_id = Number(body.org_id);
