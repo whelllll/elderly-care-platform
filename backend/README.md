@@ -1,7 +1,7 @@
 # 公共 FastAPI 后端
 
 > 2026-12-14 整合分支更新：已合入公共异常传播修复、M1、M2、M3 只读接口、
-> M5 最新业务接口及前端适配，并登记 common/m1/m2/m3/m5。
+> M5 最新业务接口及前端适配，并登记 common/m1/m2/m3/m4/m5。
 > 下文“公共 PR 不含业务路由”等描述是原公共交付范围，不能作为当前整合分支的模块清单。
 > 统一启动、来源版本、测试结果和未完成项见 [整合说明](INTEGRATION-20261214.md)。
 
@@ -40,9 +40,9 @@ python -m uvicorn backend.app:create_app --factory --host 127.0.0.1 --port 8000 
 ```powershell
 $env:ELDERCARE_API_PROFILE = 'server'
 $env:ELDERCARE_DATABASE_URL = 'mssql+pyodbc://<user>:<password>@<host>:1433/<BusinessDb>?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes'
-$env:ELDERCARE_ENABLED_MODULES = 'common,m1,m2,m3,m5'
+$env:ELDERCARE_ENABLED_MODULES = 'common,m1,m2,m3,m4,m5'
 $env:ELDERCARE_CORS_ORIGINS = 'http://127.0.0.1:8090'
-$env:ELDERCARE_CORS_ALLOW_METHODS = 'GET,POST,PUT,OPTIONS'
+$env:ELDERCARE_CORS_ALLOW_METHODS = 'GET,POST,PUT,PATCH,OPTIONS'
 # 可选：审核单位名称（服务端配置，决定 Principal.audit_org，绝不接受客户端提交）
 # $env:ELDERCARE_ORGANIZATION_NAMES_FILE = 'C:\cfg\organization_names.json'
 
@@ -57,7 +57,7 @@ python -m backend.server --host 127.0.0.1 --port 8000
 | --- | --- | --- |
 | `ELDERCARE_API_PROFILE` | `bootstrap` | 只接受 `bootstrap` / `test` / `server` |
 | `ELDERCARE_DATABASE_URL` | 无 | **server 必填**；只支持 `mssql+pyodbc`，拒绝系统库（master/tempdb/model/msdb） |
-| `ELDERCARE_ENABLED_MODULES` | 空 | 已登记 common、m1、m2、m3、m5，留空不挂载模块 |
+| `ELDERCARE_ENABLED_MODULES` | 空 | 已登记 common、m1、m2、m3、m4、m5，留空不挂载模块 |
 | `ELDERCARE_ORGANIZATION_NAMES_FILE` | 无 | 见上 |
 | `ELDERCARE_CORS_ORIGINS` | 空 | 中间件已接线；非空时启用精确来源白名单，见下 |
 | `ELDERCARE_SESSION_IDLE_SECONDS` | 1800 | 空闲期限，上限 1800 |
@@ -83,14 +83,10 @@ Runtime 也会在读取数据库 URL 前拒绝 multiprocessing 派生进程（�
 | 项 | 状态 |
 | --- | --- |
 | `/api/common/login`、`/me`、`/logout` | 已实现HTTP契约与Session集成；真实账号及数据库尚未验收 |
-| 业务路由 | M1、M2、M3 只读查询、M5 已接入，M4 业务接口待交付 |
+| 业务路由 | M1、M2、M3、M4、M5 已接入 |
 | `CORSMiddleware` | 已接线，非空origins时启用 |
 
-启用未实现的模块会得到明确错误而不是 404：
-
-```text
-backend.runtime.RuntimeConfigurationError: 模块 'm4' 尚无路由实现，不能启用；已实现模块：['common', 'm1', 'm2', 'm3', 'm5']
-```
+启用 m4 后，设备、体征和事件接口挂载在 /api/m4 下，均要求 Bearer 认证。
 
 ### server profile 的失败语义（进程/替身测试，不等于真实库验收）
 
@@ -215,7 +211,7 @@ E2-A 已实现独立 `BusinessConflict` / `ConflictPolicy`：原因码按 M1–M
 
 ```ini
 ELDERCARE_CORS_ORIGINS=http://localhost:8090,http://127.0.0.1:8090
-ELDERCARE_CORS_ALLOW_METHODS=GET,POST,OPTIONS            # 默认值
+ELDERCARE_CORS_ALLOW_METHODS=GET,POST,PUT,PATCH,OPTIONS  # 联调示例
 ELDERCARE_CORS_ALLOW_HEADERS=Authorization,Content-Type  # 默认值
 ```
 

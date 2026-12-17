@@ -88,7 +88,8 @@ def test_missing_database_url_message_names_the_variable(monkeypatch):
     assert caught.value.__context__ is None
 
 
-def test_unimplemented_module_error_is_not_flattened():
+def test_unimplemented_module_error_is_not_flattened(monkeypatch):
+    monkeypatch.setattr("backend.module_index.available_providers", lambda: {})
     with pytest.raises(RuntimeConfigurationError, match="尚无路由实现"):
         create_app(Settings(profile="server", enabled_modules=("m4",)))
 

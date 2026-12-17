@@ -23,7 +23,7 @@ def integrated_client(monkeypatch):
     runtime = Runtime(Database(), sessions=object())
     monkeypatch.setattr(runtime_factory, "build_runtime", lambda settings: runtime)
     app = create_app(Settings(profile="server", enabled_modules=(
-        "common", "m1", "m2", "m3", "m5")))
+        "common", "m1", "m2", "m3", "m4", "m5")))
     with TestClient(app, raise_server_exceptions=False) as client:
         yield client
 
@@ -45,7 +45,27 @@ def test_openapi_includes_all_delivered_modules(integrated_client):
     assert "post" in paths["/api/m2/orders/{order_id}/complete"]
     assert "get" in paths["/api/m3/work-records"]
     assert "post" in paths["/api/m5/quality/rectifications/{rectify_id}/review"]
-    assert not any(path.startswith("/api/m4/") for path in paths)
+    assert {(method, path) for path, operations in paths.items()
+            if path.startswith("/api/m4/") for method in operations} == set(M4_ROUTES)
+
+
+M4_ROUTES = [
+    ("get", "/api/m4/elders/{elder_id}/devices"),
+    ("get", "/api/m4/elders/{elder_id}/vitals"),
+    ("get", "/api/m4/elders/{elder_id}/events"),
+    ("get", "/api/m4/events/{event_id}"),
+    ("post", "/api/m4/events"),
+    ("post", "/api/m4/events/{event_id}/accept"),
+    ("post", "/api/m4/events/{event_id}/close"),
+    ("post", "/api/m4/elders/{elder_id}/vitals"),
+]
+
+
+@pytest.mark.parametrize("method,path", M4_ROUTES)
+def test_m4_requires_authentication(integrated_client, method, path):
+    response = integrated_client.request(method, path.format(elder_id=1, event_id=1))
+    assert response.status_code == 401
+    assert response.json()["code"] == "AUTHENTICATION_REQUIRED"
 
 
 def test_configured_cors_accepts_m1_edit(integrated_client, monkeypatch):
