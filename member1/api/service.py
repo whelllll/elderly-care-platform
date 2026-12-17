@@ -1,5 +1,6 @@
 """复用已有DAO权限、数据范围和写入校验，不创建模型或自行提交。"""
 from sqlalchemy import func, or_, select
+from persistence_python.errors import AccessDenied
 from persistence_python.member1_dao import Member1DAO
 
 ELDER_FIELDS = "elder_id elder_name id_card_no birth_date address community_name guardian_name guardian_phone is_living_alone is_disabled is_low_income archive_status".split()
@@ -56,3 +57,30 @@ class ElderService:
 
     def update(self, session, actor, elder_id, data):
         return row(self.dao.elders.update(session, elder_id, actor, **data.model_dump()), ELDER_FIELDS)
+
+    def delete(self, session, actor, elder_id):
+        self.dao.elders.delete(session, elder_id, actor)
+        return {"elder_id": elder_id}
+
+    def create_assessment(self, session, actor, elder_id, data):
+        self.dao.elders.required(session, elder_id, actor)
+        assessment = self.dao.assessments.add(session, {
+            "elder_id": elder_id, **data.model_dump(),
+        }, actor)
+        return row(assessment, ASSESSMENT_FIELDS)
+
+    def require_assessment(self, session, actor, elder_id, assessment_id):
+        self.dao.elders.required(session, elder_id, actor)
+        assessment = self.dao.assessments.required(session, assessment_id, actor)
+        if assessment.elder_id != elder_id:
+            raise AccessDenied("记录不存在或不在当前数据范围。")
+
+    def update_assessment(self, session, actor, elder_id, assessment_id, data):
+        self.require_assessment(session, actor, elder_id, assessment_id)
+        assessment = self.dao.assessments.update(session, assessment_id, actor, **data.model_dump())
+        return row(assessment, ASSESSMENT_FIELDS)
+
+    def delete_assessment(self, session, actor, elder_id, assessment_id):
+        self.require_assessment(session, actor, elder_id, assessment_id)
+        self.dao.assessments.delete(session, assessment_id, actor)
+        return {"assessment_id": assessment_id}

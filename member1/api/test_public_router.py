@@ -20,6 +20,7 @@ from backend.runtime import Runtime
 from persistence_python.errors import AccessDenied, AuthenticationError
 from persistence_python.permissions import Principal
 from member1.api.public_router import get_elder_service, provider
+from member1.api.service import ElderService
 
 DATA = dict(elder_name="合成老人", id_card_no="11010119400101001X",
             birth_date="1940-01-01", address="阳光社区-合成住宅", community_name="阳光社区")
@@ -234,7 +235,7 @@ def test_unavailable_runtime_is_503(harness):
 
 
 def test_unsupported_method_keeps_http_405(harness):
-    r = harness.client.delete(URL+"/987", headers=harness.headers)
+    r = harness.client.patch(URL+"/987", headers=harness.headers)
     assert r.status_code == 405 and r.json()["code"] == "VALIDATION_ERROR"
 
 
@@ -245,11 +246,62 @@ def test_shared_success_code_is_not_hardcoded(harness):
     assert r.json()["code"] == "TEST_SUCCESS"
 
 
-def test_openapi_has_six_operations_and_combined_filter_fields(harness):
+def test_openapi_has_crud_and_combined_filter_fields(harness):
     paths = harness.client.get("/openapi.json").json()["paths"]
     assert set(paths[URL]) == {"get", "post"}
-    assert set(paths[URL+"/{elder_id}"]) == {"get", "put"}
+    assert set(paths[URL+"/{elder_id}"]) == {"get", "put", "delete"}
     assert {p["name"] for p in paths[URL]["get"]["parameters"]} == {
         "page", "page_size", "keyword", "status", "community_name"}
     assert "/api/m1/elders/{elder_id}/assessments" in paths
     assert "/api/m1/elders/{elder_id}/care-plans" in paths
+
+
+ASSESSMENT = dict(scale_type="ADL", score="88.25", ability_level="轻度失能",
+                  assessor_name="合成评估员", assessment_date="2026-12-17", valid_until="2027-12-17")
+
+
+def test_assessment_writes_pass_scoped_ids_and_strict_data(harness):
+    h = harness
+    h.service.create_assessment.return_value = h.service.update_assessment.return_value = {"assessment_id": 18}
+    h.service.delete_assessment.return_value = {"assessment_id": 18}
+    base = URL + "/987/assessments"
+    assert h.client.post(base, headers=h.headers, json=ASSESSMENT).status_code == 201
+    assert h.client.put(base+"/18", headers=h.headers, json=ASSESSMENT).status_code == 200
+    assert h.client.delete(base+"/18", headers=h.headers).status_code == 200
+    assert h.service.update_assessment.call_args.args[:4] == (h.session, ADMIN, 987, 18)
+    assert h.service.update_assessment.call_args.args[4].model_dump(mode="json") == ASSESSMENT
+    h.service.delete_assessment.assert_called_once_with(h.session, ADMIN, 987, 18)
+    assert h.events.count("commit") == 3
+
+
+@pytest.mark.parametrize("invalid", [
+    {"elder_id": 1}, {"score":"10000"}, {"score":"12.345"}, {"valid_until":"2026-01-01"},
+])
+def test_assessment_writes_reject_invalid_values(harness, invalid):
+    h = harness
+    r = h.client.post(URL+"/987/assessments", headers=h.headers, json={**ASSESSMENT, **invalid})
+    assert r.status_code == 422 and not h.service.mock_calls
+
+
+def test_assessment_write_denied_to_family(harness):
+    h = harness
+    h.actor = Principal(9, "offline-family", "FAMILY", elder_id=987)
+    r = h.client.delete(URL+"/987/assessments/18", headers=h.headers)
+    assert r.status_code == 403 and not h.service.mock_calls
+
+
+def test_assessment_cannot_be_deleted_via_other_parent():
+    service = ElderService()
+    service.dao = Mock()
+    service.dao.assessments.required.return_value = SimpleNamespace(elder_id=2)
+    with pytest.raises(AccessDenied):
+        service.delete_assessment(object(), ADMIN, elder_id=1, assessment_id=18)
+    service.dao.assessments.delete.assert_not_called()
+
+
+def test_delete_with_dependent_rows_rolls_back(harness):
+    h = harness
+    h.service.delete.side_effect = IntegrityError("SQL secret", {}, Exception("FK"))
+    response = h.client.delete(URL+"/987", headers=h.headers)
+    assert response.status_code == 409 and "SQL secret" not in response.text
+    assert h.events[-2:] == ["rollback", "close"]

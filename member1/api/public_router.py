@@ -14,7 +14,7 @@ from backend.pagination import PageParams, PageResult
 from backend.registry import RouterProvider
 from backend.responses import success
 from persistence_python.permissions import require
-from .schemas import ElderCreate, ElderUpdate
+from .schemas import AssessmentFields, ElderCreate, ElderUpdate
 from .service import ElderService
 
 
@@ -32,6 +32,7 @@ def get_elder_service():
 
 Service = Annotated[ElderService, Depends(get_elder_service)]
 ElderId = Annotated[int, Path(gt=0, le=2147483647)]
+AssessmentId = Annotated[int, Path(gt=0, le=2147483647)]
 router = APIRouter()
 
 
@@ -91,6 +92,39 @@ def update_elder(request: Request, elder_id: ElderId, data: ElderUpdate,
         return success(request, service.update(session, actor, elder_id, data))
     except IntegrityError:
         raise HTTPException(409) from None
+
+
+@router.delete("/elders/{elder_id}")
+def delete_elder(request: Request, elder_id: ElderId, session: RequestSession,
+                 actor: CurrentPrincipal, service: Service):
+    require(actor, "elder_profile:write")
+    try:
+        # 保留 FK 的 NO ACTION，已有业务关联时拒绝整笔删除。
+        return success(request, service.delete(session, actor, elder_id))
+    except IntegrityError:
+        raise HTTPException(409) from None
+
+
+@router.post("/elders/{elder_id}/assessments", status_code=201)
+def create_assessment(request: Request, elder_id: ElderId, data: AssessmentFields,
+                      session: RequestSession, actor: CurrentPrincipal, service: Service):
+    require(actor, "ability_assessment:write")
+    return success(request, service.create_assessment(session, actor, elder_id, data))
+
+
+@router.put("/elders/{elder_id}/assessments/{assessment_id}")
+def update_assessment(request: Request, elder_id: ElderId, assessment_id: AssessmentId,
+                      data: AssessmentFields, session: RequestSession,
+                      actor: CurrentPrincipal, service: Service):
+    require(actor, "ability_assessment:write")
+    return success(request, service.update_assessment(session, actor, elder_id, assessment_id, data))
+
+
+@router.delete("/elders/{elder_id}/assessments/{assessment_id}")
+def delete_assessment(request: Request, elder_id: ElderId, assessment_id: AssessmentId,
+                      session: RequestSession, actor: CurrentPrincipal, service: Service):
+    require(actor, "ability_assessment:write")
+    return success(request, service.delete_assessment(session, actor, elder_id, assessment_id))
 
 
 # 前缀由公共注册层拼接成 /api/m1；保留默认 require_auth=True。

@@ -8,6 +8,7 @@
     "'": '&#39;'
   } [c]));
   const api = window.M2_MODE === 'api';
+  const canCreate = () => !api || window.Api?.can('order:create') || !App.isRealMode?.();
   let page = 1,
     total = 0,
     version = 0;
@@ -82,6 +83,7 @@
     load();
   };
   window.openCreateOrder = async () => {
+    if (!canCreate()) return;
     try {
       const elders = api ? (await request('/api/m1/elders?status=正常&page_size=200')).items : orders.map((o, i) => ({
         elder_id: 2001 + i,
@@ -93,12 +95,21 @@
       }];
       document.getElementById('newOrderElder').innerHTML = elders.map(e => `<option value="${Number(e.elder_id)}">${esc(e.elder_name)}</option>`).join('');
       document.getElementById('newOrderService').innerHTML = services.map(s => `<option value="${Number(s.service_id)}">${esc(s.service_name)}</option>`).join('');
+      if (!elders.length || !services.length) {
+        App.toast('当前没有可下单的老人或上架项目');
+        return;
+      }
+      if (api && App.isRealMode?.()) {
+        document.getElementById('newOrderDate').value = '';
+        document.getElementById('newOrderAddress').value = '';
+      }
       openModal('createModal');
     } catch (e) {
       App.toast(e.message);
     }
   };
   window.confirmCreateOrder = async () => {
+    if (!canCreate()) return;
     const elder = document.getElementById('newOrderElder'),
       service = document.getElementById('newOrderService'),
       when = document.getElementById('newOrderDate').value + 'T' + document.getElementById('newOrderTime').value + ':00',
@@ -115,7 +126,7 @@
         service_id: Number(service.value),
         appointment_time: when,
         service_address: address,
-        order_channel: '社区代下单'
+        order_channel: ({ELDER:'电话', FAMILY:'家属端'})[App.getUser()?.role_code] || '社区代下单'
       };
       if (api) await request(M2Contract.base + '/orders', {
         method: 'POST',
@@ -147,6 +158,7 @@
     }
   };
   window.initOrdersPage = () => {
+    document.getElementById('addOrder').hidden = !canCreate();
     if (api) {
       for (const field of ['keyword', 'org']) {
         const element = document.getElementById('orderFilter').elements[field];
