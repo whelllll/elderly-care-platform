@@ -3,6 +3,19 @@
   'use strict';
   if (window.M3_CONFIG !== undefined) return; // Explicit integration/test dependency injection.
   if (!window.App.isRealMode()) { window.M3_CONFIG = { mode: 'mock' }; return; }
+  // Must be supplied by the confirmed public/backend integration. Never derive this dictionary from staff/elder rows.
+  const communityProvider = window.M3_STANDARD_COMMUNITY_PROVIDER;
+  async function standardCommunities() {
+    try {
+      if (typeof communityProvider !== 'function') throw Error('标准社区来源尚未接入，请联系接口负责人；当前不能新增或编辑护工');
+      const data = await communityProvider();
+      if (!Array.isArray(data?.communities) || !data.communities.length || data.communities.some(x => typeof x !== 'string' || !x.trim() || x !== x.trim() || x.length > 200)) throw Error('标准社区目录为空或格式错误，暂不能保存护工');
+      return { communities: [...new Set(data.communities)], communityError: '' };
+    } catch (error) {
+      if (error.status === 401) throw error;
+      return { communities: [], communityError: error.status === 403 ? '无权读取标准社区目录，暂不能保存护工' : (error.message || '标准社区目录暂不可用，请稍后重试') };
+    }
+  }
   async function all(path) {
     const items = [];
     for (let page = 1; ; page++) {
@@ -24,7 +37,7 @@
       const organizations = [...new Map(caregivers.map(c => [c.org_id, { org_id: c.org_id, org_name: c.org_name || `机构 #${c.org_id}` }])).values()];
       const me = Api.getCurrentUser();
       if (me?.org_id && !organizations.some(o => o.org_id === me.org_id)) organizations.push({ org_id: me.org_id, org_name: `机构 #${me.org_id}` });
-      return { organizations, caregivers, services, communities: [...new Set(caregivers.map(c => c.service_area))] };
+      return { organizations, caregivers, services, ...await standardCommunities() };
     }
   });
 })();
