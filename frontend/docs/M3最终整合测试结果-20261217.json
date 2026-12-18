@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-17",
+  "base": "b759385bba09da1bcbccdc195aa46d4cc3323fa5",
+  "source": "c2b5151c55b77ccd10041ecab1fc09a8b7e3ec67",
+  "contract_endpoints": 18,
+  "contract_boundaries": 8,
+  "browser_groups": {
+    "caregiver_certificate": 9,
+    "schedule": 8,
+    "work_api": 8
+  },
+  "page_errors": 0,
+  "public_api_real_mode_fixture": "passed; no mock factory invocation",
+  "compatible_pages": [
+    "dashboard",
+    "elders",
+    "orders",
+    "health",
+    "subsidy"
+  ],
+  "database_connected": false,
+  "real_business_writes": false,
+  "initial_approval_failure": "usage limit; test not executed; retried through normal approval after service recovered"
+}
