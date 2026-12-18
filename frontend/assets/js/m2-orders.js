@@ -26,7 +26,45 @@
     return window.M2_REQUEST(path, options);
   };
   const normalize = M2Contract.normalizeOrder;
+  const form = document.getElementById('orderFilter');
+  const statuses = [...form.elements.status.options].map(option => option.value);
+  const tabs = document.getElementById('tabs');
+  const metrics = document.getElementById('metrics');
+  const badge = status => '<span class="pill s' + statuses.indexOf(status) + '">' + esc(status) + '</span>';
+  const cards = [
+    [0, 'M6 5h12a2 2 0 0 1 2 2v13H4V7a2 2 0 0 1 2-2 M9 3h6v4H9z M8 11h8 M8 15h5'],
+    [1, 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M12 7v5l3 2'],
+    [4, 'M2 12h5l3-8 4 16 3-8h5'],
+    [5, 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M8 12l3 3 5-6']
+  ];
+  tabs.innerHTML = statuses.map((v,i) => '<button data-filter="' + i + '">' + (v || '全部订单') + '</button>').join('');
+  metrics.innerHTML = cards.map(([i,path]) => '<button class="s' + i + '" data-filter="' + i + '"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + path + '"/></svg><span>' + (statuses[i] || '全部订单') + '</span><strong>—</strong></button>').join('');
+  for (const group of [tabs, metrics]) group.onclick = e => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    if (group === metrics) form.reset();
+    form.elements.status.value = statuses[button.dataset.filter];
+    form.requestSubmit();
+  };
+  function updateCounts() {
+    for (const button of metrics.children) {
+      const status = statuses[button.dataset.filter];
+      const value = button.querySelector('strong');
+      if (!api) value.textContent = orders.filter(o => !status || o.status === status).length;
+      else request(M2Contract.listPath({page_size: 1, order_status: status}))
+        .then(data => value.textContent = data.total).catch(() => value.textContent = '—');
+    }
+  }
+  function showProgress(status) {
+    const step = statuses.indexOf(status);
+    document.getElementById('progress').innerHTML = step > 0 && step <= 5
+      ? statuses.slice(1,6).map((v,i) => '<span class="' + (i < step ? 'done' : '') + '"' + (i+1 === step ? ' aria-current="step"' : '') + '>' + v + '</span>').join('')
+      : badge(status);
+  }
   async function load() {
+    for (const button of document.querySelectorAll('[data-filter]')) {
+      button.setAttribute('aria-pressed', String(statuses[button.dataset.filter] === form.elements.status.value));
+    }
     const ticket = ++version;
     const f = Object.fromEntries(new FormData(document.getElementById('orderFilter')));
     try {
@@ -40,7 +78,7 @@
         list = data.items.map(normalize);
         total = data.total;
       } else {
-        const all = orders.filter(o => (!f.keyword || (o.id + o.elder + o.caregiver).includes(f.keyword)) && (!f.status || o.status === f.status) && (!f.org || o.org === f.org));
+        const all = orders.filter(o => (!f.date || String(o.appointment).startsWith(f.date)) && (!f.keyword || (o.id + o.elder + (o.caregiver || '')).includes(f.keyword.trim())) && (!f.status || o.status === f.status) && (!f.org || o.org === f.org));
         total = all.length;
         list = all.slice((page - 1) * 10, page * 10);
       }
@@ -51,10 +89,10 @@
         return `<tr>
           <td><span class="cell-primary">${esc(o.service)}</span><span class="cell-secondary cell-code">${esc(o.id)}</span></td>
           <td>${esc(o.elder)}</td>
-          <td class="order-time">${esc(time[0])} ${esc(time[1]?.slice(0, 5) || '')}</td>
+          <td class="order-time">${esc(time[0])}<span class="cell-secondary">${esc(time[1]?.slice(0, 5) || '')}</span></td>
           <td>${esc(o.caregiver || (api ? '—' : '待分配'))}${o.org ? `<span class="cell-secondary" title="${esc(o.org)}">${esc(o.org)}</span>` : ''}</td>
           <td class="amount-cell">¥ ${Number(o.amount).toFixed(2)}</td>
-          <td>${esc(o.status)}${o.work_review_status ? `<span class="cell-secondary">工时${esc(o.work_review_status)}</span>` : ''}</td>
+          <td>${badge(o.status)}${o.work_review_status ? `<span class="cell-secondary">工时${esc(o.work_review_status)}</span>` : ''}</td>
           <td class="action-cell"><button class="row-action" data-order="${Number(o.order_id)}">查看</button></td>
         </tr>`;
       }).join('') || '<tr><td colspan="7" class="table-empty">暂无符合条件的订单</td></tr>';
@@ -149,6 +187,8 @@
         org: '阳光社区养老服务中心'
       });
       closeModal('createModal');
+      updateCounts();
+      form.reset();
       page = 1;
       await load();
       App.toast('订单已创建');
@@ -161,7 +201,7 @@
   window.initOrdersPage = () => {
     document.getElementById('addOrder').hidden = !canCreate();
     if (api) {
-      for (const field of ['keyword', 'org']) {
+      for (const field of ['keyword', 'org', 'date']) {
         const element = document.getElementById('orderFilter').elements[field];
         element.disabled = true;
         element.closest('label').hidden = true;
@@ -216,11 +256,13 @@
           remark: '备注',
           work_review_status: '工时审核状态'
         }).map(([key, label]) => '<dt>' + label + '</dt><dd>' + esc(key === 'work_review_status' && api ? item[key] ?? '暂未提供' : item[key]) + '</dd>').join('');
+        showProgress(item.status);
         document.getElementById('orderDetail').showModal();
       } catch (err) {
         App.toast(err.message);
       }
     };
+    updateCounts();
     load();
   };
 })();
