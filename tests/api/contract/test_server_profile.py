@@ -98,8 +98,8 @@ def test_server_profile_without_database_url_fails_at_startup(monkeypatch):
             pass
 
 
-def test_server_profile_rejects_unimplemented_module_before_start():
-    # 配置里启用 m3，但代码里没有 m3 路由：必须在 create_app 阶段报错，不能静默 404。
+def test_server_profile_rejects_unimplemented_module_before_start(monkeypatch):
+    monkeypatch.setattr("backend.module_index.available_providers", lambda: {})
     with pytest.raises(RuntimeConfigurationError, match="尚无路由实现"):
         create_app(Settings(profile="server", enabled_modules=("m4",)))
 
@@ -108,9 +108,8 @@ def test_module_index_registers_common_and_m2():
     # 诚实性守卫：只有已实现且有测试覆盖的模块才能登记。
     # common（login/logout/me）与 M2（订单生命周期）已实现。
     index = available_providers()
-    assert set(index) == {"common", "m1", "m2", "m3", "m5"}
-    for absent in ("m4",):
-        assert absent not in index
+    assert set(index) == {"common", "m1", "m2", "m3", "m4", "m5"}
+    assert index["m4"].require_auth is True
     # common 含匿名端点（login），因此不得给它加注册层兜底认证；
     # m2 全部需要认证，必须保留兜底。
     assert index["common"].require_auth is False

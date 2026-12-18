@@ -5,7 +5,7 @@
      - 老人：从 elder_profile 按 id_card_no 取前 20 条，使用实际 elder_id；
      - 设备：device_sn 前缀 M4TEST-，device_id 由 IDENTITY 生成；
      - 体征：按 device_sn 回查实际 device_id / elder_id；
-     - 响应人：按 username 取 comm_admin / org_mgr 及 caregiver_% 账号，不写死 user_id；
+     - 响应人：按 username 取 comm_admin / org_mgr_1 / org_mgr_2 及 caregiver_% 账号，不写死 user_id；
        街道/民政监管只读，不作为响应人。
    重复执行：
      - 已存在 M4TEST- 设备时直接跳过，不重复插入；
@@ -147,18 +147,18 @@ BEGIN TRY
         ROW_NUMBER() OVER (
             ORDER BY CASE
                 WHEN username = N'comm_admin' THEN 1
-                WHEN username = N'org_mgr'    THEN 2
+                WHEN username IN (N'org_mgr_1', N'org_mgr_2') THEN 2
                 ELSE 3
             END,
             username
         ),
         user_id
     FROM dbo.sys_user
-    WHERE username IN (N'comm_admin', N'org_mgr')
+    WHERE username IN (N'comm_admin', N'org_mgr_1', N'org_mgr_2')
        OR username LIKE N'caregiver[_]%';
 
     IF (SELECT COUNT(*) FROM @responder) < 4
-        THROW 52011, N'sys_user 缺少响应人账号：需要 comm_admin、org_mgr，以及 12 号脚本生成的 caregiver_% 账号。', 1;
+        THROW 52011, N'sys_user 缺少响应人账号：需要 comm_admin、org_mgr_1/org_mgr_2、以及 B3 生成的 caregiver_% 账号。', 1;
 
     /* 5. 应急事件：老人、响应人都用实际数据 */
     ;WITH base AS
