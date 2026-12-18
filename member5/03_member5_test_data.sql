@@ -198,7 +198,8 @@ BEGIN TRY
                  CASE WHEN @i <= 3 THEN N'已拨付' WHEN @i = 4 THEN N'拨付中' ELSE N'未拨付' END,
                  CASE WHEN @i <= 5 OR @i > 15 THEN DATEADD(DAY, -(@i % 7), SYSDATETIME()) ELSE NULL END,
                  CASE WHEN @i <= 3 THEN DATEADD(DAY, -(@i % 3), SYSDATETIME()) ELSE NULL END,
-                 CASE WHEN @i <= 3 THEN CONCAT(N'M5-PAY-', RIGHT(N'0000' + CAST(@i AS NVARCHAR(10)), 4)) ELSE NULL END,
+                 CASE WHEN @i <= 3 THEN CONCAT(N'M5-PAY-', REPLACE(@cycle, N'-', N''), N'-',
+                                               RIGHT(N'0000' + CAST(@i AS NVARCHAR(10)), 4)) ELSE NULL END,
                  N'社区管理员', CONCAT(@mark, N':app'));
 
             SET @app_id = SCOPE_IDENTITY();
@@ -314,8 +315,13 @@ BEGIN TRY
                                          ELSE N'复查通过' END
                           END;
 
-            SET @org_id = (SELECT org_id FROM @orgs WHERE rn = ((@i - 1) % @org_cnt) + 1);
             SET @caregiver_id = (SELECT caregiver_id FROM dbo.quality_inspection WHERE inspection_id = @insp_id);
+            -- 护工级整改的机构必须取该护工当前归属机构（与 usp_M5_LockScope 的
+            -- 「护工属于该机构」校验一致），机构级整改按机构轮换。
+            SET @org_id = CASE WHEN @scope = N'护工'
+                               THEN (SELECT c.org_id FROM dbo.caregiver AS c
+                                     WHERE c.caregiver_id = @caregiver_id)
+                               ELSE (SELECT org_id FROM @orgs WHERE rn = ((@i - 1) % @org_cnt) + 1) END;
 
             INSERT dbo.rectification
                 (inspection_id, caregiver_id, org_id, rectify_scope, problem_desc, rectify_requirement,
@@ -340,6 +346,75 @@ BEGIN TRY
         SET @i += 1;
     END;
 
+    -- ---------------- 2.7 复查留痕补齐（rectification_review_log ≥ 20 条） ----------------
+    -- 方案甲留痕表由 TR_M5_Rect_ReviewLog 在「待复查 → 结论」时写入；种子中已办结
+    -- （复查通过/复查不通过）的整改单为直接插入，这里补写第 1 轮留痕，使主表结论与
+    -- 历史留痕一致（review_seq=1，结论/时间/复查人与主表一致）。
+    INSERT dbo.rectification_review_log
+        (rectify_id, review_seq, review_result, reviewer_id, review_time, remark)
+    SELECT r.rectify_id, 1, r.review_result, r.reviewer_id, r.review_time,
+           CONCAT(N'种子留痕：', r.review_result, N'（', r.rectify_status, N'）')
+    FROM dbo.rectification AS r
+    WHERE r.remark LIKE N'M5:v1:rect:%'
+      AND r.review_result IS NOT NULL
+      AND r.review_time IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM dbo.rectification_review_log AS l
+                      WHERE l.rectify_id = r.rectify_id);
+
+    -- ---------------- 2.8 走正式过程链补充 3 条完整闭环整改 ----------------
+    -- 目的：①验证 ⑨ usp_M5_ReviewRectification → TR_M5_Rect_ReviewLog 自动留痕路径；
+    --       ②使 rectification_review_log 达到 20 条以上（每表 ≥20 条要求）；
+    --       ③三条整改均复查通过并解除限制，不影响种子刻意保留的待整改/整改中状态。
+    DECLARE @k INT = 1, @mark2 NVARCHAR(60), @cg2 INT, @org2 INT, @insp2 INT, @rid2 INT,
+            @dl2 DATE;
+    WHILE @k <= 3
+    BEGIN
+        SET @mark2 = CONCAT(N'M5:v1:extra-insp:', CAST(@k AS NVARCHAR(10)));
+        IF NOT EXISTS (SELECT 1 FROM dbo.quality_inspection WHERE remark = @mark2)
+        BEGIN
+            -- 选未处于限制中的护工（避免干扰种子刻意保留的限制对象），按序号轮换
+            SELECT @cg2 = c.caregiver_id, @org2 = c.org_id
+            FROM dbo.caregiver AS c
+            WHERE c.caregiver_id NOT IN (
+                SELECT r.caregiver_id FROM dbo.rectification AS r
+                WHERE r.caregiver_id IS NOT NULL AND r.restrict_flag = 'Y')
+            ORDER BY c.caregiver_id
+            OFFSET (@k - 1) ROWS FETCH NEXT 1 ROWS ONLY;
+
+            IF @cg2 IS NOT NULL
+            BEGIN
+                INSERT dbo.quality_inspection
+                    (object_type, order_id, caregiver_id, inspect_method, inspect_source,
+                     inspect_time, inspector_id, inspector_org, score, authenticity,
+                     problem_tags, inspect_result, rectify_flag, rectify_deadline,
+                     inspect_status, remark)
+                VALUES
+                    (N'护工', NULL, @cg2, N'上门核查', N'专项整治',
+                     DATEADD(DAY, -@k, SYSDATETIME()), @u_civil, N'海淀区民政局监管科',
+                     58, N'部分真实', N'服务记录不完整', N'不合格', 'Y',
+                     DATEADD(DAY, 5, CAST(SYSDATETIME() AS DATE)), N'已完成', @mark2);
+                SET @insp2 = SCOPE_IDENTITY();
+
+                SET @dl2 = DATEADD(DAY, 7, CAST(SYSDATETIME() AS DATE));
+
+                EXEC dbo.usp_M5_CreateRectification
+                     @inspection_id = @insp2, @caregiver_id = @cg2, @org_id = @org2,
+                     @problem_desc = N'抽查发现服务记录不完整（过程链种子）。',
+                     @requirement = N'补全服务记录并提交复查。',
+                     @deadline = @dl2,
+                     @rectify_id = @rid2 OUTPUT;
+
+                EXEC dbo.usp_M5_SubmitRectification
+                     @rectify_id = @rid2, @submit_note = N'过程链种子提交';
+
+                EXEC dbo.usp_M5_ReviewRectification
+                     @rectify_id = @rid2, @reviewer_id = @u_street,
+                     @review_result = N'通过', @remark = N'过程链种子复查通过';
+            END;
+        END;
+        SET @k += 1;
+    END;
+
     COMMIT;
 END TRY
 BEGIN CATCH
@@ -353,6 +428,7 @@ UNION ALL SELECT N'subsidy_application', COUNT(*) FROM dbo.subsidy_application W
 UNION ALL SELECT N'subsidy_application_item', COUNT(*) FROM dbo.subsidy_application_item WHERE remark LIKE N'M5:v1:%'
 UNION ALL SELECT N'subsidy_audit_log', COUNT(*) FROM dbo.subsidy_audit_log WHERE client_ip LIKE N'10.10.1.%'
 UNION ALL SELECT N'quality_inspection', COUNT(*) FROM dbo.quality_inspection WHERE remark LIKE N'M5:v1:%'
-UNION ALL SELECT N'rectification', COUNT(*) FROM dbo.rectification WHERE remark LIKE N'M5:v1:%';
+UNION ALL SELECT N'rectification', COUNT(*) FROM dbo.rectification WHERE remark LIKE N'M5:v1:%'
+UNION ALL SELECT N'rectification_review_log', COUNT(*) FROM dbo.rectification_review_log;
 
-PRINT N'成员5 测试数据导入完成（目标每表 20 条）。';
+PRINT N'成员5 测试数据导入完成（目标每表 20 条；留痕表含种子补齐与过程链自动留痕）。';

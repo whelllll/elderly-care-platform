@@ -236,3 +236,12 @@ def test_cors_settings_are_read_from_environment(monkeypatch):
     assert settings.cors_origins == (ALLOWED,)
     assert settings.cors_allow_methods == ("GET", "POST", "OPTIONS")
     assert settings.cors_allow_headers == ("Authorization", "Content-Type")
+
+
+def test_patch_preflight():
+    with _client(_app()) as client:
+        response = client.options("/api/probe/guarded", headers={
+            "Origin": ALLOWED, "Access-Control-Request-Method": "PATCH",
+            "Access-Control-Request-Headers": "authorization,content-type"})
+    assert response.status_code == 200
+    assert "PATCH" in response.headers["access-control-allow-methods"]

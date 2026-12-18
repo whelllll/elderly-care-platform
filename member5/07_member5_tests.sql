@@ -149,7 +149,8 @@ UNION ALL SELECT N'subsidy_application',      COUNT(*) FROM dbo.subsidy_applicat
 UNION ALL SELECT N'subsidy_application_item', COUNT(*) FROM dbo.subsidy_application_item
 UNION ALL SELECT N'subsidy_audit_log',        COUNT(*) FROM dbo.subsidy_audit_log
 UNION ALL SELECT N'quality_inspection',       COUNT(*) FROM dbo.quality_inspection
-UNION ALL SELECT N'rectification',            COUNT(*) FROM dbo.rectification;
+UNION ALL SELECT N'rectification',            COUNT(*) FROM dbo.rectification
+UNION ALL SELECT N'rectification_review_log', COUNT(*) FROM dbo.rectification_review_log;
 
 SELECT table_name AS 表名, n AS 记录数,
        CASE WHEN n >= 20 THEN N'PASS' ELSE N'FAIL' END AS 结果
