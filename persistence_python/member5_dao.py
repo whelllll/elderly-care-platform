@@ -154,16 +154,15 @@ class Member5DAO:
         return item_id
 
     def audit(self, session, actor, application_id, *, action="通过", opinion=None):
-        require(actor, "subsidy:audit")
-        require(actor, "subsidy:community_audit" if actor.role_code == "COMMUNITY_ADMIN"
-                else "subsidy:street_audit")
+        audit_stage(actor)
         obj = self._lock_application(session, actor, application_id)
         # _lock_application在行锁内刷新身份；可选策略不能替代固定归属检查。
         require_audit_task(actor, obj)
         require_assignment(self.task_policy, session, actor, "subsidy:audit", application_id)
         audit_org = self._audit_org(actor)
         stages = {"COMMUNITY_ADMIN": ("待社区初审", "社区初审", "街道复审中"),
-                  "STREET_SUPERVISOR": ("街道复审中", "街道复审", "民政终审中")}
+                  "STREET_SUPERVISOR": ("街道复审中", "街道复审", "民政终审中"),
+                  "CIVIL_SUPERVISOR": ("民政终审中", "民政终审", "审核通过")}
         before, node, after = stages[actor.role_code]
         if obj.audit_status != before:
             raise AccessDenied("该角色不能处理当前审核节点。")

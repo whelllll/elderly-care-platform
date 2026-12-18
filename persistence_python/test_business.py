@@ -154,16 +154,19 @@ def test_member5_application_detail_and_authorized_audit_stages(session, fixture
         Member5DAO().audit(session, f["actors"]["STREET_SUPERVISOR"], pk)
     for role in ("COMMUNITY_ADMIN", "STREET_SUPERVISOR"):
         Member5DAO().audit(session, f["actors"][role], pk)
-    with pytest.raises(AccessDenied):
-        dao.audit(session, f["actors"]["CIVIL_SUPERVISOR"], pk)
-    with pytest.raises(AccessDenied):
-        dao.pay(session, f["actors"]["CIVIL_SUPERVISOR"], pk, f["tag"])
-    assert application.audit_status == "民政终审中" and application.pay_status != "已拨付"
+    civil = f["actors"]["CIVIL_SUPERVISOR"]
+    with pytest.raises(ValueError):
+        dao.pay(session, civil, pk, f["tag"])
+    dao.audit(session, civil, pk)
+    session.refresh(application)
+    assert application.audit_status == "审核通过" and application.pay_status != "已拨付"
+    dao.pay(session, civil, pk, f["tag"])
+    assert application.pay_status == "已拨付"
     traces = dao.subsidy_trace(session, f["actors"]["FAMILY"], pk)
     assert len(traces) == 1 and traces[0]["work_id"] == work_id
     logs = dao.audit_logs.page(session, f["actors"]["SYS_ADMIN"], filters={"application_id": pk})
     assert {row.auditor_id for row in logs} == {f["actors"][role].user_id for role in
-               ("COMMUNITY_ADMIN", "STREET_SUPERVISOR")}
+               ("COMMUNITY_ADMIN", "STREET_SUPERVISOR", "CIVIL_SUPERVISOR")}
     assert all(row.auditor_org == "隔离测试监管单位" for row in logs)
 
 

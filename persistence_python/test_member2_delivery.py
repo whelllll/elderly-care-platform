@@ -28,7 +28,8 @@ def fake_user_table(monkeypatch, module):
 
 MATRIX = {
     "STREET_SUPERVISOR": {"subsidy:audit", "subsidy:street_audit", "subsidy:assign", "rectification:review", "account:password"},
-    "CIVIL_SUPERVISOR": {"account:password"},
+    "CIVIL_SUPERVISOR": {"account:password", "subsidy:audit", "subsidy:civil_audit",
+                         "subsidy:pay", "rectification:create"},
 }
 
 
