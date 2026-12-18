@@ -482,3 +482,72 @@ td .sub { display: block; color: #98a2b3; font-size: 10.5px; margin-top: 2px; }
     scroll-behavior: auto !important;
   }
 }
+
+/* 首页新布局：顶部双行导航（品牌栏 + 深绿导航条） */
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0;
+  min-height: 0;
+  padding: 0;
+  background: #f7ead4;
+}
+.site-brand {
+  order: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 17px 58px;
+  min-height: 72px;
+  color: #3d2c1d;
+  font-size: 0;
+}
+.site-logo { display: block; height: 38px; width: auto; }
+.site-brand-sub {
+  color: #6f5c49;
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.site-account {
+  order: 2;
+  margin-left: auto;
+  align-self: center;
+  padding-right: 58px;
+  color: #4f3f30;
+  font-size: 15px;
+}
+.site-account span { color: #4f3f30; font-size: 15px; }
+.site-account button { color: #4f3f30; font-size: 14px; }
+.site-navigation {
+  order: 3;
+  flex: 0 0 100%;
+  width: 100%;
+  margin: 0;
+  background: #1e4b38;
+}
+.site-navigation .sidebar-nav {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 0;
+  padding-left: 58px;
+}
+.site-navigation .nav-item {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 27px;
+  color: #f2eee5;
+  font-size: 16px;
+}
+.site-navigation .nav-item:hover,
+.site-navigation .nav-item.active { color: #fff; }
+.site-navigation .nav-item.active { background: #b43a2d; font-weight: 500; }
+.site-navigation .sidebar-nav { overflow-x: auto; }
+@media (max-width: 900px) {
+  .site-brand { padding: 10px 22px; }
+  .site-account { padding-right: 22px; }
+  .site-navigation .sidebar-nav { padding-left: 22px; }
+}

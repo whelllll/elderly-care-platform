@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="120" viewBox="0 0 420 120">
+  <g transform="translate(6 12) scale(0.82)">
+    <!-- 屋檐 -->
+    <path d="M22 70 L82 19 Q87 15 92 19 L138 57" fill="none" stroke="#8f3a27" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="113" y="22" width="17" height="25" rx="5" fill="#8f3a27"/>
+    <!-- 左侧叶片 -->
+    <path d="M79 92 C55 83 44 61 47 43 C65 43 80 56 83 74 C84 82 83 88 79 92 Z" fill="#4f5f3b"/>
+    <!-- 右侧叶片 -->
+    <path d="M92 94 C91 70 104 52 124 44 C128 63 117 83 98 94 Z" fill="#4f5f3b"/>
+    <path d="M60 57 C68 67 74 78 79 90" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    <path d="M101 84 C107 71 115 60 123 53" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <text x="133" y="87" fill="#8f3a27" font-size="56" font-weight="700" font-family="Songti SC, STSong, SimSun, serif" letter-spacing="2">桑榆里</text>
+</svg>

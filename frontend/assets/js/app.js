@@ -89,7 +89,7 @@
     const brand = document.createElement("a");
     brand.className = "site-brand";
     brand.href = "dashboard.html";
-    brand.textContent = "桑榆里";
+    brand.innerHTML = `<img class="site-logo" src="assets/images/sangyuli-logo.svg" alt="桑榆里"><span class="site-brand-sub">社区居家养老服务平台</span>`;
 
     const active = document.body.dataset.page;
     const links = MENU.map(({id, href, label}) => id === active
