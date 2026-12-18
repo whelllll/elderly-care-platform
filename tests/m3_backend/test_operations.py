@@ -112,3 +112,25 @@ def test_half_open_overlap_and_scope():
     query=s.ScheduleQuery(start_time=values['start_time'],end_time=values['end_time'])
     stmt=repo.statement('schedule',ACTOR,query)
     assert 'start_time <' in str(stmt) and 'end_time >' in str(stmt)
+
+
+def test_cancelled_schedule_does_not_query_overlap():
+    from m3_backend.operations import OperationsRepository
+    session=Mock()
+    assert OperationsRepository().overlap(session,ACTOR,{'schedule_status':'取消'},None) is False
+    session.scalar.assert_not_called()
+
+
+def test_overlap_excludes_cancelled_existing_rows():
+    from sqlalchemy import Table,Column,Integer,DateTime,String,MetaData,select
+    from sqlalchemy.dialects import mssql
+    from types import SimpleNamespace
+    from m3_backend.operations import OperationsRepository
+    t=Table('caregiver_schedule',MetaData(),Column('schedule_id',Integer),Column('caregiver_id',Integer),Column('start_time',DateTime),Column('end_time',DateTime),Column('schedule_status',String))
+    repo=OperationsRepository()
+    repo.dao=Mock(return_value=SimpleNamespace(model=SimpleNamespace(__table__=t),_query=lambda actor:select(t)))
+    session=Mock()
+    repo.overlap(session,ACTOR,dict(caregiver_id=1,start_time=datetime(2026,12,17,8),end_time=datetime(2026,12,17,9),schedule_status='开放'),None)
+    compiled=session.scalar.call_args.args[0].compile(dialect=mssql.dialect())
+    assert 'schedule_status !=' in str(compiled)
+    assert '取消' in compiled.params.values()

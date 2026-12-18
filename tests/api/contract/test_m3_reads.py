@@ -79,8 +79,8 @@ def test_auth_all_reads(reads,path):
     assert reads.client.get('/api/m3'+path,headers=AUTH).status_code==403
 
 @pytest.mark.parametrize('path',['/caregivers','/certificates','/schedules','/work-records','/dispatches/1/check-in','/work-records/1/review'])
-def test_no_write_routes(reads,path):
-    assert reads.client.post('/api/m3'+path,headers=AUTH,json={}).status_code in {404,405}
+def test_no_delete_routes(reads,path):
+    assert reads.client.delete('/api/m3'+path,headers=AUTH).status_code in {404,405}
 
 def test_schedule_count_and_filters_share_scope(monkeypatch):
     from sqlalchemy import Table,Column,Integer,DateTime,String,MetaData,select
