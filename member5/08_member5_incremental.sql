@@ -229,6 +229,8 @@ BEGIN TRY
             SET @doc = @PolicyDocPrefix + REPLACE(@Cycle, N'-', N'') + N'-' + CAST(@srv AS NVARCHAR(10)) + N'-01';
         SELECT @pid = policy_id FROM dbo.subsidy_policy WHERE doc_no = @doc;
 
+        -- SELECT 无匹配行时变量保持旧值，必须先置 NULL，否则会复用上一轮的申报单
+        SET @app = NULL;
         SELECT @app = application_id FROM dbo.subsidy_application
         WHERE elder_id = @elder AND policy_id = @pid AND settle_cycle = @Cycle;
 
@@ -348,6 +350,8 @@ BEGIN TRY
             SET @sinsp_source = CASE @s % 3 WHEN 1 THEN N'系统随机' WHEN 2 THEN N'投诉转办' ELSE N'专项整治' END;
             SET @sscore = CAST(55 + (@s % 15) AS DECIMAL(4,1));
 
+            -- 同上：先置 NULL，避免 SELECT 无匹配行时沿用上一轮抽查单
+            SET @sinsp = NULL;
             SELECT @sinsp = inspection_id FROM dbo.quality_inspection WHERE remark = @smark;
             IF @sinsp IS NULL
             BEGIN
