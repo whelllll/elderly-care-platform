@@ -38,7 +38,8 @@ BUSINESS = {
     "emergency:close": {"CAREGIVER", "ORG_MANAGER", "COMMUNITY_ADMIN"},
     "subsidy:create": {"COMMUNITY_ADMIN"},
     "subsidy:details": {"COMMUNITY_ADMIN"},
-    "subsidy:audit": {"COMMUNITY_ADMIN", "STREET_SUPERVISOR"},
+    "subsidy:audit": {"COMMUNITY_ADMIN", "STREET_SUPERVISOR", "CIVIL_SUPERVISOR"},
+    "subsidy:civil_audit": {"CIVIL_SUPERVISOR"},
     "subsidy:community_audit": {"COMMUNITY_ADMIN"},
     "subsidy:street_audit": {"STREET_SUPERVISOR"},
     "subsidy:assign": {"COMMUNITY_ADMIN", "STREET_SUPERVISOR"},  # 入口在行锁内继续校验节点。

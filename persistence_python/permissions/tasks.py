@@ -4,7 +4,11 @@ from sqlalchemy import and_, or_
 from ..errors import AccessDenied
 from .guards import require
 
-AUDIT_STAGES = {"COMMUNITY_ADMIN": "待社区初审", "STREET_SUPERVISOR": "街道复审中"}
+AUDIT_STAGES = {
+    "COMMUNITY_ADMIN": ("待社区初审", "subsidy:community_audit"),
+    "STREET_SUPERVISOR": ("街道复审中", "subsidy:street_audit"),
+    "CIVIL_SUPERVISOR": ("民政终审中", "subsidy:civil_audit"),
+}
 
 
 def audit_stage(actor):
@@ -12,9 +16,9 @@ def audit_stage(actor):
     stage = AUDIT_STAGES.get(actor.role_code)
     if stage is None:
         raise AccessDenied("该角色没有补贴审核待办权限。")
-    require(actor, "subsidy:community_audit" if actor.role_code == "COMMUNITY_ADMIN"
-            else "subsidy:street_audit")
-    return stage
+    status, permission = stage
+    require(actor, permission)
+    return status
 
 
 def audit_task_filter(columns, actor):

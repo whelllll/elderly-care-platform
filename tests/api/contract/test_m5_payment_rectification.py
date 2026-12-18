@@ -296,3 +296,55 @@ def test_rectification_create_rejects_invalid_body_with_422(patch):
                      "/api/m5/quality/rectifications", body)
     assert response.status_code == 422
     assert events == []
+
+
+@pytest.mark.parametrize("role,status,assigned", [
+    ("CIVIL_SUPERVISOR", "待社区初审", None),
+    ("CIVIL_SUPERVISOR", "街道复审中", None),
+    ("CIVIL_SUPERVISOR", "审核通过", None),
+    ("CIVIL_SUPERVISOR", "民政终审中", 999),
+    ("COMMUNITY_ADMIN", "民政终审中", None),
+    ("STREET_SUPERVISOR", "民政终审中", None),
+    ("SYS_ADMIN", "民政终审中", None),
+])
+def test_final_review_denies_wrong_stage_or_owner(monkeypatch, role, status, assigned):
+    from persistence_python.member5_dao import Member5DAO
+    dao = Member5DAO()
+    actor = Principal(103, "reviewer", role, audit_org="测试单位")
+    row = SimpleNamespace(audit_status=status, current_auditor_id=assigned)
+    monkeypatch.setattr(dao, "_lock_application", lambda *args: row)
+    response = _post(dao, actor, StubSession([]), "/api/m5/subsidy/applications/1/audit",
+                     {"action": "通过"})
+    assert response.status_code == 403
+
+
+def test_three_stage_approval_then_payment(monkeypatch):
+    from persistence_python import member5_dao
+    dao = member5_dao.Member5DAO()
+    row = _pay_obj(audit_status="待社区初审", current_auditor_id=None)
+    session = StubSession([])
+    session.flush = lambda: None
+    session.scalar = lambda stmt: "2026-12-18"
+    monkeypatch.setattr(dao, "_lock_application", lambda *args: row)
+    monkeypatch.setattr(dao.applications, "required", lambda *args: row)
+    calls = []
+
+    def advance(session, procedure, **params):
+        assert procedure == "usp_M5_AuditAdvance"
+        assert params["before_status"] == row.audit_status
+        calls.append((params["audit_node"], params["auditor_id"], params["after_status"]))
+        row.audit_status = params["after_status"]
+
+    monkeypatch.setattr(member5_dao, "call_procedure", advance)
+    path = "/api/m5/subsidy/applications/1/"
+    for uid, role in enumerate(("COMMUNITY_ADMIN", "STREET_SUPERVISOR", "CIVIL_SUPERVISOR"), 101):
+        actor = Principal(uid, "reviewer", role, audit_org="测试单位")
+        if uid == 103:
+            row.current_auditor_id = uid
+        response = _post(dao, actor, session, path + "audit", {"action": "通过"})
+        assert response.status_code == 200, response.text
+    assert calls == [("社区初审", 101, "街道复审中"), ("街道复审", 102, "民政终审中"),
+                     ("民政终审", 103, "审核通过")]
+    response = _post(dao, actor, session, path + "payment", {"voucher_no": "V001"})
+    assert response.status_code == 200, response.text
+    assert (row.pay_status, row.pay_voucher_no) == ("已拨付", "V001")
