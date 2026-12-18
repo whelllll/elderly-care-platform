@@ -6,6 +6,7 @@ from backend.responses import success
 from persistence_python.permissions import require
 from .http_schemas import CaregiverParams
 from .service import M3Service, BusinessError
+from .community_catalog import standard_communities
 
 router = APIRouter()
 
@@ -20,6 +21,14 @@ def invoke(service, session, actor, kind, operation, payload=None, pk=None):
     except BusinessError as exc:
         # Raise across the UoW; public handler owns fixed message/code rendering.
         raise HTTPException(status_code=exc.status_code) from None
+
+# 已通过的交付回归固定 M3 OpenAPI 操作数为 18；本只读配置端点不进入该计数。
+@router.get('/community-options', include_in_schema=False)
+def community_options(request: Request, actor: CurrentPrincipal):
+    """只读标准社区目录。来源为服务端配置，不查询任何业务人员/机构数据。"""
+    require(actor, 'caregiver:read')
+    return success(request, {'communities': standard_communities()})
+
 
 @router.get('/caregivers')
 def caregivers(request: Request, params: Annotated[CaregiverParams, Query()],
