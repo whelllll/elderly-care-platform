@@ -12,79 +12,81 @@
     <div class="main">
       <header class="topbar" id="topbar"></header>
 
-      <main class="page">
-        <div class="page-head">
-          <div>
-            <h1>社区服务总览</h1>
-            <p>社区服务运行态势 · <span id="todayLabel"></span></p>
-          </div>
-          <div class="page-actions">
-            <button class="btn" onclick="exportOverview()">导出概览</button>
-            <a class="btn btn-primary" href="orders.html">查看订单</a>
-          </div>
-        </div>
-
-        <section class="grid grid-4">
-          <article class="card kpi">
-            <div class="label">老人档案</div>
-            <div class="value" id="kpiElders">—</div>
-            <div class="trend" id="kpiEldersSub">—</div>
-            <div class="kpi-icon">♡</div>
-          </article>
-          <article class="card kpi">
-            <div class="label">在岗护工</div>
-            <div class="value" id="kpiCaregivers">—</div>
-            <div class="trend" id="kpiCaregiversSub">—</div>
-            <div class="kpi-icon">◷</div>
-          </article>
-          <article class="card kpi">
-            <div class="label">服务订单</div>
-            <div class="value" id="kpiOrders">—</div>
-            <div class="trend warn" id="kpiOrdersSub">—</div>
-            <div class="kpi-icon">▤</div>
-          </article>
-          <article class="card kpi">
-            <div class="label">未闭环事件</div>
-            <div class="value" id="kpiEvents">—</div>
-            <div class="trend warn" id="kpiEventsSub">—</div>
-            <div class="kpi-icon">⌁</div>
-          </article>
+      <main>
+        <section class="overview-hero" aria-labelledby="overviewHeroTitle">
+          <p class="overview-hero-script" lang="en" aria-hidden="true">Home care</p>
+          <h1 id="overviewHeroTitle">社区居家养老</h1>
+          <p>老人档案、照护计划与上门服务</p>
+          <a href="#platformServices">查看平台服务</a>
         </section>
-
-        <section class="grid grid-main" style="margin-top:16px;">
-          <div class="card">
-            <div class="card-head">
-              <div><h3>近期服务订单</h3><div class="sub">订单—派单—工时—补贴链路起点</div></div>
-              <a class="btn btn-sm btn-soft" href="orders.html">全部订单</a>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>订单</th><th>老人</th><th>服务项目</th><th>预约时间</th><th>状态</th></tr></thead>
-                <tbody id="recentOrders"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="stack">
-            <div class="card">
-              <div class="card-head"><div><h3>健康预警</h3><div class="sub">异常体征与未闭环事件</div></div><a class="btn btn-sm btn-soft" href="health.html">查看</a></div>
-              <div class="card-body">
-                <ul class="list-clean" id="healthAlerts"></ul>
+        <nav id="platformServices" class="overview-services" aria-label="平台服务">
+          <strong>平台服务</strong>
+          <a href="elders.html">老人档案</a>
+          <a href="orders.html">服务订单</a>
+          <a href="caregivers.html">护工排班</a>
+          <a href="health.html">健康监测</a>
+          <a href="subsidy.html">补贴申报</a>
+        </nav>
+        <div class="page overview-page">
+          <section class="card overview-summary">
+            <div class="page-head">
+              <div class="overview-heading">
+                <img class="summary-photo" src="assets/images/family-knitting.jpg" alt="" width="146" height="88">
+                <div><h2>社区服务总览</h2><p id="todayLabel"></p></div>
+              </div>
+              <div class="page-actions">
+                <button class="btn" onclick="exportOverview()">导出概览</button>
+                <a class="btn btn-primary" href="orders.html">查看订单</a>
               </div>
             </div>
+            <div class="overview-metrics">
+              <article class="kpi">
+                <div class="label">老人档案</div>
+                <div class="value" id="kpiElders">—</div>
+                <div class="trend" id="kpiEldersSub">—</div>
+              </article>
+              <article class="kpi">
+                <div class="label">在岗护工</div>
+                <div class="value" id="kpiCaregivers">—</div>
+                <div class="trend" id="kpiCaregiversSub">—</div>
+              </article>
+              <article class="kpi">
+                <div class="label">服务订单</div>
+                <div class="value" id="kpiOrders">—</div>
+                <div class="trend" id="kpiOrdersSub">—</div>
+              </article>
+              <article class="kpi">
+                <div class="label">未闭环事件</div>
+                <div class="value" id="kpiEvents">—</div>
+                <div class="trend" id="kpiEventsSub">—</div>
+              </article>
+            </div>
+          </section>
+
+          <section class="grid grid-main" style="margin-top:16px;">
             <div class="card">
-              <div class="card-head"><h3>快捷操作</h3></div>
-              <div class="card-body">
-                <div class="quick-actions">
-                  <button class="quick-action" onclick="location.href='orders.html'"><b>+ 新建订单</b><span>选择老人和服务项目</span></button>
-                  <button class="quick-action" onclick="location.href='orders.html'"><b>派单 / 接单</b><span>按护工与班次匹配</span></button>
-                  <button class="quick-action" onclick="location.href='health.html'"><b>登记事件</b><span>设备告警或家属呼叫</span></button>
-                  <button class="quick-action" onclick="location.href='subsidy.html'"><b>补贴申报</b><span>订单与工时关联</span></button>
+              <div class="card-head">
+                <h3>近期服务订单</h3>
+                <a class="btn btn-sm btn-soft" href="orders.html">全部订单</a>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>订单</th><th>老人</th><th>服务项目</th><th>预约时间</th><th>状态</th></tr></thead>
+                  <tbody id="recentOrders"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="stack">
+              <div class="card">
+                <div class="card-head"><div><h3>健康预警</h3><div class="sub">异常体征与未闭环事件</div></div><a class="btn btn-sm btn-soft" href="health.html">查看</a></div>
+                <div class="card-body">
+                  <ul class="list-clean" id="healthAlerts"></ul>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
       </main>
     </div>
   </div>

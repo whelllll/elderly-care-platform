@@ -1,0 +1,164 @@
+/* 桑榆里登录、老人档案和服务订单。 */
+.care-login-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 76px;
+  padding: 10px clamp(24px, 10vw, 145px);
+  background: #f5dfbc;
+}
+.care-login-header p { margin: 0; color: var(--muted); font-size: 16px; }
+.care-login-stage {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: calc(100vh - 76px);
+  padding: 44px clamp(24px, 12vw, 185px);
+  background: #747950 url("../images/park-walk.jpg") center 45% / cover no-repeat;
+}
+.care-login-card {
+  width: min(430px, 100%);
+  padding: 32px 36px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+}
+.care-login-card h1 { margin: 0 0 22px; font-size: 26px; font-weight: 600; }
+.care-login-card .field label { color: var(--ink); font-size: 16px; }
+.care-login-card .field input {
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  font-size: 16px;
+}
+.care-login-card .btn { margin-top: 6px; font-size: 17px; }
+.care-login-card .login-error { border-radius: 0; font-size: 15px; }
+.care-login-help { margin: 10px 0 0; text-align: center; color: var(--muted); font-size: 14px; }
+
+.care-workspace :is(button, label)[hidden] { display: none; }
+.care-workspace .business-page {
+  width: min(calc(100% - 56px), 1180px);
+  margin-inline: auto;
+  padding: 45px 0;
+}
+.record-summary, .record-filters, .record-list {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+}
+.record-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 120px;
+  margin-bottom: 14px;
+  padding: 22px 24px;
+}
+.record-summary h1 { margin: 0; font-size: 27px; font-weight: 600; letter-spacing: .015em; }
+.record-summary p { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+.record-summary-content { display: flex; align-items: center; gap: 18px; }
+.record-summary-content .summary-photo { object-position: 50% 57%; }
+.record-layout, .record-detail-layout {
+  display: grid;
+  grid-template-columns: clamp(206px, 22%, 252px) minmax(0, 1fr);
+  align-items: start;
+  gap: 15px;
+}
+.record-filters, .record-list { padding: 16px 18px; }
+.record-filters :is(h2, h3) {
+  margin: 0 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+.care-workspace .record-heading { min-height: 38px; padding: 0 0 10px; }
+.care-workspace .record-heading h2 { color: var(--ink); font-size: 17px; }
+.care-workspace .record-filter { display: grid; gap: 13px; padding: 0; }
+.care-workspace .record-filter label { gap: 5px; min-width: 0; max-width: none; }
+.care-workspace .record-filter label > span,
+.care-workspace .record-filter input::placeholder { color: var(--muted); font-size: 14px; }
+.care-workspace :is(.record-filter, .form-columns) :is(input, select) {
+  min-height: 38px;
+  border-radius: 4px;
+  border-color: var(--line);
+  color: var(--ink);
+  font-size: 15px;
+}
+.care-workspace :is(.business-page, .record-dialog, .record-drawer, .order-create) .btn {
+  min-height: 34px;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+}
+.care-workspace :is(.business-page, .record-dialog, .record-drawer, .order-create) .btn-primary,
+.care-workspace :is(.business-page, .record-dialog, .record-drawer, .order-create) .btn:hover {
+  color: var(--primary);
+}
+.care-workspace :is(.business-page, .record-dialog, .record-drawer, .order-create) .btn:not(:disabled):active,
+.care-workspace .row-action:hover { color: var(--primary-dark); text-decoration: none; }
+.care-workspace .filter-actions .btn:first-child { padding-left: 0; }
+
+.care-workspace .table-wrap { border: 1px solid var(--line); border-radius: 4px; }
+.care-workspace .record-table th {
+  padding: 9px 10px;
+  border-top: 0;
+  border-color: var(--line);
+  background: #faf8f4;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.care-workspace .record-table td {
+  height: auto;
+  padding: 10px;
+  border-color: var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+}
+.care-workspace .record-table :is(td, th):not(:last-child) { border-right: 1px solid var(--line); }
+.care-workspace .record-table tr:last-child td { border-bottom: 0; }
+.care-workspace .record-table tbody tr:hover td { background: #fff; }
+.care-workspace .record-table :is(.action-cell, .order-time) { white-space: nowrap; }
+.care-workspace .record-table .action-cell { padding-right: 12px; }
+.care-workspace .record-table .cell-primary { color: inherit; font-size: inherit; font-weight: 500; }
+.care-workspace .record-table :is(.cell-code, .cell-secondary) { color: var(--muted); font-size: 14px; }
+.care-workspace .row-action { color: var(--primary); font-size: 15px; }
+.care-workspace .record-footer { justify-content: flex-end; padding: 10px 0 0; border-top: 0; }
+
+.care-workspace :is(.record-dialog, .record-drawer, .order-create) { border-radius: var(--radius); }
+.care-workspace .record-drawer {
+  inset: 0;
+  width: min(1140px, calc(100vw - 64px));
+  height: fit-content;
+  max-height: calc(100vh - 64px);
+  margin: auto;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+}
+.record-detail-layout { padding: 14px 18px 18px; }
+.record-detail-layout .record-filters .record-description {
+  grid-template-columns: 4.3em minmax(0, 1fr);
+  gap: 12px 8px;
+  font-size: 14px;
+}
+.care-workspace .drawer-heading { align-items: flex-start; padding: 20px 24px; background: #fff; border-color: var(--line); }
+.care-workspace .drawer-heading h2 { margin: 0; color: var(--ink); font-size: 23px; }
+.care-workspace .drawer-heading p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.care-workspace .detail-tabs { gap: 23px; padding: 0; border-color: var(--line); }
+.care-workspace .detail-tabs button { padding: 7px 0 9px; border: 0; font-size: 15px; color: var(--muted); }
+.care-workspace .detail-tabs button:hover,
+.care-workspace .detail-tabs button.active { color: var(--primary); }
+.care-workspace .drawer-body { min-height: 200px; padding: 16px 0 0; }
+.care-workspace .drawer-body .table-wrap { margin: 10px 0; }
+.care-workspace .drawer-body .record-description { font-size: 15px; }
+.care-workspace .drawer-body :is(.history-count, .profile-section h3) { font-size: 15px; }

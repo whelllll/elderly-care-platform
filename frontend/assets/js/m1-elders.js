@@ -21,18 +21,9 @@ function initEldersPage() {
   const canWrite = mock || Boolean(window.Api?.can('elder_profile:write'));
   const canWriteAssessment = mock || Boolean(window.Api?.can('ability_assessment:write'));
   $('addElder').hidden = !canWrite;
-  const syncStatusTabs = () => {
-    const status = $('elderFilter').elements.status.value;
-    document.querySelectorAll('#archiveTabs button').forEach(button => {
-      const active = button.dataset.status === status;
-      button.classList.toggle('active', active);
-      button.setAttribute('aria-pressed', String(active));
-    });
-  };
   async function load() {
     const ticket = ++version;
     $('elderError').textContent = '';
-    syncStatusTabs();
     $('elderRows').innerHTML = '<tr><td colspan="6" class="table-empty">正在加载档案…</td></tr>';
     try {
       const data = await repo.list({
@@ -42,16 +33,20 @@ function initEldersPage() {
       });
       if (ticket !== version) return;
       total = data.total;
-      $('elderRows').innerHTML = data.items.map((e, index) => {
+      $('elderRows').innerHTML = data.items.map(e => {
         const tags = [
           [e.is_living_alone, '独居'],
           [e.is_disabled, '残疾'],
           [e.is_low_income, '低收入']
-        ].filter(([value]) => value).map(([, label]) => `<span class="care-tag">${label}</span>`).join('');
-        const born = new Date(e.birth_date);
-        const now = new Date();
-        const age = now.getFullYear() - born.getFullYear() - (now.getMonth() < born.getMonth() || (now.getMonth() === born.getMonth() && now.getDate() < born.getDate()) ? 1 : 0);
-        return `<tr><td><div class="person-cell"><span class="person-avatar ${['','warm','blue'][index%3]}" aria-hidden="true">${esc(e.elder_name?.slice(0,1))}</span><div><span class="cell-primary">${esc(e.elder_name)}</span><span class="cell-secondary">${Number.isFinite(age)?age+' 岁 · ':''}档案 #${Number(e.elder_id)}</span></div></div></td><td><span class="cell-code">${esc(e.id_card_no)}</span></td><td>${esc(e.community_name)}</td><td>${tags||'<span class="quiet-text">—</span>'}</td><td><span class="record-tag ${e.archive_status==='正常'?'':'inactive'}">${esc(e.archive_status)}</span></td><td class="action-cell"><button class="row-action" data-detail="${Number(e.elder_id)}">详情</button>${canWrite?`<button class="row-action" data-edit="${Number(e.elder_id)}">编辑</button>`:''}</td></tr>`;
+        ].filter(([value]) => value).map(([, label]) => label).join('、');
+        return `<tr>
+          <td><span class="cell-primary">${esc(e.elder_name)}</span></td>
+          <td><span class="cell-code">${esc(e.id_card_no)}</span></td>
+          <td>${esc(e.community_name)}</td>
+          <td>${tags || '—'}</td>
+          <td>${esc(e.archive_status)}</td>
+          <td class="action-cell"><button class="row-action" data-detail="${Number(e.elder_id)}">详情</button>${canWrite ? `<button class="row-action" data-edit="${Number(e.elder_id)}">编辑</button>` : ''}</td>
+        </tr>`;
       }).join('') || '<tr><td colspan="6" class="table-empty">暂无符合条件的档案</td></tr>';
       $('elderCount').textContent = `共 ${total} 条 · 第 ${page} 页`;
       $('prevElder').disabled = page === 1;
@@ -78,6 +73,11 @@ function initEldersPage() {
   };
   async function detail(id, tab = 'basic', historyPage = 1) {
     const ticket = ++detailVersion;
+    if (!$('elderDetail').open || selected !== id) {
+      $('detailPerson').textContent = '档案资料';
+      $('detailMeta').textContent = '';
+      $('detailSummary').replaceChildren();
+    }
     selected = id;
     if (!$('elderDetail').open) $('elderDetail').showModal();
     document.querySelectorAll('#detailTabs button').forEach(button => {
@@ -91,8 +91,9 @@ function initEldersPage() {
       if (ticket !== detailVersion) return;
       if (tab === 'basic') {
         $('detailPerson').textContent = data.elder_name;
-        $('detailInitial').textContent = data.elder_name?.slice(0, 1) || '档';
-        $('detailMeta').textContent = `${data.community_name} · ${data.archive_status} · 档案 #${data.elder_id}`;
+        $('detailMeta').textContent = `档案编号 ${data.elder_id}`;
+        $('detailSummary').innerHTML = ['community_name', 'archive_status', 'birth_date', 'guardian_name']
+          .map(key => `<dt>${labels[key]}</dt><dd>${esc(data[key])}</dd>`).join('');
         $('detailBody').innerHTML = [
           ['基本信息', ['elder_name', 'id_card_no', 'birth_date', 'archive_status']],
           ['居住与联系', ['community_name', 'address', 'guardian_name', 'guardian_phone']],
@@ -152,13 +153,6 @@ function initEldersPage() {
   }
   $('elderFilter').onsubmit = e => {
     e.preventDefault();
-    page = 1;
-    load();
-  };
-  $('archiveTabs').onclick = e => {
-    const button = e.target.closest('[data-status]');
-    if (!button) return;
-    $('elderFilter').elements.status.value = button.dataset.status;
     page = 1;
     load();
   };

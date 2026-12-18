@@ -21,11 +21,6 @@
     status: o.status === '待审核' ? '服务中' : o.status,
     work_review_status: o.status === '待审核' ? '待审核' : null
   }));
-  const syncTabs = () => document.querySelectorAll('#orderTabs button').forEach(button => {
-    const active = button.dataset.status === document.getElementById('orderFilter').elements.status.value;
-    button.classList.toggle('active', active);
-    button.setAttribute('aria-pressed', String(active));
-  });
   const request = (path, options = {}) => {
     if (typeof window.M2_REQUEST !== 'function') throw Error('请求组件未就绪');
     return window.M2_REQUEST(path, options);
@@ -33,7 +28,6 @@
   const normalize = M2Contract.normalizeOrder;
   async function load() {
     const ticket = ++version;
-    syncTabs();
     const f = Object.fromEntries(new FormData(document.getElementById('orderFilter')));
     try {
       let list;
@@ -54,8 +48,15 @@
       document.getElementById('orderCount').textContent = `共 ${total} 条 · 第 ${page} 页`;
       document.getElementById('ordersBody').innerHTML = list.map(o => {
         const time = String(o.appointment || '').replace('T', ' ').split(' ');
-        const stateClass = o.status === '已完成' ? '' : ['待派单', '待接单', '待服务'].includes(o.status) ? 'pending' : o.status === '服务中' ? 'ongoing' : 'inactive';
-        return `<tr><td><span class="cell-primary">${esc(o.service)}</span><span class="cell-secondary cell-code">${esc(o.id)}</span></td><td><span class="cell-primary">${esc(o.elder)}</span><span class="cell-secondary">上门服务</span></td><td><span class="cell-primary">${esc(time[0])}</span><span class="cell-secondary">${esc(time[1]?.slice(0,5))}</span></td><td><span class="cell-primary">${esc(o.caregiver || (api?'暂未提供':'待分配'))}</span><span class="cell-secondary" title="${esc(o.org)}">${esc(o.org)}</span></td><td class="amount-cell"><span class="money-value">¥ ${Number(o.amount).toFixed(2)}</span></td><td><span class="record-tag ${stateClass}">${esc(o.status)}</span>${o.work_review_status?`<span class="cell-secondary">工时${esc(o.work_review_status)}</span>`:''}</td><td class="action-cell"><button class="row-action" data-order="${Number(o.order_id)}">查看</button></td></tr>`;
+        return `<tr>
+          <td><span class="cell-primary">${esc(o.service)}</span><span class="cell-secondary cell-code">${esc(o.id)}</span></td>
+          <td>${esc(o.elder)}</td>
+          <td class="order-time">${esc(time[0])} ${esc(time[1]?.slice(0, 5) || '')}</td>
+          <td>${esc(o.caregiver || (api ? '—' : '待分配'))}${o.org ? `<span class="cell-secondary" title="${esc(o.org)}">${esc(o.org)}</span>` : ''}</td>
+          <td class="amount-cell">¥ ${Number(o.amount).toFixed(2)}</td>
+          <td>${esc(o.status)}${o.work_review_status ? `<span class="cell-secondary">工时${esc(o.work_review_status)}</span>` : ''}</td>
+          <td class="action-cell"><button class="row-action" data-order="${Number(o.order_id)}">查看</button></td>
+        </tr>`;
       }).join('') || '<tr><td colspan="7" class="table-empty">暂无符合条件的订单</td></tr>';
       document.getElementById('orderPrev').disabled = page === 1;
       document.getElementById('orderNext').disabled = page * 10 >= total;
@@ -163,9 +164,7 @@
       for (const field of ['keyword', 'org']) {
         const element = document.getElementById('orderFilter').elements[field];
         element.disabled = true;
-        element.title = '第一阶段真实接口暂不支持此筛选';
-        if (field === 'keyword') element.placeholder = '关键词筛选暂不支持';
-        else element.options[0].textContent = '机构筛选暂不支持';
+        element.closest('label').hidden = true;
       }
     }
     document.getElementById('createModal').addEventListener('keydown', event => {
@@ -185,13 +184,6 @@
         first.focus();
       }
     });
-    document.getElementById('orderTabs').onclick = e => {
-      const button = e.target.closest('[data-status]');
-      if (!button) return;
-      document.getElementById('orderFilter').elements.status.value = button.dataset.status;
-      page = 1;
-      load();
-    };
     document.getElementById('orderFilter').onsubmit = e => {
       e.preventDefault();
       page = 1;
