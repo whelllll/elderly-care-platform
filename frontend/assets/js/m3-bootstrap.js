@@ -7,7 +7,7 @@
   const communityProvider = window.M3_STANDARD_COMMUNITY_PROVIDER;
   async function standardCommunities() {
     try {
-      if (typeof communityProvider !== 'function') throw Error('标准社区来源尚未接入，请联系接口负责人；当前不能新增或编辑护工');
+      if (typeof communityProvider !== 'function') throw Error('社区选项暂不可用');
       const data = await communityProvider();
       if (!Array.isArray(data?.communities) || !data.communities.length || data.communities.some(x => typeof x !== 'string' || !x.trim() || x !== x.trim() || x.length > 200)) throw Error('标准社区目录为空或格式错误，暂不能保存护工');
       return { communities: [...new Set(data.communities)], communityError: '' };

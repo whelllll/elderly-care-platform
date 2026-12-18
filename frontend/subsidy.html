@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>补贴与质量 · 颐养通</title>
+  <title>补贴与质量 · 桑榆里</title>
   <link rel="stylesheet" href="assets/css/app.css">
 </head>
 <body data-page="subsidy" data-protected="true">
@@ -15,12 +15,11 @@
         <div class="page-head">
           <div>
             <h1>补贴与质量</h1>
-            <p>补贴申报 · 审核流转 · 拨付登记 · 质量抽查 · 整改复查留痕 · 机构/护工限制看板 · 页面归属：成员5</p>
-            <p id="dataSourceMode"></p>
+            <p>补贴申报 · 审核流转 · 拨付登记 · 质量抽查 · 整改复查留痕 · 机构/护工限制看板</p>
           </div>
           <div class="page-actions">
-            <button class="btn" onclick="App.toast('导出待联调（导出明细为 vw_M5_SubsidyTrace 口径）')">导出</button>
-            <button class="btn btn-primary" onclick="App.toast('新建申报待联调（POST /api/subsidy/applications → usp_M5_CreateApplication）')">+ 新建申报</button>
+            <button class="btn" onclick="M5.exportSubsidy()">导出</button>
+            <button class="btn btn-primary" onclick="M5.openAppCreate()">+ 新建申报</button>
           </div>
         </div>
 
@@ -57,7 +56,6 @@
             </table>
           </div>
           <div class="page-foot" style="padding:12px 16px;margin:0;">
-            <span>数据口径：vw_M5_ApplicationProgress · 明细异常=verify_result≠通过（工时缺失/金额超限/待核）</span>
             <div class="pagination"><button class="active">1</button><button>›</button></div>
           </div>
         </section>
@@ -65,8 +63,7 @@
         <!-- ===== Tab2 审核任务（usp_M5_AssignAuditor / usp_M5_AuditAdvance） ===== -->
         <section class="card hidden" data-tabpanel="audits">
           <div class="card-head">
-            <div><h3>审核待办</h3><div class="sub">社区初审 → 街道复审 两级流转；流转即清空 current_auditor_id</div></div>
-            <span class="badge info">演示</span>
+            <div><h3>审核待办</h3><div class="sub">社区初审 → 街道复审 两级流转</div></div>
           </div>
           <div class="table-wrap">
             <table>
@@ -102,7 +99,6 @@
             </table>
           </div>
           <div class="page-foot" style="padding:12px 16px;margin:0;">
-            <span>规则：复查仅允许「待复查」状态（52162）；结论唯一写入路径=⑨（旁路直改 52177 拒绝）；通过即解除限制</span>
             <div class="pagination"><button class="active">1</button></div>
           </div>
         </section>
@@ -110,7 +106,7 @@
         <!-- ===== Tab4 限制看板（vw_M5_OrgBlocked / vw_M5_CaregiverBlocked，M2 派单复用） ===== -->
         <section class="card hidden" data-tabpanel="blocks">
           <div class="card-head">
-            <div><h3>机构级限制（禁止新派单）</h3><div class="sub">vw_M5_OrgBlocked · M2 派单模块前置校验引用</div></div>
+            <div><h3>机构级限制（禁止新派单）</h3><div class="sub">机构级限制列表</div></div>
           </div>
           <div class="table-wrap">
             <table>
@@ -119,7 +115,7 @@
             </table>
           </div>
           <div class="card-head" style="margin-top:16px;">
-            <div><h3>护工级限制（禁止接新单）</h3><div class="sub">vw_M5_CaregiverBlocked · 机构级限制会扩散到旗下全部护工</div></div>
+            <div><h3>护工级限制（禁止接新单）</h3><div class="sub">护工级限制列表</div></div>
           </div>
           <div class="table-wrap">
             <table>
@@ -131,7 +127,7 @@
         <!-- ===== Tab5 质量抽查（quality_inspection，GET/POST /api/m5/quality/inspections） ===== -->
         <section class="card hidden" data-tabpanel="inspections">
           <div class="card-head">
-            <div><h3>质量抽查记录</h3><div class="sub">dbo.quality_inspection · 对象为订单或护工（互斥）；登记权限：CIVIL_SUPERVISOR</div></div>
+            <div><h3>质量抽查记录</h3><div class="sub">抽查对象为订单或护工</div></div>
             <button class="btn btn-primary btn-sm" onclick="M5.openInspCreate()">+ 登记抽查</button>
           </div>
           <form class="filter-bar" id="inspFilter">
@@ -154,7 +150,6 @@
             </table>
           </div>
           <div class="page-foot" style="padding:12px 16px;margin:0;">
-            <span>规则：不合格/基本合格可标记 rectify_flag=Y 并设整改期限；整改单由「整改记录」Tab 的提交/复查流程闭环</span>
             <div class="pagination"><button class="active">1</button></div>
           </div>
         </section>
@@ -181,11 +176,7 @@
             <tbody id="appItemsBody"></tbody>
           </table>
         </div>
-        <p class="small muted" style="margin:8px 0 0;">
-          链路：order_id → dispatch_record → work_record（review_status/effective_minutes）→ 明细
-          valid_hours=ROUND(分钟/60,2)；工时「驳回/待审核」不得按「通过」计入（组长第三轮口径）。
-        </p>
-      </div>
+              </div>
       <div class="modal-foot">
         <button class="btn" onclick="M5.closeModal('appModal')">关闭</button>
       </div>
@@ -235,11 +226,28 @@
           <div class="field"><label>整改期限（需整改时必填）</label><input id="inspDeadline" type="date"></div>
           <div class="field full"><label>备注</label><input id="inspRemark" maxlength="200"></div>
         </div>
-        <p class="small muted" style="margin:6px 0 0;">抽查人/监管单位由后端登录身份与审核单位配置生成，前端不传；仅 CIVIL_SUPERVISOR 可登记。</p>
       </div>
       <div class="modal-foot">
         <button class="btn" onclick="M5.closeModal('inspCreateModal')">取消</button>
         <button class="btn btn-primary" onclick="M5.submitInsp()">提交登记</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 新建补贴申报 ===== -->
+  <div class="modal-backdrop" id="appCreateModal">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal-head"><h3>新建补贴申报</h3><button class="icon-btn" onclick="M5.closeModal('appCreateModal')">×</button></div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field full"><label>老人</label><select id="newAppElder"></select></div>
+          <div class="field full"><label>补贴政策</label><select id="newAppPolicy"></select></div>
+          <div class="field full"><label>结算周期</label><input id="newAppCycle" type="month" value="2026-12"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="M5.closeModal('appCreateModal')">取消</button>
+        <button class="btn btn-primary" onclick="M5.submitAppCreate()">提交申报</button>
       </div>
     </div>
   </div>

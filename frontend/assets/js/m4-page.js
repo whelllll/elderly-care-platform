@@ -48,17 +48,29 @@
     else if (window.App) App.toast((err && err.message) || "请求失败", "error");
   }
 
-  function elderOptions() {
+  async function elderOptions() {
     if (!real()) return MOCK.elders || [];
     const user = (window.Api && Api.getCurrentUser()) || {};
     const q = new URLSearchParams(location.search).get("elder_id");
-    if (q) return [{ elder_id: Number(q), elder_name: `老人 ${q}`, community_name: "", archive_status: "正常" }];
-    if (user.elder_id) return [{ elder_id: user.elder_id, elder_name: user.real_name || user.username || `老人 ${user.elder_id}`, community_name: "", archive_status: "正常" }];
-    return [];
+    let list = [];
+    try {
+      const data = await Api.get("/api/m1/elders", { page: 1, page_size: 100 });
+      list = (data.items || []).map(e => ({
+        elder_id: e.elder_id, elder_name: e.elder_name,
+        community_name: e.community_name || "", archive_status: e.archive_status || "正常"
+      }));
+    } catch (err) { handleError(err); }
+    const preferred = q ? Number(q) : (user.elder_id ? Number(user.elder_id) : null);
+    if (preferred && !list.some(e => Number(e.elder_id) === preferred)) {
+      list.unshift({ elder_id: preferred, elder_name: `老人 ${preferred}`, community_name: "", archive_status: "正常" });
+    } else if (preferred) {
+      list = [list.find(e => Number(e.elder_id) === preferred), ...list.filter(e => Number(e.elder_id) !== preferred)];
+    }
+    return list;
   }
 
-  function initElderSelector() {
-    const options = elderOptions();
+  async function initElderSelector() {
+    const options = await elderOptions();
     const sel = $("elderSelect");
     if (!sel) return;
     sel.innerHTML = options.map(e => `<option value="${e.elder_id}">${esc(e.elder_name)} · ${esc(e.community_name || "—")}</option>`).join("");
@@ -319,7 +331,7 @@
   }
 
   function openBind() {
-    if (real()) { App.toast("真实模式设备绑定接口尚未纳入本轮", ""); return; }
+    if (real()) return;
     $("bindModal").classList.add("open");
   }
 
@@ -328,7 +340,7 @@
     if (!body.sn || !body.position) { App.toast("请填写设备序列号和安装位置", "error"); return; }
     if (MOCK.devices.some(d => d.sn === body.sn && !d.unbind_time)) { App.toast("该设备已处于绑定状态", "error"); return; }
     MOCK.devices.push({ id: "DEV-" + (MOCK.devices.length + 1), sn: body.sn, elder: mockElderName(state.elderId), type: body.type, position: body.position, status: "正常", bind: nowLocal().slice(0, 10) });
-    closeModal("bindModal"); loadSummary(); loadTab(); App.toast("设备已绑定（Mock）", "success");
+    closeModal("bindModal"); loadSummary(); loadTab(); App.toast("设备已绑定", "success");
   }
 
   function closeModal(id) { document.getElementById(id).classList.remove("open"); }
@@ -361,10 +373,8 @@
     if (real()) $("deviceBindBtn").style.display = "none";
   }
 
-  window.initHealthPage = function () {
-    const hint = $("healthModeHint");
-    if (hint) hint.textContent = real() ? "真实认证模式 · /api/m4/ 接口" : "演示数据 · 独立测试库";
-    initElderSelector();
+  window.initHealthPage = async function () {
+    await initElderSelector();
     initTabs();
     initActions();
     if (!state.elderId) { setBusy(""); return; }

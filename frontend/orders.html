@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>服务订单 · 颐养通</title>
+  <title>服务订单 · 桑榆里</title>
   <link rel="stylesheet" href="assets/css/app.css">
   <link rel="stylesheet" href="assets/css/m1-business.css">
   <link rel="stylesheet" href="assets/css/m2.css">
@@ -16,7 +16,7 @@
       <main class="page business-page">
         <header class="workspace-head"><div><div class="workspace-eyebrow">居家服务管理</div><h1>服务订单</h1><p>跟进服务预约，查看每一笔订单的执行情况。</p></div><button id="addOrder" class="btn btn-primary" onclick="openCreateOrder()"><span aria-hidden="true">＋</span> 新建订单</button></header>
         <section class="record-panel" aria-label="服务订单列表">
-          <div class="record-heading"><div><h2>订单记录</h2><span>预约、服务与履行进度</span></div><span id="orderMode" class="environment-label" role="status"></span></div>
+          <div class="record-heading"><div><h2>订单记录</h2><span>预约、服务与履行进度</span></div></div>
           <nav class="record-tabs" id="orderTabs" aria-label="按订单状态筛选"><button class="active" data-status="" aria-pressed="true">全部订单</button><button data-status="待派单" aria-pressed="false">待派单</button><button data-status="待服务" aria-pressed="false">待服务</button><button data-status="服务中" aria-pressed="false">服务中</button><button data-status="已完成" aria-pressed="false">已完成</button></nav>
           <form class="record-filter" id="orderFilter"><label class="search-field"><span>查找订单</span><input type="search" name="keyword" placeholder="订单号、老人姓名或护工" aria-label="查找订单"></label><label><span>服务机构</span><select name="org"><option value="">全部机构</option><option>阳光社区养老服务中心</option></select></label><label><span>订单状态</span><select name="status"><option value="">全部状态</option><option>待派单</option><option>待接单</option><option>待服务</option><option>服务中</option><option>已完成</option><option>已取消</option></select></label><div class="filter-actions"><button type="submit" class="btn btn-primary">查询</button><button type="button" class="btn btn-outline" onclick="resetOrderFilter()">重置</button></div></form>
           <p class="mobile-table-hint">左右滑动查看完整表格</p>

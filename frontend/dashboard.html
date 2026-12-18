@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>首页概览 · 颐养通</title>
+  <title>首页概览 · 桑榆里</title>
   <link rel="stylesheet" href="assets/css/app.css">
 </head>
 <body data-page="dashboard" data-protected="true">
@@ -16,10 +16,10 @@
         <div class="page-head">
           <div>
             <h1>社区服务总览</h1>
-            <p>阳光社区 · 2030年1月5日 · 当前为演示数据，正式联调后替换为真实统计接口</p>
+            <p>社区服务运行态势 · <span id="todayLabel"></span></p>
           </div>
           <div class="page-actions">
-            <button class="btn" onclick="App.toast('导出功能待接入')">导出概览</button>
+            <button class="btn" onclick="exportOverview()">导出概览</button>
             <a class="btn btn-primary" href="orders.html">查看订单</a>
           </div>
         </div>
@@ -27,26 +27,26 @@
         <section class="grid grid-4">
           <article class="card kpi">
             <div class="label">老人档案</div>
-            <div class="value" id="kpiElders">36</div>
-            <div class="trend">正常档案 34 · 注销/迁出 2</div>
+            <div class="value" id="kpiElders">—</div>
+            <div class="trend" id="kpiEldersSub">—</div>
             <div class="kpi-icon">♡</div>
           </article>
           <article class="card kpi">
             <div class="label">在岗护工</div>
-            <div class="value" id="kpiCaregivers">20</div>
-            <div class="trend">M3 BASE · 20 组排班映射</div>
+            <div class="value" id="kpiCaregivers">—</div>
+            <div class="trend" id="kpiCaregiversSub">—</div>
             <div class="kpi-icon">◷</div>
           </article>
           <article class="card kpi">
-            <div class="label">进行中订单</div>
-            <div class="value" id="kpiOrders">12</div>
-            <div class="trend warn">待派单 2 · 待接单 2 · 服务中 2</div>
+            <div class="label">服务订单</div>
+            <div class="value" id="kpiOrders">—</div>
+            <div class="trend warn" id="kpiOrdersSub">—</div>
             <div class="kpi-icon">▤</div>
           </article>
           <article class="card kpi">
             <div class="label">未闭环事件</div>
-            <div class="value" id="kpiEvents">3</div>
-            <div class="trend warn">待响应 1 · 处置中 2</div>
+            <div class="value" id="kpiEvents">—</div>
+            <div class="trend warn" id="kpiEventsSub">—</div>
             <div class="kpi-icon">⌁</div>
           </article>
         </section>
@@ -79,17 +79,12 @@
                   <button class="quick-action" onclick="location.href='orders.html'"><b>+ 新建订单</b><span>选择老人和服务项目</span></button>
                   <button class="quick-action" onclick="location.href='orders.html'"><b>派单 / 接单</b><span>按护工与班次匹配</span></button>
                   <button class="quick-action" onclick="location.href='health.html'"><b>登记事件</b><span>设备告警或家属呼叫</span></button>
-                  <button class="quick-action" onclick="App.toast('补贴申报页面由成员5接入')"><b>补贴申报</b><span>订单与工时关联</span></button>
+                  <button class="quick-action" onclick="location.href='subsidy.html'"><b>补贴申报</b><span>订单与工时关联</span></button>
                 </div>
               </div>
             </div>
           </div>
         </section>
-
-        <div class="page-foot">
-          <span>演示数据：M3T2030 联调批次 · 不连接正式 Data 库</span>
-          <span class="mono">main · frontend shell</span>
-        </div>
       </main>
     </div>
   </div>
@@ -97,22 +92,93 @@
   <script src="assets/js/mock.js"></script>
   <script>
     window.initDashboardPage = function () {
-      const orders = MOCK.orders.slice(0, 6);
-      document.getElementById("recentOrders").innerHTML = orders.map(o => `
-        <tr>
-          <td><span class="mono">${o.id}</span><span class="sub">${o.remark}</span></td>
-          <td>${o.elder}</td>
-          <td>${o.service}</td>
-          <td>${o.appointment}</td>
-          <td>${App.statusBadge(o.status)}</td>
-        </tr>`).join("");
-      const alerts = [
-        ["danger", "M3T2030阳光老人02 · 跌倒告警", "紧急事件待响应 · 截止 09:35", "2分钟前"],
-        ["warn", "M3T2030阳光老人01 · 收缩压 148 mmHg", "已标记异常，待复核", "12分钟前"],
-        ["warn", "M3T2030阳光老人03 · 血氧 91%", "设备告警，处置中", "26分钟前"]
-      ];
-      document.getElementById("healthAlerts").innerHTML = alerts.map(([type, title, desc, time]) => `
-        <li><span class="dot ${type}"></span><div><b>${title}</b><span>${desc}</span></div><time>${time}</time></li>`).join("");
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s == null ? "—" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const fmt = v => v ? String(v).replace("T", " ").slice(0, 16) : "—";
+      const state = { orders: [], kpi: [] };
+      if ($("todayLabel")) $("todayLabel").textContent = new Date().toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
+
+      window.exportOverview = function () {
+        const rows = [["指标", "数值"], ...state.kpi, [], ["订单", "老人", "服务项目", "预约时间", "状态"], ...state.orders];
+        const csv = "\uFEFF" + rows.map(r => r.map(v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+        const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+        const a = document.createElement("a");
+        a.href = url; a.download = "社区服务总览.csv"; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+      function renderOrders(rows) {
+        $("recentOrders").innerHTML = rows.length ? rows.map(o => `
+          <tr>
+            <td><span class="mono">${esc(o.id)}</span><span class="sub">${esc(o.remark)}</span></td>
+            <td>${esc(o.elder)}</td>
+            <td>${esc(o.service)}</td>
+            <td>${esc(o.appointment)}</td>
+            <td>${App.statusBadge(o.status)}</td>
+          </tr>`).join("") : '<tr><td colspan="5" class="table-empty">暂无订单</td></tr>';
+        state.orders = rows.map(o => [o.id, o.elder, o.service, o.appointment, o.status]);
+      }
+      function renderAlerts(alerts) {
+        $("healthAlerts").innerHTML = alerts.length ? alerts.map(([type, title, desc, time]) => `
+          <li><span class="dot ${type}"></span><div><b>${esc(title)}</b><span>${esc(desc)}</span></div><time>${esc(time)}</time></li>`).join("")
+          : '<li class="small muted">当前无未闭环事件</li>';
+      }
+      function setKpi(values, subs) {
+        ["kpiElders", "kpiCaregivers", "kpiOrders", "kpiEvents"].forEach((id, i) => { $(id).textContent = values[i]; });
+        ["kpiEldersSub", "kpiCaregiversSub", "kpiOrdersSub", "kpiEventsSub"].forEach((id, i) => { $(id).textContent = subs[i]; });
+        state.kpi = [["老人档案", values[0]], ["在岗护工", values[1]], ["进行中订单", values[2]], ["未闭环事件", values[3]]];
+      }
+
+      if (!App.isRealMode()) {
+        renderOrders(MOCK.orders.slice(0, 6).map(o => ({ id: o.id, elder: o.elder, service: o.service, appointment: o.appointment, status: o.status, remark: o.remark })));
+        renderAlerts([
+          ["danger", "M3T2030阳光老人02 · 跌倒告警", "紧急事件待响应 · 截止 09:35", "2分钟前"],
+          ["warn", "M3T2030阳光老人01 · 收缩压 148 mmHg", "已标记异常，待复核", "12分钟前"],
+          ["warn", "M3T2030阳光老人03 · 血氧 91%", "设备告警，处置中", "26分钟前"]
+        ]);
+        setKpi([36, 20, 12, 3], ["正常档案 34 · 注销/迁出 2", "覆盖机构 2 个 · 护工总数 20", "待派单 2 · 待接单 2 · 服务中 2", "待响应 1 · 处置中 2"]);
+        return;
+      }
+
+      (async () => {
+        try {
+          const [elders, caregivers, orders] = await Promise.all([
+            Api.get("/api/m1/elders", { page: 1, page_size: 100 }),
+            Api.get("/api/m3/caregivers", { page: 1, page_size: 100 }),
+            Api.get("/api/m2/orders", { page: 1, page_size: 100 })
+          ]);
+          const eItems = elders.items || [], cItems = caregivers.items || [], oItems = orders.items || [];
+          const active = ["待派单", "待接单", "待服务", "服务中"];
+          const ongoing = oItems.filter(o => active.includes(o.order_status));
+          const count = status => oItems.filter(o => o.order_status === status).length;
+          const orgs = new Set(cItems.map(c => c.org_name || c.org_id).filter(Boolean));
+          const normal = eItems.filter(e => e.archive_status === "正常").length;
+          const onDuty = cItems.filter(c => c.employment_status === "在岗").length;
+
+          const results = await Promise.allSettled(eItems.map(e => Api.get(`/api/m4/elders/${e.elder_id}/events`, { page: 1, page_size: 100 })));
+          const events = [];
+          results.forEach((r, i) => {
+            if (r.status === "fulfilled") (r.value.items || []).forEach(ev => events.push(Object.assign({ elder_name: eItems[i].elder_name }, ev)));
+          });
+          const open = events.filter(ev => ["待响应", "处置中"].includes(ev.event_status || ev.status));
+          const pending = open.filter(ev => (ev.event_status || ev.status) === "待响应").length;
+
+          setKpi([elders.total, onDuty, orders.total, open.length], [
+            `正常档案 ${normal} · 其他 ${Math.max(0, elders.total - normal)}`,
+            `覆盖机构 ${orgs.size} 个 · 护工总数 ${caregivers.total}`,
+            `已完成 ${count("已完成")} · 进行中 ${ongoing.length}`,
+            `待响应 ${pending} · 处置中 ${open.length - pending}`
+          ]);
+          renderOrders(oItems.slice(0, 6).map(o => ({
+            id: o.order_id, elder: o.elder_name, service: o.service_name,
+            appointment: fmt(o.appointment_time), status: o.order_status, remark: o.remark || ""
+          })));
+          renderAlerts(open.slice(0, 3).map(ev => {
+            const st = ev.event_status || ev.status;
+            return [st === "待响应" ? "danger" : "warn", `${ev.elder_name} · ${ev.event_level || ""}事件`,
+              `${st} · 截止 ${fmt(ev.response_deadline)}`, fmt(ev.happen_time)];
+          }));
+        } catch (err) { App.handleError(err); }
+      })();
     };
   </script>
   <script src="assets/js/config.js"></script>

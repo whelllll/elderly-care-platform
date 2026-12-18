@@ -1,11 +1,9 @@
-.m3 .m3-notice { padding: 12px 16px; border: 1px solid #e7d2a2; border-radius: 10px; background: var(--warning-soft); color: #795515; margin-bottom: 18px; }
 .m3 .m3-tabs-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .m3 .m3-status:not(:empty) { padding: 14px 16px; background: var(--primary-soft); }
 .m3 .m3-error { color: var(--danger); white-space: pre-wrap; }
 .m3 .m3-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 14px 16px; flex-wrap: wrap; }
 .m3 .m3-pagination > span { margin-right: auto; color: var(--muted); }
 .m3 .m3-pagination select { border: 1px solid var(--line); border-radius: 6px; padding: 4px; }
-.m3 .m3-footnote { color: var(--muted); font-size: 12px; margin-top: 16px; }
 .m3 .m3-cell-actions { display: flex; gap: 6px; }
 .m3 .m3-date-note { display: block; color: var(--danger); font-size: 11px; }
 .m3 .m3-details { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; margin: 0; }

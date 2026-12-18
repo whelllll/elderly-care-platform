@@ -52,9 +52,9 @@
     for (const item of rows) {
       const row = el('tr');
       for (const [name] of schema.columns) {
-        const cell = el('td', name.endsWith('_time') ? schedule.displayTime(item[name]) : item[name] ?? '待后端提供');
+        const cell = el('td', name.endsWith('_time') ? schedule.displayTime(item[name]) : item[name] ?? '—');
         if (name.endsWith('status')) { cell.replaceChildren(el('span', item[name], 'badge ' + ({ 在岗: 'success', 停用: 'warning', 离职: 'muted', 有效: 'success', 暂停: 'warning', 吊销: 'danger', 开放: 'success', 关闭: 'warning', 取消: 'muted' }[item[name]] || 'muted'))); }
-        if (resource === 'schedules' && ['assigned_order_count', 'remaining_capacity'].includes(name) && schedule.capacity(item) === '容量信息待后端提供') cell.textContent = '待后端提供';
+        if (resource === 'schedules' && ['assigned_order_count', 'remaining_capacity'].includes(name) && schedule.capacity(item) === '—') cell.textContent = '—';
         if (resource === 'schedules' && name === 'end_time' && schedule.date(item.start_time) !== schedule.date(item.end_time)) cell.append(el('span', '跨日班次', 'm3-date-note'));
         if (name === 'valid_to' && item.valid_to < today()) cell.append(el('span', '已过期（日期提示）', 'm3-date-note'));
         row.append(cell);
@@ -62,7 +62,7 @@
       const actions = el('td'); actions.append(button('详情', () => openDetail(item[schema.key]), 'btn btn-sm'));
       if (canWrite()) {
         const edit = button('编辑', () => openEditor(item[schema.key]), 'btn btn-sm btn-soft');
-        if (resource === 'schedules' && item.has_dispatches !== false) { edit.disabled = true; edit.title = item.has_dispatches === true ? '已有派单：修改保护规则待确认，暂不开放编辑' : '派单关联信息待后端提供，暂不开放编辑'; }
+        if (resource === 'schedules' && item.has_dispatches !== false) { edit.disabled = true; edit.title = item.has_dispatches === true ? '已有派单，暂不开放编辑' : '关联信息不完整，暂不开放编辑'; }
         actions.append(edit);
       }
       row.append(actions); $('body').append(row);
@@ -105,16 +105,16 @@
         const item = await api.detail(r, id); if (ticket !== dialogGeneration) return;
         const list = el('dl', null, 'm3-details');
         schema.columns.forEach(([name, label]) => {
-          const unknownCapacity = r === 'schedules' && ['assigned_order_count', 'remaining_capacity'].includes(name) && schedule.capacity(item) === '容量信息待后端提供';
-          list.append(el('dt', label), el('dd', unknownCapacity ? '待后端提供' : name.endsWith('_time') ? schedule.displayTime(item[name]) : item[name] ?? '待后端提供'));
+          const unknownCapacity = r === 'schedules' && ['assigned_order_count', 'remaining_capacity'].includes(name) && schedule.capacity(item) === '—';
+          list.append(el('dt', label), el('dd', unknownCapacity ? '—' : name.endsWith('_time') ? schedule.displayTime(item[name]) : item[name] ?? '—'));
         });
         if (r === 'caregivers') list.append(el('dt', '机构编号'), el('dd', item.org_id));
         else if (r === 'certificates') {
           list.append(el('dt', '护工编号'), el('dd', item.caregiver_id), el('dt', '服务项目编号'), el('dd', item.service_id));
-          list.append(el('dt', '有效期提示'), el('dd', item.valid_to < today() ? '已过期；证书状态未改变' : item.valid_from > today() ? '尚未生效' : '当前日期在有效期内（含首尾日期）'));
+          list.append(el('dt', '有效期提示'), el('dd', item.valid_to < today() ? '已过期' : item.valid_from > today() ? '尚未生效' : '有效期内'));
         }
         else {
-          list.append(el('dt', '护工编号'), el('dd', item.caregiver_id), el('dt', '机构编号'), el('dd', item.org_id ?? '待后端提供'), el('dt', '容量快照'), el('dd', schedule.capacity(item)), el('dt', '修改保护'), el('dd', item.has_dispatches === false ? '查询时无关联派单；保存时仍需后端复核' : '存在派单或关联信息未知，修改规则待确认，暂不开放编辑'), el('dt', '区间规则'), el('dd', '[开始, 结束)，允许跨日及首尾相接。容量按派单编号去重，完成不释放累计量。'));
+          list.append(el('dt', '护工编号'), el('dd', item.caregiver_id), el('dt', '机构编号'), el('dd', item.org_id ?? '—'), el('dt', '容量快照'), el('dd', schedule.capacity(item)), el('dt', '修改保护'), el('dd', item.has_dispatches === false ? '无关联派单' : '暂不开放编辑'), el('dt', '区间规则'), el('dd', '[开始, 结束)'));
         }
         $('dialog-body').replaceChildren(list);
         $('dialog-foot').replaceChildren(button('关闭', closeDialog));
@@ -138,24 +138,21 @@
         const [freshOptions, item] = await Promise.all([api.options(), id == null ? Promise.resolve({}) : api.detail(r, id)]);
         if (ticket !== dialogGeneration) return;
         options = freshOptions;
-        if (r === 'schedules' && id != null && item.has_dispatches !== false) { $('dialog-body').textContent = '已有派单或关联信息未知：班次修改保护规则待确认，暂不开放编辑。'; return; }
+        if (r === 'schedules' && id != null && item.has_dispatches !== false) { $('dialog-body').textContent = '已有派单或关联信息未知，暂不开放编辑。'; return; }
         const form = el('form'); form.id = 'm3-edit-form'; const errorBox = el('p', null, 'm3-form-error'); errorBox.setAttribute('role', 'alert');
         const grid = el('div', null, 'form-grid');
         const text = () => { const n = el('input'); n.type = 'text'; return n; };
         if (r === 'caregivers') {
           grid.append(field('caregiver_name', '姓名', text(), item.caregiver_name, 50), field('phone', '联系电话', text(), item.phone, 20), field('org_id', '所属机构', select('org_id', '机构', options.organizations.filter(o => o.org_id === identity.org_id), 'org_id', 'org_name', false), item.org_id ?? identity.org_id), field('service_area', '标准社区', select('service_area', '社区', options.communities, null, null, false), item.service_area), field('employment_status', '在岗状态', select('employment_status', '状态', ['在岗', '停用', '离职'], null, null, false), item.employment_status ?? '在岗'));
-          grid.append(el('p', '必填项标记 *。服务区域仅选择一个标准社区；主键由后端生成。', 'm3-form-hint'));
         } else if (r === 'certificates') {
           grid.append(field('caregiver_id', '护工', select('caregiver_id', '护工', options.caregivers, 'caregiver_id', 'caregiver_name', false), item.caregiver_id), field('certificate_no', '证书号码', text(), item.certificate_no, 50), field('certificate_type', '证书类型', text(), item.certificate_type, 50), field('service_id', '授权服务项目', select('service_id', '项目', options.services, 'service_id', 'service_name', false), item.service_id), field('qualification_level', '资质等级', text(), item.qualification_level, 30));
           for (const [name, label] of [['valid_from', '生效日期'], ['valid_to', '到期日期']]) { const date = el('input'); date.type = 'date'; grid.append(field(name, label, date, item[name])); }
           grid.append(field('certificate_status', '证书状态', select('certificate_status', '状态', ['有效', '暂停', '吊销'], null, null, false), item.certificate_status ?? '有效'));
-          grid.append(el('p', '同一护工同一证书仅登记一条、授权一个项目。过期仅作日期提示，不改变证书状态。', 'm3-form-hint'));
         } else {
           grid.append(field('caregiver_id', '护工', select('caregiver_id', '护工', options.caregivers, 'caregiver_id', 'caregiver_name', false), item.caregiver_id));
           for (const [name, label] of [['start_time', '开始时间（北京时间）'], ['end_time', '结束时间（北京时间）']]) { const input = el('input'); input.type = 'datetime-local'; input.step = '1'; input.min = '0001-01-01T00:00'; input.max = '9999-12-31T23:59:59'; grid.append(field(name, label, input, schedule.inputTime(item[name]))); }
           const capacity = el('input'); capacity.type = 'number'; capacity.min = '1'; capacity.max = '2147483647'; capacity.step = '1';
           grid.append(field('max_orders', '累计接单上限', capacity, item.max_orders), field('schedule_status', '排班状态', select('schedule_status', '状态', ['开放', '关闭', '取消'], null, null, false), item.schedule_status ?? '开放'));
-          grid.append(el('p', '只编辑护工、起止时间、接单上限和状态。开放及关闭班次均检查重叠，取消班次不参与；允许跨日及首尾相接。最终冲突由后端事务校验。', 'm3-form-hint'));
         }
         form.append(errorBox, grid); $('dialog-body').replaceChildren(form);
         const save = el('button', '保存', 'btn btn-primary'); save.type = 'submit'; save.setAttribute('form', form.id);
@@ -188,7 +185,7 @@
           try {
             await api.save(r, id, body);
             submitting = false; closeDialog();
-            window.App.toast(api.mode === 'mock' ? '演示数据已保存（仅内存，刷新即重置）' : '保存成功', 'success');
+            window.App.toast('保存成功', 'success');
             await load();
           } catch (error) { errorBox.textContent = message(error); }
           finally { submitting = false; nodes.forEach((n, i) => { n.disabled = oldDisabled[i]; }); save.textContent = '保存'; controls(); }
@@ -202,7 +199,6 @@
     ready = false; controls(); $('status').textContent = '正在加载身份和筛选选项…';
     try {
       api = api || window.M3API.create(window.M3_CONFIG);
-      $('mode').textContent = api.mode === 'mock' ? 'Mock 演示 · 全部数据为虚构，仅保存在内存，刷新即重置；演示操作身份：机构负责人，与公共壳演示账号无业务关联。' : '真实 API 模式 · 仅允许连接独立测试库；身份与请求由公共模块提供。';
       identity = await api.identity(); options = await api.options();
       if (!identity || !Array.isArray(options?.organizations) || !Array.isArray(options?.communities) || !Array.isArray(options?.services) || !Array.isArray(options?.caregivers)) throw new Error('身份或选项响应不符合 M3 接入约定');
       window.dispatchEvent(new CustomEvent('m3-ready',{detail:{api,identity,options}})); ready = true; $('size').value=String(size); filters(); controls(); await load();

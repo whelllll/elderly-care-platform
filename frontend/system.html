@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>用户与角色 · 颐养通</title>
+  <title>用户与角色 · 桑榆里</title>
   <link rel="stylesheet" href="assets/css/app.css">
 </head>
 <body data-page="system" data-protected="true">
@@ -15,51 +15,106 @@
         <div class="page-head">
           <div>
             <h1>用户与角色</h1>
-            <p>公共账号、角色、机构与权限 · 页面归属：成员4 / 成员2</p>
+            <p>当前登录身份、权限与角色数据范围</p>
           </div>
           <div class="page-actions">
-            <button class="btn" onclick="App.toast('导出功能待接入')">导出</button>
-            <button class="btn btn-primary" onclick="App.toast('新增操作待接入')">+ 新增</button>
+            <button class="btn" onclick="exportSystem()">导出</button>
+            <button class="btn btn-primary" onclick="window.initSystemPage()">刷新</button>
           </div>
         </div>
 
-        <section class="card">
-          <div class="card-head">
-            <div><h3>模块页面待接入</h3><div class="sub">本页是公共壳中的占位页，由 成员4 / 成员2 在 frontend/ 内继续开发</div></div>
-            <span class="badge warning">待接入</span>
+        <section class="grid grid-2">
+          <div class="card">
+            <div class="card-head"><div><h3>当前登录账号</h3><div class="sub">登录会话信息</div></div></div>
+            <div class="card-body"><div class="grid grid-2" id="identityBody"></div></div>
           </div>
-          <div class="card-body">
-            <div class="grid grid-2">
-              <div>
-                <h3 style="font-size:13px;margin:0 0 8px;">页面范围</h3>
-                <ul class="list-clean">
-                  <li><span class="dot"></span><div><b>用户列表：账号、角色、机构、状态</b></div></li><li><span class="dot"></span><div><b>角色说明：8 种角色与数据范围</b></div></li><li><span class="dot"></span><div><b>机构信息：机构名称、状态</b></div></li><li><span class="dot"></span><div><b>账号操作：启用/停用、重置凭据（按权限）</b></div></li>
-                </ul>
-              </div>
-              <div>
-                <h3 style="font-size:13px;margin:0 0 8px;">接口需求（先冻结契约，再实现）</h3>
-                <ul class="list-clean">
-                  <li><span class="dot"></span><div><b class="mono" style="font-size:11px;">GET /api/users?page=&page_size=</b></div></li><li><span class="dot"></span><div><b class="mono" style="font-size:11px;">GET /api/roles</b></div></li><li><span class="dot"></span><div><b class="mono" style="font-size:11px;">GET /api/orgs</b></div></li><li><span class="dot"></span><div><b class="mono" style="font-size:11px;">PATCH /api/users/{user_id}/status</b></div></li>
-                </ul>
-              </div>
-            </div>
-            <div style="margin-top:14px;padding:12px 14px;border-radius:10px;background:#f6fafc;color:#667085;font-size:12px;line-height:1.8;">
-              开发约定：只改本模块内容；公共布局、路由、菜单和样式由成员4维护；Mock 数据必须集中在 <span class="mono">assets/js/mock.js</span>，接入真实接口后替换为 <span class="mono">api.js</span>；不连接正式 Data 库。
-            </div>
+          <div class="card">
+            <div class="card-head"><div><h3>已授权权限</h3><div class="sub">当前账号已授权的操作</div></div></div>
+            <div class="card-body" id="permBody"></div>
           </div>
         </section>
 
-        <div class="page-foot">
-          <span>公共壳 · 成员4 / 成员2 页面待接入</span>
-          <span class="mono">frontend/system.html</span>
-        </div>
+        <section class="card" style="margin-top:16px;">
+          <div class="card-head"><div><h3>角色与数据范围</h3><div class="sub">8 类角色及其可见业务边界</div></div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>角色码</th><th>角色名称</th><th>数据范围</th></tr></thead>
+              <tbody id="rolesBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card" style="margin-top:16px;">
+          <div class="card-head"><div><h3>服务机构</h3><div class="sub">机构与在岗护工</div></div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>机构编号</th><th>机构名称</th><th>在岗护工</th></tr></thead>
+              <tbody id="orgsBody"></tbody>
+            </table>
+          </div>
+        </section>
       </main>
     </div>
   </div>
 
-  <script src="assets/js/mock.js"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/api.js"></script>
   <script src="assets/js/app.js"></script>
+  <script>
+    window.initSystemPage = function () {
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s == null ? "—" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const ROLES = [
+        ["SYS_ADMIN", "系统管理员", "系统管理与业务只读"],
+        ["COMMUNITY_ADMIN", "社区管理员", "本社区业务处理与审核"],
+        ["STREET_SUPERVISOR", "街道监管", "全局只读，补贴复审与整改复查"],
+        ["CIVIL_SUPERVISOR", "民政监管", "全局只读，补贴终审与质量抽查"],
+        ["ORG_MANAGER", "机构负责人", "本机构业务处理与闭环"],
+        ["CAREGIVER", "护理员", "接单、执行服务与本人业务闭环"],
+        ["ELDER", "老人", "查看本人数据与问题上报"],
+        ["FAMILY", "老人家属", "查看绑定老人数据与问题上报"]
+      ];
+      const roleName = code => (ROLES.find(r => r[0] === code) || [])[1] || code || "—";
+      const user = (window.Api && Api.getCurrentUser()) || {};
+      const perms = Array.isArray(user.permissions) ? user.permissions : [];
+      let csv = [["字段", "值"], ...Object.entries(user).filter(([, v]) => !Array.isArray(v)).map(([k, v]) => [k, v == null ? "" : String(v)])];
+
+      const fields = [
+        ["账号", user.username], ["姓名", user.real_name], ["角色", roleName(user.role_code)],
+        ["角色码", user.role_code], ["机构编号", user.org_id], ["监管口径", user.audit_org],
+        ["关联老人", user.elder_id], ["关联护工", user.caregiver_id], ["权限数", perms.length]
+      ];
+      $("identityBody").innerHTML = fields.map(([k, v]) =>
+        `<div><span class="small muted">${esc(k)}</span><div>${esc(v == null || v === "" ? "—" : v)}</div></div>`).join("");
+      $("permBody").innerHTML = perms.length
+        ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">${perms.map(p => `<span class="badge info mono" style="font-size:11px;">${esc(p)}</span>`).join("")}</div>`
+        : '<span class="small muted">当前账号无额外权限项</span>';
+      $("rolesBody").innerHTML = ROLES.map(([code, name, scope]) =>
+        `<tr><td class="mono">${esc(code)}</td><td>${esc(name)}${code === user.role_code ? ' <span class="badge success">当前角色</span>' : ""}</td><td>${esc(scope)}</td></tr>`).join("");
+      csv = csv.concat([[], ["权限"], ...perms.map(p => [p])]);
+      window.exportSystem = function () {
+        const text = "\uFEFF" + csv.map(r => r.map(v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+        const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+        const a = document.createElement("a");
+        a.href = url; a.download = "用户与角色.csv"; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+
+      if (!App.isRealMode()) { $("orgsBody").innerHTML = '<tr><td colspan="3" class="table-empty">暂无机构数据</td></tr>'; return; }
+      Api.get("/api/m3/caregivers", { page: 1, page_size: 100 }).then(data => {
+        const items = data.items || [];
+        const groups = new Map();
+        items.forEach(c => {
+          const key = c.org_id ?? c.org_name ?? "—";
+          if (!groups.has(key)) groups.set(key, { id: c.org_id ?? "—", name: c.org_name || "—", onDuty: 0 });
+          if (c.employment_status === "在岗") groups.get(key).onDuty++;
+        });
+        const rows = [...groups.values()];
+        $("orgsBody").innerHTML = rows.length
+          ? rows.map(o => `<tr><td class="mono">${esc(o.id)}</td><td>${esc(o.name)}</td><td>${o.onDuty}</td></tr>`).join("")
+          : '<tr><td colspan="3" class="table-empty">暂无机构数据</td></tr>';
+      }).catch(err => App.handleError(err));
+    };
+  </script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>健康监测 · 颐养通</title>
+  <title>健康监测 · 桑榆里</title>
   <link rel="stylesheet" href="assets/css/app.css">
 </head>
 <body data-page="health" data-protected="true">
@@ -16,7 +16,7 @@
         <div class="page-head">
           <div>
             <h1>健康监测</h1>
-            <p>设备绑定、体征采集、异常告警与应急事件闭环 · M4</p>
+            <p>设备绑定、体征采集、异常告警与应急事件闭环</p>
           </div>
           <div class="page-actions">
             <select id="elderSelect" class="elder-select" title="选择老人"></select>
@@ -39,7 +39,6 @@
               <button class="tab" data-tab="vitals">体征记录</button>
               <button class="tab" data-tab="devices">设备管理</button>
             </div>
-            <span class="small muted" id="healthModeHint">演示数据 · 独立测试库</span>
           </div>
 
           <div id="tab-events">
@@ -100,7 +99,6 @@
           <div class="field"><label>事件等级</label><select id="raiseLevel"><option>紧急</option><option>重要</option><option>一般</option></select></div>
           <div class="field full"><label>发生时间</label><input id="raiseTime" type="datetime-local"></div>
         </div>
-        <p class="small muted" style="margin:8px 0 0;">响应截止时间由服务端按等级计算（紧急 15 / 重要 60 / 一般 120 分钟），前端不提交。</p>
       </div>
       <div class="modal-foot"><button class="btn" onclick="HealthPage.closeModal('raiseModal')">取消</button><button class="btn btn-primary" onclick="HealthPage.submitRaise()">提交</button></div>
     </div>
@@ -139,23 +137,21 @@
           <div class="field"><label>指标</label><select id="vitalTypeInput"><option>收缩压</option><option>舒张压</option><option>心率</option><option>血氧</option><option>跌倒告警</option></select></div>
           <div class="field full"><label>指标值</label><input id="vitalValue" placeholder="如 128 mmHg、98 %、1"></div>
         </div>
-        <p class="small muted" style="margin:8px 0 0;">设备必须属于当前老人；异常标记由后端规则判定，前端不提交 is_abnormal。</p>
       </div>
       <div class="modal-foot"><button class="btn" onclick="HealthPage.closeModal('vitalModal')">取消</button><button class="btn btn-primary" onclick="HealthPage.submitVital()">保存</button></div>
     </div>
   </div>
 
-  <!-- 绑定设备（Mock） -->
+  <!-- 绑定设备 -->
   <div class="modal-backdrop" id="bindModal">
     <div class="modal">
-      <div class="modal-head"><h3>绑定设备（Mock）</h3><button class="icon-btn" onclick="HealthPage.closeModal('bindModal')">×</button></div>
+      <div class="modal-head"><h3>绑定设备</h3><button class="icon-btn" onclick="HealthPage.closeModal('bindModal')">×</button></div>
       <div class="modal-body">
         <div class="form-grid">
           <div class="field full"><label>设备序列号</label><input id="bindSn" placeholder="M4TEST-DEV-005"></div>
           <div class="field"><label>设备类型</label><select id="bindType"><option>血压计</option><option>心电贴</option><option>跌倒雷达</option><option>一键呼叫</option></select></div>
           <div class="field"><label>安装位置</label><input id="bindPosition" placeholder="卧室床头"></div>
         </div>
-        <p class="small muted" style="margin:8px 0 0;">真实模式设备绑定接口尚未纳入本轮，按钮会提示待接入。</p>
       </div>
       <div class="modal-foot"><button class="btn" onclick="HealthPage.closeModal('bindModal')">取消</button><button class="btn btn-primary" onclick="HealthPage.submitBind()">绑定</button></div>
     </div>

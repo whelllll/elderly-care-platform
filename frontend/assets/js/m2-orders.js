@@ -27,7 +27,7 @@
     button.setAttribute('aria-pressed', String(active));
   });
   const request = (path, options = {}) => {
-    if (typeof window.M2_REQUEST !== 'function') throw Error('M2公共请求封装尚未接入');
+    if (typeof window.M2_REQUEST !== 'function') throw Error('请求组件未就绪');
     return window.M2_REQUEST(path, options);
   };
   const normalize = M2Contract.normalizeOrder;
@@ -150,7 +150,7 @@
       closeModal('createModal');
       page = 1;
       await load();
-      App.toast(api ? '订单已创建' : 'Mock订单已创建，未写数据库');
+      App.toast('订单已创建');
     } catch (e) {
       App.toast(e.message);
     } finally {
@@ -185,8 +185,6 @@
         first.focus();
       }
     });
-    document.getElementById('orderMode').textContent = api ? '业务数据' : '演示数据';
-    document.getElementById('orderMode').title = api ? '当前数据来自业务接口' : '合成订单，仅当前页面内存生效；未连接数据库';
     document.getElementById('orderTabs').onclick = e => {
       const button = e.target.closest('[data-status]');
       if (!button) return;

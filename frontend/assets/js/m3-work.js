@@ -8,13 +8,12 @@ const flow=api.mode==='mock'?M3WorkMock.create():api;
 const root=document.getElementById('m3-work-content');root.replaceChildren();
 let active=true, busy=false, workPage=1;
 const allowed=action=>api.mode==='mock'||identity.permissions?.includes(action);
-const notice=node('p',api.mode==='mock'?'以下为独立虚构工时演示；签到与审核分别模拟对应角色。':'真实接口待联调；派单列表来源待成员2确认。');root.append(notice);
 const status=node('p');status.setAttribute('role','status');root.append(status);
 const dispatch=node('input');dispatch.type='number';dispatch.min='1';dispatch.placeholder='真实派单编号';dispatch.setAttribute('aria-label','派单编号');
 const location=node('input');location.placeholder='位置必填：WGS84 纬度,经度，最长200码元';location.setAttribute('aria-label','位置');
 root.append(dispatch,location);
 const records=node('div'),statistics=node('div'); records.className='table-wrap';
-async function action(fn){if(!active||busy)return;busy=true;root.querySelectorAll('button').forEach(b=>b.disabled=true);status.textContent='处理中…';try{await fn();if(active)status.textContent=api.mode==='mock'?'演示操作完成（未写数据库）':'操作完成';}catch(e){status.textContent=`${e.status||e.code||''} ${e.message||'请求失败'} ${e.details?JSON.stringify(e.details):''}；写入不自动重试。`;}finally{busy=false;if(active)root.querySelectorAll('button').forEach(b=>b.disabled=b.dataset.denied==='true');}}
+async function action(fn){if(!active||busy)return;busy=true;root.querySelectorAll('button').forEach(b=>b.disabled=true);status.textContent='处理中…';try{await fn();if(active)status.textContent='操作完成';}catch(e){status.textContent=`${e.status||e.code||''} ${e.message||'请求失败'} ${e.details?JSON.stringify(e.details):''}；写入不自动重试。`;}finally{busy=false;if(active)root.querySelectorAll('button').forEach(b=>b.disabled=b.dataset.denied==='true');}}
 for(const [label,kind,permission]of [['签到','check-in','work:checkin'],['签退','check-out','work:checkout']]){const b=button(label,()=>action(async()=>{if(!Number.isInteger(Number(dispatch.value))||Number(dispatch.value)<1)throw Error('请选择有效派单编号');await flow.check(Number(dispatch.value),kind,M3API.locationValue(location.value));await load();}));b.dataset.denied=String(!allowed(permission));b.disabled=!allowed(permission);root.append(b);}
 const month=node('input');month.type='month';month.value=new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',timeZone:'Asia/Shanghai'}).format(new Date()).slice(0,7);month.setAttribute('aria-label','统计月份');root.append(month);
 async function load(){const result=await flow.list('work',{page:workPage,page_size:20});records.replaceChildren();

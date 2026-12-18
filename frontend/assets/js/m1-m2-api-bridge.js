@@ -10,7 +10,7 @@
     if (root[module + '_MODE'] !== 'api' || typeof root[module + '_REQUEST'] === 'function') return;
     root[module + '_REQUEST'] = (path, options = {}) => {
       if (!root.Api || typeof root.Api.request !== 'function') {
-        throw Error('公共 api.js 尚未加载，请先完成公共壳接入');
+        throw Error('请求组件未就绪');
       }
       // Api.request 已返回 data，并负责 Bearer、JSON、错误和 401 处理。
       return root.Api.request(path, options);

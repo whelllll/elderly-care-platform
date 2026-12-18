@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 
 from m5_router import router  # 独立自测入口用顶层导入；并入公共工程时直接挂载 m5_router.router
 
-app = FastAPI(title="颐养通 M5 补贴与质量 API（只读查询）", version="0.2.0")
+app = FastAPI(title="桑榆里 M5 补贴与质量 API（只读查询）", version="0.2.0")
 app.include_router(router)
 
 

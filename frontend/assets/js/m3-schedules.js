@@ -23,7 +23,7 @@
   }
   function capacity(item) {
     return Number.isInteger(item.assigned_order_count) && Number.isInteger(item.remaining_capacity) && item.assigned_order_count >= 0 && item.remaining_capacity === item.max_orders - item.assigned_order_count
-      ? `${item.assigned_order_count} / ${item.max_orders} · 剩余 ${item.remaining_capacity}` : '容量信息待后端提供';
+      ? `${item.assigned_order_count} / ${item.max_orders} · 剩余 ${item.remaining_capacity}` : '—';
   }
   async function allPages(api, params, isCurrent) {
     const items = [], ids = new Set(); let expected;

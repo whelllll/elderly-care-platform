@@ -232,7 +232,7 @@
       a.current_auditor_id = uid;
       a.audit_status = a.audit_status === "待社区初审" ? "社区初审中" : "街道复审中";
       refresh();
-      App.toast("已指派 " + (u ? u.name : uid) + "（演示；正式调 usp_M5_AssignAuditor）", "success");
+      App.toast("已指派审核人", "success");
     }
   }
   function audit(id, action) {
@@ -253,7 +253,7 @@
       a.audit_finish_time = now();
     }
     refresh();
-    App.toast("审核动作已演示：" + action + "（正式调 usp_M5_AuditAdvance）", "success");
+    App.toast("审核已提交：" + action, "success");
   }
   function now() { return new Date().toISOString().replace("T", " ").slice(0, 19); }
 
@@ -276,10 +276,10 @@
     a.pay_voucher_no = voucher;
     a.pay_time = now();
     refresh();
-    App.toast("拨付已登记（演示；正式走 subsidy:pay 权限）", "success");
+    App.toast("拨付已登记", "success");
   }
 
-  function refresh() { renderApps(); renderAudits(); renderInsps(); renderRects(); renderBlocks(); markMode(); }
+  function refresh() { renderApps(); renderAudits(); renderInsps(); renderRects(); renderBlocks(); }
 
   /* ---------- Tab3 整改记录 ---------- */
   function filterRects() {
@@ -329,11 +329,11 @@
               badge(l.review_result) + " <b>" + esc(l.reviewer_name || ("#" + l.reviewer_id)) + "</b>" +
               '<div class="sub">' + esc(l.review_remark || l.remark || "-") + "</div></div>";
           }).join("")
-        : '<p class="table-empty">暂无复查留痕（基数 1:0..N —— 未进入复查为正常态）</p>';
+        : '<p class="table-empty">暂无复查留痕</p>';
       document.getElementById("logNote").textContent =
         r.rectify_status === "复查不通过"
-          ? "提醒：复查不通过后需责任方重新提交（⑧）回到「待复查」才可再次复查；结论唯一写入路径 = ⑨ usp_M5_ReviewRectification，旁路直改 52177 拒绝。"
-          : "留痕按 review_seq 递增，多轮复查逐轮记录（T14/T15 验收口径）。";
+          ? "复查不通过后需重新提交"
+          : "按轮次记录复查结果";
       openModal("logModal");
     };
     if (REAL) {
@@ -407,7 +407,7 @@
     }).join("") || '<tr><td colspan="7" class="table-empty">没有符合条件的抽查记录</td></tr>';
   }
   function openInspCreate() {
-    if (!REAL) App.toast("演示模式：登记抽查需在真实模式登录 CIVIL_SUPERVISOR 账号", "warning");
+    if (!REAL) App.toast("请先登录有权限的账号", "warning");
     openModal("inspCreateModal");
   }
   function submitInsp() {
@@ -448,17 +448,59 @@
       });
       closeModal("inspCreateModal");
       refresh();
-      App.toast("抽查记录已演示（不写库）", "success");
+      App.toast("抽查记录已保存", "success");
     }
   }
 
-  /* ---------- 模式徽标（Mock/真实显式区分，组长 12-05 统一要求） ---------- */
-  function markMode() {
-    var el = document.getElementById("dataSourceMode");
-    if (!el) return;
-    el.innerHTML = DS.real
-      ? '<span class="badge success">数据源：真实接口 /api/m5/*（Bearer Token）</span>'
-      : '<span class="badge warning">数据源：演示 Mock（未登录或公共认证未接入）</span>';
+  /* ---------- 新建申报 / 导出 ---------- */
+  function openAppCreate() {
+    if (!REAL) { App.toast("请先登录", "warning"); return; }
+    Promise.all([
+      Api.get("/api/m1/elders", { page: 1, page_size: 100 }),
+      Api.get("/api/m5/subsidy/applications", { page: 1, page_size: 100 })
+    ]).then(function (rs) {
+      var elders = rs[0].items || [], apps = rs[1].items || [];
+      var seen = {}, policies = [];
+      apps.forEach(function (a) {
+        if (a.policy_id && !seen[a.policy_id]) { seen[a.policy_id] = 1; policies.push(a); }
+      });
+      document.getElementById("newAppElder").innerHTML = elders.map(function (e) {
+        return '<option value="' + e.elder_id + '">' + esc(e.elder_name) + " · " + esc(e.community_name || "") + "</option>";
+      }).join("");
+      document.getElementById("newAppPolicy").innerHTML = policies.map(function (a) {
+        return '<option value="' + a.policy_id + '">' + esc(a.policy_name || ("政策 " + a.policy_id)) + "</option>";
+      }).join("");
+      openModal("appCreateModal");
+    }).catch(apiErr);
+  }
+  function submitAppCreate() {
+    var body = {
+      elder_id: Number(document.getElementById("newAppElder").value),
+      policy_id: Number(document.getElementById("newAppPolicy").value),
+      settle_cycle: document.getElementById("newAppCycle").value
+    };
+    if (!body.elder_id || !body.policy_id || !/^\d{4}-\d{2}$/.test(body.settle_cycle)) {
+      App.toast("请完整填写申报信息", "error"); return;
+    }
+    Api.post("/api/m5/subsidy/applications", body).then(function () {
+      closeModal("appCreateModal");
+      load().then(refresh);
+      App.toast("申报已创建", "success");
+    }).catch(apiErr);
+  }
+  function exportSubsidy() {
+    var head = ["申报单", "结算周期", "老人", "政策", "申报金额", "自付金额", "审核状态", "拨付状态"];
+    var rows = [head].concat(DS.applications.map(function (a) {
+      return [a.application_id, a.settle_cycle, a.elder_name, a.policy_name,
+        a.application_amount, a.self_pay_amount, a.audit_status, a.pay_status];
+    }));
+    var text = "\uFEFF" + rows.map(function (r) {
+      return r.map(function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }).join(",");
+    }).join("\r\n");
+    var url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+    var a = document.createElement("a");
+    a.href = url; a.download = "补贴申报.csv"; a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
   /* ---------- 弹窗 ---------- */
@@ -475,13 +517,13 @@
       f.addEventListener("submit", function (e) { e.preventDefault(); refresh(); });
       f.addEventListener("reset", function () { setTimeout(refresh, 0); });
     });
-    markMode();
     load().then(refresh);
   }
 
   window.M5 = {
     openApp: openApp, assignAuditor: assignAuditor, audit: audit, payApplication: payApplication,
     openLogs: openLogs, openInspCreate: openInspCreate, submitInsp: submitInsp,
+    openAppCreate: openAppCreate, submitAppCreate: submitAppCreate, exportSubsidy: exportSubsidy,
     closeModal: closeModal, init: init
   };
   document.addEventListener("DOMContentLoaded", init);

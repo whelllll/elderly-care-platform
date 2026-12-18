@@ -3,59 +3,64 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>登录 · 颐养通社区居家养老平台</title>
+  <title>桑榆里 · 社区居家养老智慧服务平台</title>
   <link rel="stylesheet" href="assets/css/app.css">
 </head>
-<body data-page="login">
-  <div class="login-page">
+<body data-page="home">
+  <main class="home-page">
     <section class="login-brand">
-      <div class="brand-mark">
-        <div class="logo">颐</div>
-        <div><strong>颐养通</strong><span>COMMUNITY CARE PLATFORM</span></div>
+      <div class="brand-top">
+        <div class="brand-mark">
+          <div class="logo">桑</div>
+          <div><strong>桑榆里</strong><span>COMMUNITY CARE PLATFORM</span></div>
+        </div>
+        <button class="btn btn-login-entry" id="loginEntry" type="button" aria-haspopup="dialog">登录</button>
       </div>
 
       <div class="login-copy">
         <h1>让社区养老服务<br>看得见、管得住、可追溯</h1>
         <p>统一老人档案、服务订单、护工排班、健康监测与补贴监管，连接社区、机构、护工与家属的日常业务。</p>
-        <div class="login-features">
-          <div class="login-feature"><b>老人档案与照护计划</b><span>评估、计划、服务记录一体化</span></div>
-          <div class="login-feature"><b>服务订单与派单</b><span>下单、派单、接单、完成闭环</span></div>
-          <div class="login-feature"><b>护工排班与工时</b><span>资质、班次、签到、审核</span></div>
-          <div class="login-feature"><b>健康监测与应急</b><span>设备、体征、事件限时响应</span></div>
-        </div>
-      </div>
-
-      <div class="login-foot">数据库系统课程设计 · 社区居家养老智慧服务平台 · 演示环境</div>
-    </section>
-
-    <section class="login-panel">
-      <div class="login-card">
-        <h2>账号登录</h2>
-        <p class="sub">请使用社区/机构账号进入统一工作台</p>
-
-        <p class="login-error" id="loginError"></p>
-        <form id="loginForm" autocomplete="off">
-          <div class="field">
-            <label for="username">账号</label>
-            <input id="username" name="username" placeholder="请输入账号" autocomplete="username">
-          </div>
-          <div class="field">
-            <label for="password">密码</label>
-            <input id="password" name="password" type="password" placeholder="请输入密码" autocomplete="current-password">
-          </div>
-          <div class="login-row">
-            <label><input type="checkbox" checked> 记住账号</label>
-            <span>忘记密码请联系管理员</span>
-          </div>
-          <button class="btn btn-primary btn-block" type="submit">登 录</button>
-        </form>
-
-        <div class="login-tip">
-          <b>模式说明：</b>默认 Mock 演示，输入任意非空账号/密码即可进入；真实认证联调在网址后加 <span class="mono">?mode=real</span>，失败不会回退 Mock。
+        <div class="login-features" role="group" aria-label="业务入口">
+          <button class="login-feature" type="button" data-target="elders.html" aria-haspopup="dialog">
+            <b>老人档案与照护计划</b><span>评估、计划、服务记录一体化</span>
+          </button>
+          <button class="login-feature" type="button" data-target="orders.html" aria-haspopup="dialog">
+            <b>服务订单与派单</b><span>下单、派单、接单、完成闭环</span>
+          </button>
+          <button class="login-feature" type="button" data-target="caregivers.html" aria-haspopup="dialog">
+            <b>护工排班与工时</b><span>资质、班次、签到、审核</span>
+          </button>
+          <button class="login-feature" type="button" data-target="health.html" aria-haspopup="dialog">
+            <b>健康监测与应急</b><span>设备、体征、事件限时响应</span>
+          </button>
         </div>
       </div>
     </section>
-  </div>
+  </main>
+
+  <dialog class="login-modal" id="loginModal" aria-labelledby="loginModalTitle">
+    <div class="login-modal-card">
+      <button class="modal-close" type="button" id="loginModalClose" aria-label="关闭登录窗口">×</button>
+      <h2 id="loginModalTitle">账号登录</h2>
+      <p class="sub">请使用社区/机构账号进入统一工作台</p>
+      <p class="login-error" id="loginError" role="alert" aria-live="assertive"></p>
+      <form id="loginForm" autocomplete="off" novalidate>
+        <div class="field">
+          <label for="username">账号</label>
+          <input id="username" name="username" placeholder="请输入账号" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="password">密码</label>
+          <input id="password" name="password" type="password" placeholder="请输入密码" autocomplete="current-password" required>
+        </div>
+        <div class="login-row">
+          <label><input type="checkbox" checked> 记住账号</label>
+          <span>忘记密码请联系管理员</span>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">登 录</button>
+      </form>
+    </div>
+  </dialog>
 
   <script src="assets/js/mock.js"></script>
   <script src="assets/js/config.js"></script>

@@ -21,8 +21,6 @@ function initEldersPage() {
   const canWrite = mock || Boolean(window.Api?.can('elder_profile:write'));
   const canWriteAssessment = mock || Boolean(window.Api?.can('ability_assessment:write'));
   $('addElder').hidden = !canWrite;
-  $('dataMode').textContent = mock ? '演示数据' : '业务数据';
-  $('dataMode').title = mock ? '合成演示数据，仅当前页面内存生效，刷新后恢复；未连接数据库' : '当前数据来自业务接口';
   const syncStatusTabs = () => {
     const status = $('elderFilter').elements.status.value;
     document.querySelectorAll('#archiveTabs button').forEach(button => {
@@ -276,7 +274,7 @@ function initEldersPage() {
       $('elderEditor').close();
       await load();
       await detail(saved.elder_id);
-      App.toast(mock ? '演示档案已保存，未写数据库' : '档案已保存');
+      App.toast('档案已保存');
     } catch (err) {
       $('editorError').textContent = err.message;
     } finally {

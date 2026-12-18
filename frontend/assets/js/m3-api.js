@@ -16,7 +16,7 @@ function record(r,o){if(!o||typeof o!=='object')fail('资源响应无效');id(o[
 const enums={employment_status:['在岗','停用','离职'],certificate_status:['有效','暂停','吊销'],schedule_status:['开放','关闭','取消'],review_status:['待审核','通过','驳回'],fence_result:['待校验','通过','未通过']};for(const [f,a]of Object.entries(enums))if(f in o&&!a.includes(o[f]))fail('响应状态无效：'+f);if(r==='schedules'&&o.max_orders<1)fail('排班容量无效');if(r==='certificates'&&(!/^\d{4}-\d{2}-\d{2}$/.test(o.valid_from)||!/^\d{4}-\d{2}-\d{2}$/.test(o.valid_to)||o.valid_to<o.valid_from))fail('资质日期无效');return o;}
 window.M3API={locationValue,reviewBody,create(config){
 if(config===undefined)return M3Mock.create();
-if(!config||!['mock','api'].includes(config.mode))fail('必须显式声明mock或api模式');
+if(!config||!['mock','api'].includes(config.mode))fail('运行模式配置无效');
 if(config.mode==='mock')return M3Mock.create();
 const pub=window.Api, request=config.request|| (pub&&pub.request.bind(pub)),identity=config.getIdentity||(pub&&pub.me.bind(pub)),options=config.getOptions;
 if(typeof request!=='function'||typeof identity!=='function'||typeof options!=='function')fail('公共请求、身份或选项依赖未就绪');

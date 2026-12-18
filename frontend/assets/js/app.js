@@ -5,14 +5,14 @@
       { id: "dashboard", href: "dashboard.html", icon: "⌂", label: "首页概览" }
     ]},
     { section: "业务管理", items: [
-      { id: "elders", href: "elders.html", icon: "♡", label: "老人服务", badge: "成员1" },
+      { id: "elders", href: "elders.html", icon: "♡", label: "老人服务" },
       { id: "orders", href: "orders.html", icon: "▤", label: "服务订单" },
-      { id: "caregivers", href: "caregivers.html", icon: "◷", label: "护工排班", badge: "成员3" },
+      { id: "caregivers", href: "caregivers.html", icon: "◷", label: "护工排班" },
       { id: "health", href: "health.html", icon: "⌁", label: "健康监测" },
-      { id: "subsidy", href: "subsidy.html", icon: "◈", label: "补贴与质量", badge: "成员5" }
+      { id: "subsidy", href: "subsidy.html", icon: "◈", label: "补贴与质量" }
     ]},
     { section: "系统", items: [
-      { id: "system", href: "system.html", icon: "⚙", label: "用户与角色", badge: "成员4/2" }
+      { id: "system", href: "system.html", icon: "⚙", label: "用户与角色" }
     ]}
   ];
   const PAGE_TITLE = {
@@ -90,6 +90,10 @@
     if (window.Api) Api.clearAuth();
     location.replace("index.html");
   }
+  function goHomeForLogin() {
+    const current = (location.pathname.split("/").pop() || "index.html") + location.search;
+    location.replace("index.html?next=" + encodeURIComponent(current));
+  }
 
   function renderSidebar() {
     const el = document.getElementById("sidebar");
@@ -101,18 +105,17 @@
         ${section.items.map(item => {
           const isActive = item.id === active;
           const isTodo = item.href === "#";
-          const badge = item.badge ? `<span class="nav-badge">${item.badge}</span>` : "";
           return `<a class="nav-item ${isActive ? "active" : ""} ${isTodo ? "disabled" : ""}"
                      href="${isTodo ? "javascript:void(0)" : item.href}">
-                    <span class="nav-icon">${item.icon}</span><span>${item.label}</span>${badge}
+                    <span class="nav-icon">${item.icon}</span><span>${item.label}</span>
                   </a>`;
         }).join("")}
       </div>`).join("");
     el.innerHTML = `
-      <div class="sidebar-top"><div class="brand-mark"><div class="logo">颐</div>
-        <div><strong>颐养通</strong><span>COMMUNITY CARE</span></div></div></div>
+      <div class="sidebar-top"><div class="brand-mark"><div class="logo">桑</div>
+        <div><strong>桑榆里</strong><span>COMMUNITY CARE</span></div></div></div>
       <nav class="sidebar-nav">${sections}</nav>
-      <div class="sidebar-foot"><b>社区居家养老智慧服务平台</b><br>数据库课程设计 · 统一演示端</div>`;
+      <div class="sidebar-foot"><b>社区居家养老智慧服务平台</b></div>`;
   }
 
   function renderTopbar() {
@@ -142,15 +145,78 @@
     error.textContent = message || "登录失败，请稍后重试。";
     error.classList.add("show");
   }
+  function clearLoginError() {
+    const error = document.getElementById("loginError");
+    if (error) { error.textContent = ""; error.classList.remove("show"); }
+  }
+  function getNextTarget() {
+    const next = new URLSearchParams(location.search).get("next") || "";
+    if (/^[A-Za-z0-9_-]+\.html(\?[A-Za-z0-9_=&%.-]+)?$/.test(next)) return next;
+    return "dashboard.html";
+  }
+  function openLoginModal(target) {
+    const modal = document.getElementById("loginModal");
+    if (!modal) return;
+    modal.dataset.next = target || getNextTarget();
+    clearLoginError();
+    if (typeof modal.showModal === "function") modal.showModal();
+    else modal.setAttribute("open", "");
+    const first = document.getElementById("username");
+    if (first) first.focus();
+  }
+  function closeLoginModal() {
+    const modal = document.getElementById("loginModal");
+    if (!modal) return;
+    if (typeof modal.close === "function") modal.close();
+    else modal.removeAttribute("open");
+    clearLoginError();
+  }
 
   async function initLogin() {
     const form = document.getElementById("loginForm");
     if (!form) return;
-    const error = document.getElementById("loginError");
     const submit = form.querySelector('button[type="submit"]');
+    const modal = document.getElementById("loginModal");
+    const entry = document.getElementById("loginEntry");
+    let returnFocus = null;
+
+    if (entry) {
+      if (getUser()) entry.textContent = "进入工作台";
+      entry.addEventListener("click", () => {
+        if (getUser()) { location.replace("dashboard.html"); return; }
+        returnFocus = entry;
+        openLoginModal();
+      });
+    }
+
+    document.querySelectorAll(".login-feature[data-target]").forEach(card => {
+      card.addEventListener("click", () => {
+        const target = card.dataset.target;
+        if (getUser()) { location.replace(target); return; }
+        returnFocus = card;
+        openLoginModal(target);
+      });
+    });
+
+    if (modal) {
+      const closeBtn = document.getElementById("loginModalClose");
+      if (closeBtn) closeBtn.addEventListener("click", () => {
+        closeLoginModal();
+        if (returnFocus) returnFocus.focus();
+      });
+      modal.addEventListener("click", e => {
+        if (e.target === modal) {
+          closeLoginModal();
+          if (returnFocus) returnFocus.focus();
+        }
+      });
+      modal.addEventListener("close", clearLoginError);
+      if (new URLSearchParams(location.search).has("next") && !getUser()) openLoginModal();
+    }
+
     form.addEventListener("submit", async e => {
       e.preventDefault();
-      if (error) error.classList.remove("show");
+      clearLoginError();
       const username = form.username.value.trim();
       const password = form.password.value;
       if (!username || !password) { showLoginError("请输入账号和密码。"); return; }
@@ -168,7 +234,7 @@
             permissions: ["service_order:read", "monitor_device:read", "vital_sign:read", "vital_sign:write", "emergency_event:read", "emergency:raise", "emergency:accept", "emergency:close"]
           });
         }
-        location.replace("dashboard.html");
+        location.replace(modal && modal.dataset.next ? modal.dataset.next : getNextTarget());
       } catch (err) {
         // 真实模式失败不回退 Mock；登录 401 由 api.js 只抛错、不跳转
         showLoginError((err && err.message) || "登录失败，请检查账号或密码。");
@@ -181,10 +247,10 @@
   async function ensureAuth() {
     if (document.body.dataset.protected !== "true") return true;
     if (!isRealMode()) {
-      if (!getUser()) { location.replace("index.html"); return false; }
+      if (!getUser()) { goHomeForLogin(); return false; }
       return true;
     }
-    if (!Api.getToken()) { location.replace("index.html"); return false; }
+    if (!Api.getToken()) { goHomeForLogin(); return false; }
     try {
       await Api.me();
       return true;
@@ -192,7 +258,7 @@
       if (err && err.status === 401) return false;
       document.body.innerHTML = `<div style="padding:40px;font-family:inherit;">
         <h2>无法连接后端认证服务</h2>
-        <p style="color:#667085;">请确认 FastAPI 已在 8000 端口启动，并已配置 CORS；真实模式不会回退 Mock。</p>
+        <p style="color:#667085;">请检查后端服务状态后重试。</p>
         <p class="mono" style="color:#98a2b3;">${(err && err.message) || ""}</p>
         <a href="index.html?mode=real">返回登录</a></div>`;
       return false;
@@ -200,14 +266,15 @@
   }
 
   async function initPage() {
-    if (document.body.dataset.page === "login") { initLogin(); return; }
+    const page = document.body.dataset.page;
+    if (page === "home" || page === "login") { initLogin(); return; }
     if (!(await ensureAuth())) return;
     renderSidebar();
     renderTopbar();
-    const page = document.body.dataset.page;
     if (page === "orders" && window.initOrdersPage) window.initOrdersPage();
     if (page === "health" && window.initHealthPage) window.initHealthPage();
     if (page === "dashboard" && window.initDashboardPage) window.initDashboardPage();
+    if (page === "system" && window.initSystemPage) window.initSystemPage();
   }
 
   window.App = { getUser, toast, statusBadge, logout, isRealMode, handleError, showPermissionBanner };

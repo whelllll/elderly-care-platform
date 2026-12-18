@@ -115,7 +115,7 @@
 
   function remote(request) {
     const call = (p, o = {}) => {
-      if (typeof request !== 'function') throw Error('公共API请求封装尚未接入');
+      if (typeof request !== 'function') throw Error('请求组件未就绪');
       return request(p, o);
     };
     return {
