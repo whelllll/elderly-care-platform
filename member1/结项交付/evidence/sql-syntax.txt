@@ -1,0 +1,2 @@
+01_M1只读验收.sql: TSql160 syntax PASS
+02_复杂查询与执行计划.sql: TSql160 syntax PASS

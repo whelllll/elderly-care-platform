@@ -1,4 +1,6 @@
 from datetime import date
+from decimal import Decimal
+from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
@@ -27,3 +29,19 @@ class ElderCreate(ElderFields):
 
 class ElderUpdate(ElderFields):
     """完整编辑基本资料；不允许修改身份证、档案状态或主键。"""
+
+
+class AssessmentFields(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    scale_type: Literal["ADL", "简易智能状态"]
+    score: Decimal = Field(ge=0, max_digits=6, decimal_places=2)
+    ability_level: Literal["能力完好", "轻度失能", "中度失能", "重度失能"]
+    assessor_name: str = Field(min_length=1, max_length=50)
+    assessment_date: date
+    valid_until: date
+
+    @model_validator(mode="after")
+    def valid_dates(self):
+        if self.valid_until < self.assessment_date:
+            raise ValueError("有效截止日不能早于评估日")
+        return self

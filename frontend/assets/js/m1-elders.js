@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', () => {
+function initEldersPage() {
   if (!App.getUser()) return;
   const $ = id => document.getElementById(id),
     esc = v => String(v ?? '—').replace(/[&<>"']/g, c => ({
@@ -16,8 +16,10 @@ document.addEventListener('DOMContentLoaded', () => {
     editing = null,
     version = 0,
     detailVersion = 0;
+  let assessmentRows = [], assessmentPage = 1, assessmentEdit = null;
   // 前端只控制按钮显示；真实授权始终由服务端 RBAC/DataScope 决定。
   const canWrite = mock || Boolean(window.Api?.can('elder_profile:write'));
+  const canWriteAssessment = mock || Boolean(window.Api?.can('ability_assessment:write'));
   $('addElder').hidden = !canWrite;
   $('dataMode').textContent = mock ? '演示数据' : '业务数据';
   $('dataMode').title = mock ? '合成演示数据，仅当前页面内存生效，刷新后恢复；未连接数据库' : '当前数据来自业务接口';
@@ -76,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
     is_disabled: '残疾',
     is_low_income: '低收入'
   };
-  async function detail(id, tab = 'basic') {
+  async function detail(id, tab = 'basic', historyPage = 1) {
     const ticket = ++detailVersion;
     selected = id;
     if (!$('elderDetail').open) $('elderDetail').showModal();
@@ -87,7 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     $('detailBody').textContent = '正在加载…';
     try {
-      const data = tab === 'basic' ? await repo.detail(id) : await repo.related(id, tab);
+      const data = tab === 'basic' ? await repo.detail(id) : await repo.related(id, tab, historyPage);
       if (ticket !== detailVersion) return;
       if (tab === 'basic') {
         $('detailPerson').textContent = data.elder_name;
@@ -98,10 +100,30 @@ document.addEventListener('DOMContentLoaded', () => {
           ['居住与联系', ['community_name', 'address', 'guardian_name', 'guardian_phone']],
           ['照护关注', ['is_living_alone', 'is_disabled', 'is_low_income']]
         ].map(([title, keys]) => `<section class="profile-section"><h3>${title}</h3><dl class="record-description">${keys.map(k=>`<dt>${labels[k]}</dt><dd>${esc(typeof data[k]==='boolean'?(data[k]?'是':'否'):data[k])}</dd>`).join('')}</dl></section>`).join('');
+        if (canWrite) $('detailBody').insertAdjacentHTML('beforeend',
+          '<button class="btn btn-outline" data-delete-elder>删除档案</button>');
       } else {
-        const keys = tab === 'assessments' ? ['scale_type', 'score', 'ability_level', 'assessment_date', 'valid_until'] : ['service_package_name', 'service_frequency', 'start_date', 'end_date', 'responsible_caregiver_id', 'plan_status'];
-        const heads = tab === 'assessments' ? ['量表', '得分', '能力等级', '评估日期', '有效至'] : ['方案', '频次', '开始日期', '结束日期', '责任护工ID', '状态'];
-        $('detailBody').innerHTML = `<p class="history-count">共 ${data.total} 条记录 · 展示前 ${data.items.length} 条</p><div class="table-wrap"><table class="record-table"><thead><tr>${heads.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${data.items.map(e=>'<tr>'+keys.map(k=>`<td>${esc(e[k])}</td>`).join('')+'</tr>').join('')||`<tr><td colspan="${keys.length}">暂无记录</td></tr>`}</tbody></table></div>`;
+        const isAssessment = tab === 'assessments';
+        const editable = isAssessment && canWriteAssessment;
+        if (isAssessment) {
+          assessmentRows = data.items;
+          assessmentPage = historyPage;
+        }
+        const keys = isAssessment ? ['scale_type', 'score', 'ability_level', 'assessor_name', 'assessment_date', 'valid_until'] : ['service_package_name', 'service_frequency', 'start_date', 'end_date', 'responsible_caregiver_id', 'plan_status'];
+        const heads = isAssessment ? ['量表', '得分', '能力等级', '评估人', '评估日期', '有效至'] : ['方案', '频次', '开始日期', '结束日期', '责任护工ID', '状态'];
+        if (editable) heads.push('操作');
+        const rows = data.items.map(record => {
+          const id = Number(record.assessment_id);
+          const actions = editable ? `<td><button class="row-action" data-edit-assessment="${id}">编辑</button>
+            <button class="row-action" data-delete-assessment="${id}">删除</button></td>` : '';
+          return '<tr>' + keys.map(key => `<td>${esc(record[key])}</td>`).join('') + actions + '</tr>';
+        }).join('');
+        $('detailBody').innerHTML = `<p class="history-count">共 ${data.total} 条记录 · 第 ${historyPage} 页</p>
+          ${editable ? '<button class="btn btn-outline" data-add-assessment>新增评估</button>' : ''}
+          <div class="table-wrap"><table class="record-table"><thead><tr>${heads.map(x=>`<th>${x}</th>`).join('')}</tr></thead>
+          <tbody>${rows || `<tr><td colspan="${heads.length}">暂无记录</td></tr>`}</tbody></table></div>
+          <button class="btn btn-outline" data-history-page="${historyPage - 1}" ${historyPage <= 1 ? 'disabled' : ''}>上一页</button>
+          <button class="btn btn-outline" data-history-page="${historyPage + 1}" ${historyPage * data.page_size >= data.total ? 'disabled' : ''}>下一页</button>`;
       }
     } catch (e) {
       if (ticket === detailVersion) $('detailBody').textContent = e.message;
@@ -161,6 +183,82 @@ document.addEventListener('DOMContentLoaded', () => {
   $('detailTabs').onclick = e => {
     if (e.target.dataset.tab) detail(selected, e.target.dataset.tab);
   };
+  function openAssessment(record) {
+    const form = $('assessmentForm');
+    form.reset();
+    assessmentEdit = record?.assessment_id ?? null;
+    for (const input of form.elements) {
+      if (input.name && record) input.value = record[input.name] ?? '';
+    }
+    $('assessmentTitle').textContent = record ? '编辑能力评估' : '新增能力评估';
+    $('assessmentError').textContent = '';
+    $('assessmentEditor').showModal();
+  }
+  $('detailBody').onclick = async event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const flags = button.dataset;
+    if (flags.historyPage) {
+      const tab = document.querySelector('#detailTabs .active').dataset.tab;
+      return detail(selected, tab, Number(flags.historyPage));
+    }
+    if ('addAssessment' in flags && canWriteAssessment) return openAssessment();
+    if (flags.editAssessment && canWriteAssessment) {
+      const record = assessmentRows.find(e => e.assessment_id === Number(flags.editAssessment));
+      if (record) openAssessment(record);
+      return;
+    }
+    if ('deleteElder' in flags && canWrite) {
+      if (!confirm('确定删除此档案？已有订单、评估或其他关联的档案不能删除。')) return;
+      button.disabled = true;
+      try {
+        await repo.remove(selected);
+        $('elderDetail').close();
+        if (page > 1 && (page - 1) * 10 >= total - 1) page--;
+        await load();
+        App.toast('档案已删除');
+      } catch (error) {
+        App.toast(error.status === 409 ? '档案已有业务关联，无法删除' : error.message);
+      } finally {
+        button.disabled = false;
+      }
+    }
+    if (flags.deleteAssessment && canWriteAssessment) {
+      if (!confirm('确定删除这条能力评估？')) return;
+      button.disabled = true;
+      try {
+        await repo.removeAssessment(selected, Number(flags.deleteAssessment));
+        const pageAfterDelete = assessmentRows.length === 1 ? Math.max(1, assessmentPage - 1) : assessmentPage;
+        await detail(selected, 'assessments', pageAfterDelete);
+        App.toast('评估已删除');
+      } catch (error) {
+        App.toast(error.message);
+      } finally {
+        button.disabled = false;
+      }
+    }
+  };
+  $('closeAssessment').onclick = () => $('assessmentEditor').close();
+  $('assessmentForm').onsubmit = async event => {
+    event.preventDefault();
+    if (!canWriteAssessment) return;
+    const values = Object.fromEntries(new FormData(event.target));
+    if (values.valid_until < values.assessment_date) {
+      $('assessmentError').textContent = '有效截止日不能早于评估日';
+      return;
+    }
+    $('saveAssessment').disabled = true;
+    try {
+      await repo.saveAssessment(selected, assessmentEdit, values);
+      $('assessmentEditor').close();
+      await detail(selected, 'assessments', assessmentPage);
+      App.toast('评估已保存');
+    } catch (error) {
+      $('assessmentError').textContent = error.message;
+    } finally {
+      $('saveAssessment').disabled = false;
+    }
+  };
   $('closeDetail').onclick = () => {
     detailVersion++;
     $('elderDetail').close();
@@ -186,4 +284,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
   load();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (!App.isRealMode?.()) {
+    initEldersPage();
+    return;
+  }
+  // 公共壳在 /me 成功后才渲染顶栏。等候该入口，避免使用缓存权限或重复请求 /me。
+  const topbar = document.getElementById('topbar');
+  if (topbar.childElementCount) {
+    initEldersPage();
+    return;
+  }
+  const observer = new MutationObserver(() => {
+    if (!topbar.childElementCount) return;
+    observer.disconnect();
+    initEldersPage();
+  });
+  observer.observe(topbar, {childList: true});
 });

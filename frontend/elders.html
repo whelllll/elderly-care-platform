@@ -69,6 +69,25 @@
       <footer class="dialog-footer"><span>请确认资料准确后保存</span><button class="btn btn-primary" id="saveElder">保存档案</button></footer>
     </form>
   </dialog>
+  <dialog id="assessmentEditor" class="record-dialog" aria-labelledby="assessmentTitle">
+    <form id="assessmentForm">
+      <header class="dialog-heading"><h2 id="assessmentTitle">新增能力评估</h2>
+        <button id="closeAssessment" class="close-button" type="button" aria-label="关闭评估表单">×</button>
+      </header>
+      <div class="dialog-content">
+        <div class="form-grid">
+          <label>量表<select name="scale_type"><option>ADL</option><option>简易智能状态</option></select></label>
+          <label>得分<input name="score" type="number" min="0" max="9999.99" step="0.01" required></label>
+          <label>能力等级<select name="ability_level"><option>能力完好</option><option>轻度失能</option><option>中度失能</option><option>重度失能</option></select></label>
+          <label>评估人<input name="assessor_name" maxlength="50" required></label>
+          <label>评估日期<input name="assessment_date" type="date" required></label>
+          <label>有效至<input name="valid_until" type="date" required></label>
+        </div>
+        <p id="assessmentError" class="m1-error" role="alert"></p>
+      </div>
+      <footer class="dialog-footer"><button id="saveAssessment" class="btn btn-primary">保存评估</button></footer>
+    </form>
+  </dialog>
   <script src="assets/js/mock.js"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/api.js"></script>

@@ -14,7 +14,7 @@
     <div class="main">
       <header class="topbar" id="topbar"></header>
       <main class="page business-page">
-        <header class="workspace-head"><div><div class="workspace-eyebrow">居家服务管理</div><h1>服务订单</h1><p>跟进服务预约，查看每一笔订单的执行情况。</p></div><button class="btn btn-primary" onclick="openCreateOrder()"><span aria-hidden="true">＋</span> 新建订单</button></header>
+        <header class="workspace-head"><div><div class="workspace-eyebrow">居家服务管理</div><h1>服务订单</h1><p>跟进服务预约，查看每一笔订单的执行情况。</p></div><button id="addOrder" class="btn btn-primary" onclick="openCreateOrder()"><span aria-hidden="true">＋</span> 新建订单</button></header>
         <section class="record-panel" aria-label="服务订单列表">
           <div class="record-heading"><div><h2>订单记录</h2><span>预约、服务与履行进度</span></div><span id="orderMode" class="environment-label" role="status"></span></div>
           <nav class="record-tabs" id="orderTabs" aria-label="按订单状态筛选"><button class="active" data-status="" aria-pressed="true">全部订单</button><button data-status="待派单" aria-pressed="false">待派单</button><button data-status="待服务" aria-pressed="false">待服务</button><button data-status="服务中" aria-pressed="false">服务中</button><button data-status="已完成" aria-pressed="false">已完成</button></nav>
