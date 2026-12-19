@@ -558,3 +558,22 @@ td .sub { display: block; color: #98a2b3; font-size: 10.5px; margin-top: 2px; }
   letter-spacing: 2px;
   white-space: nowrap;
 }
+
+/* 统一框体圆角：与老人档案页保持一致 */
+.card,
+.home-panel,
+.health-metric,
+.health-records,
+#m3-panel,
+#m3-work,
+.profile-hero,
+.profile-card,
+.record-panel {
+  border-radius: var(--radius) !important;
+}
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea,
+.btn {
+  border-radius: 5px !important;
+}

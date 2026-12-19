@@ -7,7 +7,7 @@ window.MOCK = {
     { elder_id: 19, elder_name: "M3T2030阳光老人04", community_name: "阳光社区", archive_status: "正常" }
   ],
   user: {
-    name: "曹庆庆",
+    name: "演示用户",
     role: "COMMUNITY_ADMIN",
     roleName: "社区管理员",
     org: "阳光社区养老服务中心"

@@ -176,7 +176,10 @@ body[data-page="health"] .health-records > .card-head { padding-top: 0; }
 /* 标签页：间距加大，悬停变陶土红 */
 body[data-page="health"] .health-records .tabs { gap: 38px; }
 body[data-page="health"] .health-records .tab:hover,
-body[data-page="health"] .health-records .tab:focus-visible { color: #9c503e; }
+body[data-page="health"] .health-records .tab:focus-visible {
+  color: #9c503e;
+  border-bottom-color: #9c503e;
+}
 body[data-page="health"] .health-records .tab.active { color: #9c503e; }
 
 /* 筛选栏占满面板：筛选控件铺开，排序靠右 */

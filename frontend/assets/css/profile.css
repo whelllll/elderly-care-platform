@@ -1,0 +1,102 @@
+/* 个人中心 */
+body[data-page="system"] { background: #f8f4ee; }
+.profile-page {
+  width: min(calc(100% - 56px), 1180px);
+  margin: 0 auto;
+  padding: 38px 0 64px;
+  font-size: 15px;
+}
+.profile-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 28px 30px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff7e9;
+  overflow: hidden;
+}
+.profile-avatar {
+  flex: 0 0 auto;
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #9c503e;
+  color: #fff9ee;
+  font-size: 28px;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(120, 62, 43, .18);
+}
+.profile-hero-copy { min-width: 0; flex: 1; }
+.profile-hero-copy h1 { margin: 0; color: #3f2d22; font-size: 31px; font-weight: 600; }
+.profile-hero-copy p { margin: 7px 0 0; color: #766252; font-size: 15px; }
+.profile-hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.profile-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: 16px; }
+.profile-card { border-radius: 6px; }
+.profile-card .card-head { border-bottom-color: #eee5da; }
+.profile-card .card-head h3 { color: #3f2d22; }
+.profile-card .card-head .sub { color: #927e6c; }
+.profile-page .card { border-color: var(--line); background: #fff; }
+.profile-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin: 0; }
+.profile-list > div { min-width: 0; }
+.profile-list dt { margin: 0 0 4px; color: #998674; font-size: 13px; }
+.profile-list dd { margin: 0; color: #40342c; font-size: 15px; overflow-wrap: anywhere; }
+.profile-list .full { grid-column: 1 / -1; }
+.profile-permissions { display: flex; flex-wrap: wrap; gap: 7px; }
+.profile-permissions .badge { font-family: "SFMono-Regular", Consolas, monospace; font-size: 11px; }
+.profile-scope {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px 16px;
+  border: 1px solid #eadfce;
+  border-radius: 5px;
+  background: #fffaf1;
+}
+.profile-scope-mark {
+  flex: 0 0 auto; width: 31px; height: 31px; display: grid; place-items: center;
+  border-radius: 50%; background: #9c503e; color: #fff; font-size: 14px;
+}
+.profile-scope b { display: block; color: #433329; font-size: 14px; font-weight: 600; }
+.profile-scope span { display: block; margin-top: 3px; color: #8d7968; font-size: 12px; line-height: 1.6; }
+.profile-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.profile-section { margin-top: 16px; }
+.profile-section .card { border-radius: 6px; }
+.profile-note { margin: 10px 0 0; color: #9a8878; font-size: 13px; }
+.profile-account { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px; margin: 0; }
+.profile-account > div { min-width: 0; }
+.profile-account dt { margin: 0 0 4px; color: #998674; font-size: 12px; }
+.profile-account dd { margin: 0; color: #40342c; font-size: 14px; overflow-wrap: anywhere; }
+.profile-account .full { grid-column: 1 / -1; }
+@media (max-width: 900px) {
+  .profile-page { width: calc(100% - 32px); padding-top: 24px; }
+  .profile-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  .profile-hero { padding: 22px; align-items: flex-start; }
+  .profile-hero-actions { width: 100%; }
+  .profile-list, .profile-account { grid-template-columns: 1fr; }
+  .profile-hero-copy h1 { font-size: 23px; }
+}
+.profile-todos { display: flex; flex-direction: column; }
+.profile-todo { display: flex; align-items: center; gap: 14px; padding: 13px 2px; border-bottom: 1px solid #f1e8dc; color: #40342c; text-decoration: none; }
+.profile-todo:last-child { border-bottom: 0; }
+.profile-todo:hover { color: #9c503e; }
+.profile-todo-main { min-width: 0; flex: 1; }
+.profile-todo-main b { display: block; font-size: 15px; font-weight: 600; }
+.profile-todo-main span { display: block; margin-top: 2px; color: #927e6c; font-size: 13px; }
+.profile-todo-count { flex: 0 0 auto; min-width: 28px; text-align: right; color: #9c503e; font-size: 23px; font-weight: 600; }
+.profile-todo-arrow { color: #c1aa95; font-size: 22px; line-height: 1; }
+
+/* 个人资料与待办事项内部字体再调大 */
+.profile-card .card-head h3 { font-size: 17px; }
+.profile-list dt { font-size: 14px; }
+.profile-list dd { font-size: 16px; }
+.profile-todo { padding-top: 15px; padding-bottom: 15px; }
+.profile-todo-main b { font-size: 16px; }
+.profile-todo-count { font-size: 26px; }
+.profile-todo-arrow { font-size: 24px; }

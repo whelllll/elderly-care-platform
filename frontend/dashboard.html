@@ -27,14 +27,14 @@
 
           <div class="home-stats">
             <div class="home-stat"><div class="label">在册长者</div><div class="value"><span id="homeElders">—</span><small>人</small></div></div>
-            <div class="home-stat"><div class="label">今日服务订单</div><div class="value"><span id="homeOrders">—</span><small>单</small></div></div>
-            <div class="home-stat"><div class="label">在岗护工</div><div class="value"><span id="homeCaregivers">—</span><small>人</small></div></div>
+            <div class="home-stat"><div class="label">服务订单</div><div class="value"><span id="homeOrders">—</span><small>单</small></div></div>
+            <div class="home-stat"><div class="label">护工</div><div class="value"><span id="homeCaregivers">—</span><small>人</small></div></div>
             <div class="home-stat red"><div class="label">待处理事项</div><div class="value"><span id="homePending">—</span><small>项</small></div></div>
           </div>
 
           <div class="home-columns">
             <section class="home-panel home-orders">
-              <div class="home-panel-head"><h2>今日服务订单</h2><a href="orders.html">查看更多 ›</a></div>
+              <div class="home-panel-head"><h2>服务订单</h2><a href="orders.html">查看更多 ›</a></div>
               <div class="home-table-wrap">
                 <table>
                   <thead><tr><th>序号</th><th>长者姓名</th><th>所在社区</th><th>服务项目</th><th>服务时间</th><th>执行护工</th><th>订单状态</th></tr></thead>
@@ -60,6 +60,8 @@
   </div>
 
   <script src="assets/js/mock.js"></script>
+  <script src="assets/js/mock-data.js"></script>
+  <script src="assets/js/snapshot-adapter.js"></script>
   <script>
     window.initDashboardPage = function () {
       const $ = id => document.getElementById(id);
@@ -102,15 +104,16 @@
       }
 
       if (!App.isRealMode()) {
+        if ($("todayLabel")) $("todayLabel").textContent = "统一库快照 · 2026-12-19";
         setKpi([MOCK.stats.elders, MOCK.stats.openOrders, MOCK.stats.activeCaregivers, MOCK.stats.pendingSubsidy]);
         renderOrders(MOCK.orders.slice(0, 8).map(o => ({
           elder: o.elder, community: "阳光社区", service: o.service,
           time: o.appointment.slice(11, 16), caregiver: o.caregiver, status: o.status
         })));
-        renderPending(mockPending);
-        renderAlerts([
-          ["李淑芳", "血压偏高（152/92 mmHg）", "09:18"],
-          ["刘德明", "血糖偏高（11.6 mmol/L）", "08:42"]
+        renderPending((window.MOCK && MOCK.pending && MOCK.pending.length) ? MOCK.pending : mockPending);
+        renderAlerts((window.MOCK && MOCK.alerts && MOCK.alerts.length) ? MOCK.alerts : [
+          ["测试老人01", "收缩压异常", "09:18"],
+          ["测试老人02", "心率异常", "08:42"]
         ]);
         return;
       }

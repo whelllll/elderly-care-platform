@@ -7,7 +7,7 @@
     { id: "caregivers", href: "caregivers.html", label: "护工排班" },
     { id: "health", href: "health.html", label: "健康监测" },
     { id: "subsidy", href: "subsidy.html", label: "补贴与质量" },
-    { id: "system", href: "system.html", label: "用户与角色" }
+    { id: "system", href: "system.html", label: "个人中心" }
   ];
 
   function config() { return window.__APP_CONFIG__ || {}; }
@@ -154,7 +154,7 @@
         } else {
           Api.setToken("mock-token");
           Api.setCurrentUser({
-            user_id: 1, username, real_name: username === "admin" ? "曹庆庆" : username,
+            user_id: 1, username, real_name: username === "admin" ? "演示管理员" : username,
             role_code: "COMMUNITY_ADMIN", role_name: "社区管理员",
             org_name: "阳光社区养老服务中心",
             permissions: ["service_order:read", "monitor_device:read", "vital_sign:read", "vital_sign:write", "emergency_event:read", "emergency:raise", "emergency:accept", "emergency:close"]

@@ -3,118 +3,193 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>用户与角色 · 桑榆里</title>
+  <title>个人中心 · 桑榆里</title>
   <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="stylesheet" href="assets/css/profile.css">
 </head>
 <body data-page="system" data-protected="true">
   <div class="app-shell">
     <aside class="sidebar" id="sidebar"></aside>
     <div class="main">
       <header class="topbar" id="topbar"></header>
-      <main class="page">
-        <div class="page-head">
-          <div>
-            <h1>用户与角色</h1>
-            <p>当前登录身份、权限与角色数据范围</p>
+      <main class="page profile-page">
+        <section class="profile-hero">
+          <div class="profile-avatar" id="profileAvatar">我</div>
+          <div class="profile-hero-copy">
+            <h1 id="profileName">个人中心</h1>
+            <p id="profileRole">加载当前账号信息...</p>
           </div>
-          <div class="page-actions">
-            <button class="btn" onclick="exportSystem()">导出</button>
-            <button class="btn btn-primary" onclick="window.initSystemPage()">刷新</button>
+          <div class="profile-hero-actions">
+            <button class="btn" id="profileRefresh" type="button">刷新资料</button>
+            <button class="btn btn-primary" id="profileExport" type="button">导出资料</button>
           </div>
+        </section>
+
+        <div class="profile-grid">
+          <section class="card profile-card">
+            <div class="card-head"><div><h3>个人资料</h3></div></div>
+            <div class="card-body">
+              <dl class="profile-list" id="profileFields"></dl>
+            </div>
+          </section>
+
+          <section class="card profile-card">
+            <div class="card-head"><div><h3>待办事项</h3></div></div>
+            <div class="card-body"><div class="profile-todos" id="todoBody"></div></div>
+          </section>
         </div>
 
-        <section class="grid grid-2">
-          <div class="card">
-            <div class="card-head"><div><h3>当前登录账号</h3><div class="sub">登录会话信息</div></div></div>
-            <div class="card-body"><div class="grid grid-2" id="identityBody"></div></div>
-          </div>
-          <div class="card">
-            <div class="card-head"><div><h3>已授权权限</h3><div class="sub">当前账号已授权的操作</div></div></div>
-            <div class="card-body" id="permBody"></div>
-          </div>
-        </section>
-
-        <section class="card" style="margin-top:16px;">
-          <div class="card-head"><div><h3>角色与数据范围</h3><div class="sub">8 类角色及其可见业务边界</div></div></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>角色码</th><th>角色名称</th><th>数据范围</th></tr></thead>
-              <tbody id="rolesBody"></tbody>
-            </table>
-          </div>
-        </section>
-
-        <section class="card" style="margin-top:16px;">
-          <div class="card-head"><div><h3>服务机构</h3><div class="sub">机构与在岗护工</div></div></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>机构编号</th><th>机构名称</th><th>在岗护工</th></tr></thead>
-              <tbody id="orgsBody"></tbody>
-            </table>
-          </div>
-        </section>
       </main>
     </div>
   </div>
 
+  <script src="assets/js/mock.js"></script>
+  <script src="assets/js/mock-data.js"></script>
+  <script src="assets/js/snapshot-adapter.js"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/api.js"></script>
   <script src="assets/js/app.js"></script>
   <script>
-    window.initSystemPage = function () {
+    const PROFILE_ROLES = {
+      SYS_ADMIN: ["系统管理员", "系统管理与业务只读"],
+      COMMUNITY_ADMIN: ["社区管理员", "本社区业务处理与审核"],
+      STREET_SUPERVISOR: ["街道监管", "全局只读，补贴复审与整改复查"],
+      CIVIL_SUPERVISOR: ["民政监管", "全局只读，补贴终审与质量抽查"],
+      ORG_MANAGER: ["机构负责人", "本机构业务处理与闭环"],
+      CAREGIVER: ["护理员", "接单、执行服务与本人业务闭环"],
+      ELDER: ["老人", "查看本人数据与问题上报"],
+      FAMILY: ["老人家属", "查看绑定老人数据与问题上报"]
+    };
+
+    const TODO_CONFIG = {
+      COMMUNITY_ADMIN: [
+        { label: "待派单订单", sub: "订单待分配护工", href: "orders.html", kind: "order", params: { order_status: "待派单" } },
+        { label: "待接单订单", sub: "护工尚未接单", href: "orders.html", kind: "order", params: { order_status: "待接单" } },
+        { label: "待响应应急事件", sub: "需要及时受理", href: "health.html", kind: "event", params: { event_status: "待响应" } },
+        { label: "待社区初审补贴", sub: "补贴申报待审核", href: "subsidy.html", kind: "subsidy", params: { audit_status: "待社区初审" } }
+      ],
+      CAREGIVER: [
+        { label: "待接单订单", sub: "可接单任务", href: "orders.html", kind: "order", params: { order_status: "待接单" } },
+        { label: "待响应应急事件", sub: "需及时处置", href: "health.html", kind: "event", params: { event_status: "待响应" } }
+      ],
+      ORG_MANAGER: [
+        { label: "待审核工时", sub: "护工工时待审核", href: "caregivers.html", kind: "work", params: { review_status: "待审核" } },
+        { label: "待响应应急事件", sub: "机构范围内事件", href: "health.html", kind: "event", params: { event_status: "待响应" } },
+        { label: "待整改事项", sub: "机构或护工需整改", href: "subsidy.html", kind: "rectification", params: { rectify_status: "待整改" } }
+      ],
+      STREET_SUPERVISOR: [
+        { label: "待街道复审补贴", sub: "补贴申报待复审", href: "subsidy.html", kind: "subsidy", params: { audit_status: "街道复审中" } },
+        { label: "待复查整改", sub: "机构/护工整改待复查", href: "subsidy.html", kind: "rectification", params: { rectify_status: "待复查" } },
+        { label: "待响应应急事件", sub: "辖区事件待响应", href: "health.html", kind: "event", params: { event_status: "待响应" } }
+      ],
+      CIVIL_SUPERVISOR: [
+        { label: "待民政终审补贴", sub: "补贴申报待终审", href: "subsidy.html", kind: "subsidy", params: { audit_status: "民政终审中" } },
+        { label: "待拨付补贴", sub: "审核通过未拨付", href: "subsidy.html", kind: "subsidy", params: { audit_status: "审核通过", pay_status: "未拨付" } },
+        { label: "待抽查整改", sub: "质量抽查后续处理", href: "subsidy.html", kind: "rectification", params: { rectify_status: "待整改" } }
+      ],
+      ELDER: [
+        { label: "待服务订单", sub: "等待服务开始", href: "orders.html", kind: "order", params: { order_status: "待服务" } },
+        { label: "待响应应急事件", sub: "本人事件的响应", href: "health.html", kind: "event", params: { event_status: "待响应" } }
+      ],
+      FAMILY: [
+        { label: "待服务订单", sub: "绑定老人的订单", href: "orders.html", kind: "order", params: { order_status: "待服务" } },
+        { label: "待响应应急事件", sub: "绑定老人事件", href: "health.html", kind: "event", params: { event_status: "待响应" } }
+      ]
+    };
+
+    function mockTodoCount(item) {
+      if (!window.MOCK) return "—";
+      if (item.kind === "order") return (MOCK.orders || []).filter(o => o.status === item.params.order_status).length;
+      if (item.kind === "event") return (MOCK.events || []).filter(e => e.status === item.params.event_status).length;
+      if (item.kind === "subsidy") {
+        if (Array.isArray(MOCK.subsidyApplications)) {
+          return MOCK.subsidyApplications.filter(s =>
+            (!item.params.audit_status || s.audit_status === item.params.audit_status) &&
+            (!item.params.pay_status || s.pay_status === item.params.pay_status)).length;
+        }
+        return MOCK.stats && MOCK.stats.pendingSubsidy != null ? MOCK.stats.pendingSubsidy : "—";
+      }
+      if (item.kind === "work" && Array.isArray(MOCK.workRecords)) {
+        return MOCK.workRecords.filter(w => w.review_status === item.params.review_status).length;
+      }
+      if (item.kind === "rectification" && Array.isArray(MOCK.rectifications)) {
+        return MOCK.rectifications.filter(r => r.rectify_status === item.params.rectify_status).length;
+      }
+      return "—";
+    }
+
+    async function loadTodos() {
+      const $ = id => document.getElementById(id);
+      const user = (window.Api && Api.getCurrentUser()) || {};
+      const items = TODO_CONFIG[user.role_code] || [];
+      const el = $("todoBody");
+      if (!items.length) { el.innerHTML = '<span class="small muted">当前角色暂无待办事项</span>'; return; }
+      if (window.App && App.isRealMode && App.isRealMode()) {
+        await Promise.all(items.map(async item => {
+          try {
+            const path = item.kind === "order" ? "/api/m2/orders"
+              : item.kind === "event" ? "/api/m4/events"
+              : item.kind === "work" ? "/api/m3/work-records"
+              : item.kind === "rectification" ? "/api/m5/quality/rectifications"
+              : "/api/m5/subsidy/applications";
+            const data = await Api.get(path, Object.assign({ page: 1, page_size: 1 }, item.params));
+            item.count = data && data.total != null ? data.total : "—";
+          } catch (err) { item.count = "—"; }
+        }));
+      } else {
+        items.forEach(item => { item.count = mockTodoCount(item); });
+      }
+      el.innerHTML = items.map(item => `
+        <a class="profile-todo" href="${App.isRealMode() ? item.href + "?mode=real" : item.href}">
+          <span class="profile-todo-main"><b>${item.label}</b></span>
+          <span class="profile-todo-count">${item.count}</span>
+          <span class="profile-todo-arrow">›</span>
+        </a>`).join("");
+    }
+
+    window.initSystemPage = async function () {
+      if (window.App && App.isRealMode && App.isRealMode()) {
+        try { await Api.me(); } catch (err) { if (window.App && App.handleError) App.handleError(err); }
+      }
+      renderProfile();
+      await loadTodos();
+    };
+
+    function renderProfile() {
       const $ = id => document.getElementById(id);
       const esc = s => String(s == null ? "—" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-      const ROLES = [
-        ["SYS_ADMIN", "系统管理员", "系统管理与业务只读"],
-        ["COMMUNITY_ADMIN", "社区管理员", "本社区业务处理与审核"],
-        ["STREET_SUPERVISOR", "街道监管", "全局只读，补贴复审与整改复查"],
-        ["CIVIL_SUPERVISOR", "民政监管", "全局只读，补贴终审与质量抽查"],
-        ["ORG_MANAGER", "机构负责人", "本机构业务处理与闭环"],
-        ["CAREGIVER", "护理员", "接单、执行服务与本人业务闭环"],
-        ["ELDER", "老人", "查看本人数据与问题上报"],
-        ["FAMILY", "老人家属", "查看绑定老人数据与问题上报"]
-      ];
-      const roleName = code => (ROLES.find(r => r[0] === code) || [])[1] || code || "—";
       const user = (window.Api && Api.getCurrentUser()) || {};
+      const roleInfo = PROFILE_ROLES[user.role_code] || [user.role_name || user.role_code || "当前账号", "—"];
+      const name = user.real_name || user.name || user.username || "当前用户";
       const perms = Array.isArray(user.permissions) ? user.permissions : [];
-      let csv = [["字段", "值"], ...Object.entries(user).filter(([, v]) => !Array.isArray(v)).map(([k, v]) => [k, v == null ? "" : String(v)])];
+      const roleLabel = user.role_name || roleInfo[0];
+      const org = user.org_name || user.org || (user.org_id != null ? `机构 ${user.org_id}` : "—");
+      $("profileAvatar").textContent = String(name).slice(-2);
+      $("profileName").textContent = name;
+      $("profileRole").textContent = `${roleLabel}${org === "—" ? "" : " · " + org}`;
 
       const fields = [
-        ["账号", user.username], ["姓名", user.real_name], ["角色", roleName(user.role_code)],
-        ["角色码", user.role_code], ["机构编号", user.org_id], ["监管口径", user.audit_org],
-        ["关联老人", user.elder_id], ["关联护工", user.caregiver_id], ["权限数", perms.length]
+        ["账号", user.username], ["姓名", user.real_name],
+        ["角色", roleLabel],
+        ["所属机构", user.org_name || user.org], ["机构编号", user.org_id],
+        ["监管口径", user.audit_org], ["账号状态", user.user_status || "正常"],
+        ["关联老人", user.elder_id], ["关联护工", user.caregiver_id],
+        ["手机", user.phone], ["邮箱", user.email]
       ];
-      $("identityBody").innerHTML = fields.map(([k, v]) =>
-        `<div><span class="small muted">${esc(k)}</span><div>${esc(v == null || v === "" ? "—" : v)}</div></div>`).join("");
-      $("permBody").innerHTML = perms.length
-        ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">${perms.map(p => `<span class="badge info mono" style="font-size:11px;">${esc(p)}</span>`).join("")}</div>`
-        : '<span class="small muted">当前账号无额外权限项</span>';
-      $("rolesBody").innerHTML = ROLES.map(([code, name, scope]) =>
-        `<tr><td class="mono">${esc(code)}</td><td>${esc(name)}${code === user.role_code ? ' <span class="badge success">当前角色</span>' : ""}</td><td>${esc(scope)}</td></tr>`).join("");
-      csv = csv.concat([[], ["权限"], ...perms.map(p => [p])]);
-      window.exportSystem = function () {
-        const text = "\uFEFF" + csv.map(r => r.map(v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"').join(",")).join("\r\n");
-        const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+      $("profileFields").innerHTML = fields.map(([k, v]) =>
+        `<div><dt>${esc(k)}</dt><dd>${esc(v == null || v === "" ? "—" : v)}</dd></div>`).join("");
+
+      const exportRows = [["字段", "值"], ...fields, [], ["权限"], ...perms.map(p => [p])];
+      window.exportProfile = function () {
+        const csv = "\uFEFF" + exportRows.map(r => r.map(v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+        const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
         const a = document.createElement("a");
-        a.href = url; a.download = "用户与角色.csv"; a.click();
+        a.href = url; a.download = "个人资料.csv"; a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       };
-
-      if (!App.isRealMode()) { $("orgsBody").innerHTML = '<tr><td colspan="3" class="table-empty">暂无机构数据</td></tr>'; return; }
-      Api.get("/api/m3/caregivers", { page: 1, page_size: 100 }).then(data => {
-        const items = data.items || [];
-        const groups = new Map();
-        items.forEach(c => {
-          const key = c.org_id ?? c.org_name ?? "—";
-          if (!groups.has(key)) groups.set(key, { id: c.org_id ?? "—", name: c.org_name || "—", onDuty: 0 });
-          if (c.employment_status === "在岗") groups.get(key).onDuty++;
-        });
-        const rows = [...groups.values()];
-        $("orgsBody").innerHTML = rows.length
-          ? rows.map(o => `<tr><td class="mono">${esc(o.id)}</td><td>${esc(o.name)}</td><td>${o.onDuty}</td></tr>`).join("")
-          : '<tr><td colspan="3" class="table-empty">暂无机构数据</td></tr>';
-      }).catch(err => App.handleError(err));
-    };
+      $("profileExport").onclick = window.exportProfile;
+      $("profileRefresh").onclick = () => window.initSystemPage();
+    }
   </script>
 </body>
 </html>
