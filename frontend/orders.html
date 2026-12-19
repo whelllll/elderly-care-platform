@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="assets/css/m1-business.css">
   <link rel="stylesheet" href="assets/css/m2.css">
   <link rel="stylesheet" href="assets/css/sangyuli.css">
+  <link rel="stylesheet" href="assets/css/m2-view.css">
 </head>
 <body class="care-workspace" data-page="orders" data-protected="true">
   <div class="app-shell">
@@ -16,25 +17,26 @@
       <header id="topbar"></header>
       <main class="page business-page">
         <header class="record-summary">
-          <div><h1>服务订单</h1><p id="orderCount" role="status">正在加载…</p></div>
-          <button id="addOrder" class="btn btn-primary" onclick="openCreateOrder()">新建订单</button>
+          <div><h1>服务订单</h1></div>
+          <button id="addOrder" class="btn btn-primary" onclick="openCreateOrder()"><span aria-hidden="true">＋</span> 新建订单</button>
         </header>
+        <div id="metrics" aria-label="订单概览"></div>
         <section id="orderRecords" class="record-layout" aria-labelledby="orderRecordsTitle">
           <aside class="record-filters" aria-labelledby="orderFilterTitle">
             <h2 id="orderFilterTitle">筛选订单</h2>
             <form class="record-filter" id="orderFilter">
               <label><span>查找订单</span><input type="search" name="keyword" placeholder="订单号、老人或护工"></label>
               <label><span>服务机构</span><select name="org"><option value="">全部机构</option><option>阳光社区养老服务中心</option></select></label>
-              <label><span>订单状态</span><select name="status"><option value="">全部状态</option><option>待派单</option><option>待接单</option><option>待服务</option><option>服务中</option><option>已完成</option><option>已取消</option></select></label>
-              <div class="filter-actions"><button type="submit" class="btn btn-primary">查询</button><button type="button" class="btn btn-outline" onclick="resetOrderFilter()">重置</button></div>
+              <label hidden><span>订单状态</span><select name="status"><option value="">全部状态</option><option>待派单</option><option>待接单</option><option>待服务</option><option>服务中</option><option>已完成</option><option>已取消</option></select></label>
+              <label><span>预约日期</span><input type="date" name="date"></label><div class="filter-actions"><button type="submit" class="btn btn-primary">查询</button><button type="button" class="btn btn-outline" onclick="resetOrderFilter()">重置</button></div>
             </form>
           </aside>
           <div class="record-list">
             <div class="record-heading">
               <h2 id="orderRecordsTitle">订单记录</h2>
             </div>
-            <div class="table-wrap"><table class="record-table order-table"><thead><tr><th>订单 / 服务项目</th><th>服务老人</th><th>预约时间</th><th>服务人员</th><th class="amount-cell">订单金额</th><th>订单状态</th><th class="action-cell">操作</th></tr></thead><tbody id="ordersBody"></tbody></table></div>
-            <footer class="record-footer"><div class="record-pagination"><button id="orderPrev" class="btn btn-outline">上一页</button><button id="orderNext" class="btn btn-outline">下一页</button></div></footer>
+            <div id="tabs" aria-label="订单状态"></div><div class="table-wrap"><table class="record-table order-table"><thead><tr><th>订单 / 服务项目</th><th>服务老人</th><th>预约时间</th><th>服务人员</th><th class="amount-cell">订单金额</th><th>订单状态</th><th class="action-cell">操作</th></tr></thead><tbody id="ordersBody"></tbody></table></div>
+            <footer class="record-footer"><span id="orderCount" role="status">正在加载…</span><div class="record-pagination"><button id="orderPrev" class="btn btn-outline">上一页</button><button id="orderNext" class="btn btn-outline">下一页</button></div></footer>
           </div>
         </section>
       </main>
@@ -44,14 +46,14 @@
   <div class="modal-backdrop" id="createModal" role="dialog" aria-modal="true" aria-labelledby="orderCreateTitle"><div class="modal order-create">
     <header class="dialog-heading"><div><span class="section-kicker">服务预约</span><h2 id="orderCreateTitle">新建订单</h2><p>选择服务对象及项目，确认上门时间与地址。</p></div><button class="close-button" aria-label="关闭新建订单" onclick="closeModal('createModal')">×</button></header>
     <div class="dialog-content"><div class="form-columns">
-      <label class="full">服务老人 <em>*</em><select id="newOrderElder"></select></label>
-      <label class="full">服务项目 <em>*</em><select id="newOrderService"></select></label>
+      <label>服务老人 <em>*</em><select id="newOrderElder"></select></label>
+      <label>服务项目 <em>*</em><select id="newOrderService"></select></label>
       <label>预约日期 <em>*</em><input id="newOrderDate" type="date" value="2030-01-05"></label><label>预约时间 <em>*</em><input id="newOrderTime" type="time" value="09:00"></label>
       <label class="full">服务地址 <em>*</em><input id="newOrderAddress" value="阳光社区-合成住宅1号" placeholder="社区-详细地址"></label>
     </div><p class="field-help">请填写可联系、可到达的详细地址。</p></div>
     <footer class="dialog-footer"><button class="btn btn-outline" onclick="closeModal('createModal')">取消</button><button class="btn btn-primary" id="saveOrder" onclick="confirmCreateOrder()">创建订单</button></footer>
   </div></div>
-  <dialog id="orderDetail" class="record-dialog" aria-labelledby="orderDetailTitle"><header class="dialog-heading"><div><span class="section-kicker">服务订单</span><h2 id="orderDetailTitle">订单详情</h2></div><button class="close-button" aria-label="关闭订单详情" onclick="document.getElementById('orderDetail').close()">×</button></header><div class="dialog-content"><dl id="orderDetailBody" class="record-description"></dl></div><footer class="dialog-footer"><button class="btn btn-outline" onclick="document.getElementById('orderDetail').close()">关闭</button></footer></dialog>
+  <dialog id="orderDetail" class="record-dialog" aria-labelledby="orderDetailTitle"><header class="dialog-heading"><div><span class="section-kicker">服务订单</span><h2 id="orderDetailTitle">订单详情</h2></div><button class="close-button" aria-label="关闭订单详情" onclick="document.getElementById('orderDetail').close()">×</button></header><div class="dialog-content"><div id="progress"></div><dl id="orderDetailBody" class="record-description"></dl></div><footer class="dialog-footer"><button class="btn btn-outline" onclick="document.getElementById('orderDetail').close()">关闭</button></footer></dialog>
   <script src="assets/js/mock.js"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/api.js"></script>
