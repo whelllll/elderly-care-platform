@@ -1,17 +1,12 @@
-body[data-page=orders]{--rust:#9c503e;--teal:#527676;--sea:#608585;--sand:#c2a882;--stone:#c9c9bf;--rule:#ece5da;--soft:#73685e}
-body[data-page=orders] .site-header{background:#f5ebdd}
-body[data-page=orders] .site-navigation{background:var(--teal)}
-body[data-page=orders] .site-navigation .nav-item{color:#fffcf6}
-body[data-page=orders] .site-navigation .nav-item:hover{background:#426565}
-body[data-page=orders] .site-navigation .nav-item.active{background:var(--rust)}
+body[data-page=orders]{--rust:#9c503e;--forest:#1e4b38;--sea:#608585;--sand:#c2a882;--stone:#c9c9bf;--rule:#ece5da;--soft:#73685e}
 body .business-page .record-summary{background:none;border:none;padding:0;min-height:0;margin:0 0 18px;box-shadow:none}
 body .business-page .record-summary h1{font-size:26px;letter-spacing:1px}
-#addOrder,#saveOrder,#orderFilter .btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 18px;height:40px;border-radius:9px;background:var(--rust);color:white;font-weight:600;box-shadow:0 2px 4px #68341412}
+#addOrder,#saveOrder,#orderFilter .btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 18px;height:40px;border-radius:9px;background:var(--forest);color:white;font-weight:600;box-shadow:none}
 #addOrder[hidden],#orderFilter [hidden]{display:none}
 #addOrder span{font-size:20px}
-#addOrder:hover,#saveOrder:hover{background:#803e30}
-#orderFilter .btn-primary{background:var(--teal)}
-#orderFilter .btn-primary:hover{background:#416363}
+#addOrder:hover,#saveOrder:hover,#orderFilter .btn-primary:hover{background:#153a2a}
+body[data-page=orders] button{box-shadow:none}
+body[data-page=orders] button:focus-visible{outline:2px solid var(--forest);outline-offset:2px}
 #orderFilter .btn-outline{background:var(--stone);color:#383a32;padding:0 15px;height:40px;border-radius:9px}
 #orderFilter .btn-outline:hover{background:#b9b9ae}
 .s0{--accent:var(--sea);--tone:#406565;--wash:#dfebea}
@@ -25,7 +20,7 @@ body .business-page .record-summary h1{font-size:26px;letter-spacing:1px}
 #metrics button,#tabs button{font:inherit;cursor:pointer;border:none;color:inherit;background:none}
 #metrics button{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:16px;text-align:left;padding:17px 20px;background:white;border-radius:14px;border:1px solid var(--rule);transition:.18s}
 #metrics button{background:#fffefa;border-color:#e5dfd4}
-#metrics button:hover,#metrics [aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
+#metrics button:hover,#metrics [aria-pressed=true]{border-color:var(--accent);outline:1px solid var(--accent);outline-offset:-2px}
 #metrics button strong{color:var(--tone)}
 #metrics svg{grid-row:span 2;width:48px;height:48px;background:var(--wash);border-radius:15px;padding:11px;stroke:var(--tone);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;fill:none}
 #metrics span{color:#67594f;font-size:14px}
@@ -53,7 +48,7 @@ body .business-page .record-summary h1{font-size:26px;letter-spacing:1px}
 #orderRecords .cell-secondary{display:block;color:var(--soft);font-size:12px;margin-top:3px}
 #orderRecords .cell-code{display:block;width:fit-content;white-space:nowrap;margin-top:5px;padding:2px 6px;border-radius:4px;background:#f4f2ed;color:#655e55;font:12px/1.35 Consolas,monospace;letter-spacing:.2px;user-select:all}
 #orderRecords .amount-cell{text-align:right;white-space:nowrap}
-#orderRecords .row-action{color:var(--teal);font-weight:600;text-underline-offset:4px}
+#orderRecords .row-action{color:var(--forest);font-weight:600;text-underline-offset:4px}
 #orderRecords .row-action:is(:hover,:focus-visible){color:#365656;text-decoration:underline}
 .pill{display:inline-flex;align-items:center;gap:6px;background:var(--wash);color:var(--tone);font-size:13px;border-radius:30px;padding:4px 10px;white-space:nowrap}
 .pill:before{content:"";width:6px;height:6px;background:currentColor;border-radius:50%}
