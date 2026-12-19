@@ -5,6 +5,46 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>补贴与质量 · 桑榆里</title>
   <link rel="stylesheet" href="assets/css/app.css">
+  <style>
+    /* 成员5页面局部样式：筛选栏控件尺寸统一 */
+    .filter-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; padding: 2px 23px 0; }
+    .filter-bar select, .filter-bar input {
+      height: 32px; padding: 4px 10px; font-size: 13px; line-height: 1.4;
+      border: 1px solid #ded6cb; border-radius: 6px; background: #faf7f2; color: inherit;
+    }
+    .filter-bar input { width: 150px; }
+    /* 审核任务操作列：按钮横排 */
+    .audit-btns { display: inline-flex; gap: 6px; }
+    /* 成员5表格样式：对齐服务订单页（横向分隔线 + 米色表头 + 大行高） */
+    body[data-page="subsidy"] { --rule: #ece5da; --teal: #527676; }
+    body[data-page="subsidy"] .table-wrap { border: 0; border-radius: 0; }
+    body[data-page="subsidy"] table { border: 0; table-layout: auto; }
+    body[data-page="subsidy"] table :is(th, td) {
+      border: 0; border-bottom: 1px solid var(--rule);
+      padding: 12px 14px; font-size: 14px; vertical-align: middle;
+      font-variant-numeric: tabular-nums;
+    }
+    body[data-page="subsidy"] table :is(th, td):first-child { padding-left: 23px; }
+    body[data-page="subsidy"] table :is(th, td):last-child { padding-right: 23px; }
+    body[data-page="subsidy"] table th { background: #faf7f2; color: #67594f; font-weight: 500; }
+    body[data-page="subsidy"] tbody tr:hover td { background: #fffbf4; }
+    body[data-page="subsidy"] table td .sub { font-size: 12px; }
+    /* 操作列：与服务订单页一致的链接式按钮 */
+    body[data-page="subsidy"] table td .btn {
+      border: 0; background: none; padding: 4px 0; min-width: 30px;
+      color: var(--teal); font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    body[data-page="subsidy"] table td .btn:hover { color: #365656; text-decoration: underline; }
+    body[data-page="subsidy"] table td .btn.btn-primary { color: var(--rust, #9c503e); }
+    /* 表格底部分页：与服务订单页统一 */
+    .record-footer { display: flex; justify-content: space-between; align-items: center; padding: 12px 23px 16px; font-size: 14px; color: #67594f; }
+    .record-pagination { display: flex; align-items: center; gap: 8px; }
+    .record-pagination .btn {
+      min-height: 30px; padding: 6px 12px; font-size: 12px;
+      border: 1px solid #ded6cb; border-radius: 6px; background: #fff; color: #67594f; cursor: pointer;
+    }
+    .record-pagination .btn:hover { background: #faf7f2; }
+  </style>
 </head>
 <body data-page="subsidy" data-protected="true">
   <div class="app-shell">
@@ -15,7 +55,6 @@
         <div class="page-head">
           <div>
             <h1>补贴与质量</h1>
-            <p>补贴申报 · 审核流转 · 拨付登记 · 质量抽查 · 整改复查留痕 · 机构/护工限制看板</p>
           </div>
           <div class="page-actions">
             <button class="btn" onclick="M5.exportSubsidy()">导出</button>
@@ -55,15 +94,13 @@
               <tbody id="appsBody"></tbody>
             </table>
           </div>
-          <div class="page-foot" style="padding:12px 16px;margin:0;">
-            <div class="pagination"><button class="active">1</button><button>›</button></div>
-          </div>
+          <footer class="record-footer"><span id="appPageInfo">共 0 条 · 第 1/1 页</span><div class="record-pagination"><button class="btn" type="button">上一页</button><button class="btn" type="button">下一页</button></div></footer>
         </section>
 
         <!-- ===== Tab2 审核任务（usp_M5_AssignAuditor / usp_M5_AuditAdvance） ===== -->
         <section class="card hidden" data-tabpanel="audits">
           <div class="card-head">
-            <div><h3>审核待办</h3><div class="sub">社区初审 → 街道复审 两级流转</div></div>
+            <div><h3>审核待办</h3></div>
           </div>
           <div class="table-wrap">
             <table>
@@ -98,15 +135,13 @@
               <tbody id="rectsBody"></tbody>
             </table>
           </div>
-          <div class="page-foot" style="padding:12px 16px;margin:0;">
-            <div class="pagination"><button class="active">1</button></div>
-          </div>
+          <footer class="record-footer"><span id="rectPageInfo">共 0 条 · 第 1/1 页</span><div class="record-pagination"><button class="btn" type="button">上一页</button><button class="btn" type="button">下一页</button></div></footer>
         </section>
 
         <!-- ===== Tab4 限制看板（vw_M5_OrgBlocked / vw_M5_CaregiverBlocked，M2 派单复用） ===== -->
         <section class="card hidden" data-tabpanel="blocks">
           <div class="card-head">
-            <div><h3>机构级限制（禁止新派单）</h3><div class="sub">机构级限制列表</div></div>
+            <div><h3>机构级限制（禁止新派单）</h3></div>
           </div>
           <div class="table-wrap">
             <table>
@@ -115,7 +150,7 @@
             </table>
           </div>
           <div class="card-head" style="margin-top:16px;">
-            <div><h3>护工级限制（禁止接新单）</h3><div class="sub">护工级限制列表</div></div>
+            <div><h3>护工级限制（禁止接新单）</h3></div>
           </div>
           <div class="table-wrap">
             <table>
@@ -149,9 +184,7 @@
               <tbody id="inspsBody"></tbody>
             </table>
           </div>
-          <div class="page-foot" style="padding:12px 16px;margin:0;">
-            <div class="pagination"><button class="active">1</button></div>
-          </div>
+          <footer class="record-footer"><span id="inspPageInfo">共 0 条 · 第 1/1 页</span><div class="record-pagination"><button class="btn" type="button">上一页</button><button class="btn" type="button">下一页</button></div></footer>
         </section>
       </main>
     </div>

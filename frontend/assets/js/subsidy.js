@@ -118,6 +118,8 @@
   function renderApps() {
     var list = filterApps();
     document.getElementById("appCount").textContent = "共 " + list.length + " 条";
+    var appPageInfo = document.getElementById("appPageInfo");
+    if (appPageInfo) appPageInfo.textContent = "共 " + list.length + " 条 · 第 1/" + Math.max(1, Math.ceil(list.length / 10)) + " 页";
     document.getElementById("appsBody").innerHTML = list.map(function (a) {
       var abnormal = a.abnormal_count > 0
         ? '<span class="badge danger">异常 ' + a.abnormal_count + "</span>"
@@ -204,10 +206,11 @@
             DS.auditors.map(function (u) { return '<option value="' + u.auditor_id + '">' + esc(u.name) + "</option>"; }).join("") +
             '</select><button class="btn btn-sm btn-soft" onclick="M5.assignAuditor(' + a.application_id + ')">指派</button>';
       } else {
-        action = '<span class="sub">当前：#' + (a.current_auditor_id || "-") + "</span>" +
+        action = '<div class="audit-btns">' +
           '<button class="btn btn-sm btn-soft" onclick="M5.audit(' + a.application_id + ', \'通过\')">通过</button>' +
           '<button class="btn btn-sm btn-soft" onclick="M5.audit(' + a.application_id + ', \'退回补正\')">退回</button>' +
-          '<button class="btn btn-sm" onclick="M5.audit(' + a.application_id + ', \'驳回\')">驳回</button>';
+          '<button class="btn btn-sm" onclick="M5.audit(' + a.application_id + ', \'驳回\')">驳回</button>' +
+          '</div>';
       }
       return "<tr>" +
         '<td><span class="mono">#A' + a.application_id + "</span><span class='sub'>" + esc(a.settle_cycle) + "</span></td>" +
@@ -297,6 +300,8 @@
   function renderRects() {
     var list = filterRects();
     document.getElementById("rectCount").textContent = "共 " + list.length + " 条";
+    var rectPageInfo = document.getElementById("rectPageInfo");
+    if (rectPageInfo) rectPageInfo.textContent = "共 " + list.length + " 条 · 第 1/" + Math.max(1, Math.ceil(list.length / 10)) + " 页";
     document.getElementById("rectsBody").innerHTML = list.map(function (r) {
       var obj = r.rectify_scope === "护工" ? (r.caregiver_name || "护工 #" + r.caregiver_id) : (r.org_name || "机构 #" + r.org_id) + "（机构）";
       var restrict = r.restrict_flag === "Y"
@@ -389,11 +394,13 @@
     if (!body) return;
     var list = filterInsps();
     document.getElementById("inspCount").textContent = "共 " + list.length + " 条";
+    var inspPageInfo = document.getElementById("inspPageInfo");
+    if (inspPageInfo) inspPageInfo.textContent = "共 " + list.length + " 条 · 第 1/" + Math.max(1, Math.ceil(list.length / 10)) + " 页";
     body.innerHTML = list.map(function (x) {
       var obj = x.object_type === "订单" ? "订单 #O" + x.order_id : "护工 #" + x.caregiver_id;
       var score = x.score == null ? "-" : Number(x.score).toFixed(1) + (x.score_level ? "（" + x.score_level + "）" : "");
       var rectify = x.rectify_flag === "Y"
-        ? '<span class="badge danger">需整改</span><span class="sub">' + esc(x.rectify_deadline || "") + "</span>"
+        ? '<span class="badge danger">需整改</span>'
         : '<span class="badge success">无需整改</span>';
       return "<tr>" +
         '<td><span class="mono">#I' + x.inspection_id + "</span><span class='sub'>" + esc(x.inspect_status || "-") + "</span></td>" +
