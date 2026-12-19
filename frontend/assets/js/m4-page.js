@@ -16,6 +16,10 @@
   const can = action => !real() || (window.Api && Api.can(action));
   const mockElderId = name => ((MOCK.elders || []).find(e => e.elder_name === name) || {}).elder_id;
   const mockElderName = id => ((MOCK.elders || []).find(e => String(e.elder_id) === String(id)) || {}).elder_name || id;
+  const findMockEvent = id => (MOCK.events || []).find(e =>
+    String(e.event_id != null ? e.event_id : e.id) === String(id) ||
+    String(e.id) === String(id)
+  );
   const nowLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 19);
 
   function $(id) { return document.getElementById(id); }
@@ -259,7 +263,7 @@
   }
 
   async function getEvent(id) {
-    if (!real()) return MOCK.events.find(e => String(e.id) === String(id));
+    if (!real()) return findMockEvent(id);
     return Api.get(`/api/m4/events/${id}`);
   }
 
@@ -293,8 +297,11 @@
     try {
       if (real()) await Api.post(`/api/m4/events/${id}/accept`, {});
       else {
-        const e = MOCK.events.find(x => String(x.id) === String(id));
-        if (e) { e.status = "处置中"; e.responder = "当前用户"; e.responderName = "当前用户"; }
+        const e = findMockEvent(id);
+        if (e) {
+          e.status = "处置中"; e.event_status = "处置中";
+          e.responder = "当前用户"; e.responder_name = "当前用户";
+        }
       }
       closeModal("eventDetailModal");
       await loadSummary(); await loadTab();
