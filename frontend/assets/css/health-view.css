@@ -154,3 +154,50 @@ body[data-page="health"] .event-sort {
   font-size: 12px;
 }
 body[data-page="health"] .event-sort select { width: auto; min-width: 148px; height: 34px; margin-left: 2px; }
+
+/* 筛选/排序栏放在标签页上方，与服务订单页一致 */
+body[data-page="health"] .health-records .health-filterbar { padding: 18px 22px 8px; }
+body[data-page="health"] .health-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+body[data-page="health"] .health-filter-group.hidden { display: none; }
+body[data-page="health"] .health-filterbar .toolbar { border: 0; padding: 0; }
+body[data-page="health"] .health-filterbar select { height: 40px; min-width: 124px; background-color: #fffdfa !important; border-color: #ded6cb; border-radius: 8px; color: #4e453b; }
+body[data-page="health"] .health-filterbar .event-sort select { min-width: 148px; height: 40px; }
+body[data-page="health"] .health-filterbar .btn { min-height: 40px; padding-inline: 16px; border: 0; border-radius: 9px; background: #527676; color: #fff; }
+body[data-page="health"] .health-filterbar .btn:hover { background: #416363; }
+body[data-page="health"] .health-filterbar .btn.btn-soft { background: #527676; color: #fff; }
+body[data-page="health"] .health-filterbar .btn:not(.btn-soft) { background: #d9d7ce; color: #4d5047; }
+body[data-page="health"] .health-records > .card-head { padding-top: 0; }
+
+/* 标签页：间距加大，悬停变陶土红 */
+body[data-page="health"] .health-records .tabs { gap: 38px; }
+body[data-page="health"] .health-records .tab:hover,
+body[data-page="health"] .health-records .tab:focus-visible { color: #9c503e; }
+body[data-page="health"] .health-records .tab.active { color: #9c503e; }
+
+/* 筛选栏占满面板：筛选控件铺开，排序靠右 */
+body[data-page="health"] .health-filterbar { width: 100%; }
+body[data-page="health"] .health-filter-group { width: 100%; }
+body[data-page="health"] .health-filter-group .spacer { flex: 1 1 auto; }
+body[data-page="health"] .health-filter-group select {
+  flex: 1 1 170px;
+  min-width: 170px;
+  max-width: 360px;
+}
+body[data-page="health"] .health-filter-group .event-sort { margin-left: 0; }
+body[data-page="health"] .health-filter-group .event-sort select { flex: 0 0 170px; width: 170px; }
+body[data-page="health"] .health-filter-group > .btn { flex: 0 0 auto; }
+
+/* 筛选控件之间留出更多间距，下拉文字右侧也更宽松 */
+body[data-page="health"] .health-filter-group { gap: 18px; }
+body[data-page="health"] .health-filterbar select {
+  padding-left: 16px !important;
+  padding-right: 42px !important;
+  background-position: right 16px center !important;
+}
+
+body[data-page="health"] .health-metric-icon svg { width: 25px; height: 25px; display: block; }
