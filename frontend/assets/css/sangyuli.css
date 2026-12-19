@@ -1,29 +1,51 @@
 /* 桑榆里登录、老人档案和服务订单。 */
-.care-login-header {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  min-height: 76px;
-  padding: 10px clamp(24px, 10vw, 145px);
-  background: #f5dfbc;
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("../fonts/noto-serif-sc-wordmark.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+6851, U+6986, U+91CC;
 }
-.care-login-header p { margin: 0; color: var(--muted); font-size: 16px; }
+
 .care-login-stage {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 20px;
+  min-height: 100vh;
+  padding: 36px 20px;
+  background:
+    linear-gradient(#fff7e999, #fff7e999),
+    #f7f0e2 url("../images/login-community-illustration.png") center / cover no-repeat;
+}
+.care-login-brand { width: min(430px, 100%); text-align: center; }
+.care-login-wordmark {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  min-height: calc(100vh - 76px);
-  padding: 44px clamp(24px, 12vw, 185px);
-  background: #747950 url("../images/park-walk.jpg") center 45% / cover no-repeat;
+  justify-content: center;
+  gap: 11px;
+  min-height: 76px;
+  color: #843f28;
+  font: 600 40px/1 "Noto Serif SC", "Songti SC", SimSun, serif;
+  letter-spacing: .085em;
 }
+.care-login-mark {
+  /* 沿用选定 Logo 左侧的原始屋檐与叶片。 */
+  flex: none;
+  width: 54px;
+  height: 44px;
+  background: url("../images/sangyuli-wordmark.png") no-repeat -44px -19px / 246px auto;
+}
+.care-login-brand h1 { margin: 0; color: #603622; font-size: 22px; font-weight: 600; letter-spacing: .045em; }
 .care-login-card {
   width: min(430px, 100%);
   padding: 32px 36px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: #fff;
+  box-shadow: 0 8px 26px #5e3b1c16;
 }
-.care-login-card h1 { margin: 0 0 22px; font-size: 26px; font-weight: 600; }
+.care-login-card h2 { margin: 0 0 24px; text-align: center; font-size: 24px; font-weight: 600; }
 .care-login-card .field label { color: var(--ink); font-size: 16px; }
 .care-login-card .field input {
   min-height: 46px;
@@ -32,7 +54,16 @@
   background: #fff;
   font-size: 16px;
 }
-.care-login-card .btn { margin-top: 6px; font-size: 17px; }
+.care-login-card .btn-primary {
+  margin-top: 6px;
+  min-height: 46px;
+  border-radius: 4px;
+  background: #884626;
+  color: #fff;
+  font-size: 17px;
+}
+.care-login-card .btn-primary:hover:not(:disabled) { background: #70381e; color: #fff; }
+.care-login-card .btn-primary:focus-visible { outline: 2px solid #884626; outline-offset: 3px; }
 .care-login-card .login-error { border-radius: 0; font-size: 15px; }
 .care-login-help { margin: 10px 0 0; text-align: center; color: var(--muted); font-size: 14px; }
 
