@@ -5,18 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>健康监测 · 桑榆里</title>
   <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="stylesheet" href="assets/css/health-view.css">
 </head>
-<body data-page="health" data-protected="true">
+<body class="care-workspace" data-page="health" data-protected="true">
   <div class="app-shell">
     <aside class="sidebar" id="sidebar"></aside>
     <div class="main">
       <header class="topbar" id="topbar"></header>
 
-      <main class="page">
-        <div class="page-head">
+      <main class="page health-page">
+        <div class="page-head health-summary">
           <div>
             <h1>健康监测</h1>
-            <p>设备绑定、体征采集、异常告警与应急事件闭环</p>
           </div>
           <div class="page-actions">
             <select id="elderSelect" class="elder-select" title="选择老人"></select>
@@ -25,14 +25,14 @@
           </div>
         </div>
 
-        <section class="grid grid-4">
-          <article class="card kpi"><div class="label">在用设备</div><div class="value" id="kpiDevices">—</div><div class="trend">当前老人 · 未解绑</div><div class="kpi-icon">⌁</div></article>
-          <article class="card kpi"><div class="label">体征记录</div><div class="value" id="kpiVitals">—</div><div class="trend">当前老人 · 全部记录</div><div class="kpi-icon">♡</div></article>
-          <article class="card kpi"><div class="label">应急事件</div><div class="value" id="kpiEvents">—</div><div class="trend warn" id="kpiEventsSub">待响应 / 处置中</div><div class="kpi-icon">⚑</div></article>
-          <article class="card kpi"><div class="label">响应目标</div><div class="value">15<span style="font-size:14px;">分钟</span></div><div class="trend">紧急事件响应时限</div><div class="kpi-icon">◷</div></article>
+        <section class="health-metrics" aria-label="健康概览">
+          <article class="health-metric"><span class="health-metric-icon">⌁</span><div><div class="label">在用设备</div><div class="value" id="kpiDevices">—</div></div></article>
+          <article class="health-metric"><span class="health-metric-icon">♡</span><div><div class="label">体征记录</div><div class="value" id="kpiVitals">—</div></div></article>
+          <article class="health-metric"><span class="health-metric-icon">⚑</span><div><div class="label">应急事件</div><div class="value" id="kpiEvents">—</div></div></article>
+          <article class="health-metric"><span class="health-metric-icon">◷</span><div><div class="label">响应目标</div><div class="value">15<span>分钟</span></div></div></article>
         </section>
 
-        <section class="card" style="margin-top:16px;">
+        <section class="health-records" style="margin-top:0;">
           <div class="card-head">
             <div class="tabs" id="healthTabs">
               <button class="tab active" data-tab="events">应急事件</button>
@@ -46,7 +46,9 @@
               <select id="eventStatus"><option value="">全部状态</option><option>待响应</option><option>处置中</option><option>已闭环</option><option>已误报</option></select>
               <select id="eventLevel"><option value="">全部等级</option><option>一般</option><option>重要</option><option>紧急</option></select>
               <button class="btn btn-sm btn-soft" id="eventRefresh" type="button">刷新</button>
-              <span class="spacer"></span><span class="small muted">按发生时间倒序</span>
+              <span class="spacer"></span><label class="event-sort">排序
+                <select id="eventSort"><option value="desc">发生时间倒序</option><option value="asc">发生时间升序</option></select>
+              </label>
             </div>
             <div class="table-wrap"><table>
               <thead><tr><th>事件</th><th>老人</th><th>等级</th><th>触发来源</th><th>响应截止</th><th>响应人</th><th>状态</th><th>操作</th></tr></thead>

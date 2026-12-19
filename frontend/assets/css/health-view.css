@@ -1,0 +1,156 @@
+/* M4 健康监测：与最新服务订单页保持一致的白底面板、统计卡和圆角 */
+body[data-page="health"] { background: #f6f2eb; }
+body[data-page="health"] .main,
+body[data-page="health"] .app-shell { background: #f6f2eb; }
+body[data-page="health"] .health-page {
+  width: min(calc(100% - 56px), 1180px);
+  max-width: none;
+  margin: 0 auto;
+  padding: 42px 0 40px;
+}
+body[data-page="health"] .health-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+}
+body[data-page="health"] .health-summary h1 { margin: 0; color: #302a24; font-size: 26px; letter-spacing: 1px; }
+body[data-page="health"] .health-summary p { margin: 6px 0 0; color: #8a7d70; font-size: 14px; }
+body[data-page="health"] .health-summary .page-actions { align-items: center; gap: 10px; }
+body[data-page="health"] .health-summary .btn {
+  min-height: 38px;
+  border-radius: 9px;
+  box-shadow: none;
+}
+body[data-page="health"] .health-summary .btn-primary { background: #9c503e; border-color: #9c503e; color: #fff; }
+body[data-page="health"] .health-summary .btn-primary:hover { background: #803e30; }
+body[data-page="health"] .health-summary .elder-select { min-height: 38px; background: #fffdfa; border-color: #ded6cb; border-radius: 8px; }
+body[data-page="health"] .health-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 20px;
+}
+body[data-page="health"] .health-metric {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 15px;
+  padding: 17px 20px;
+  background: #fffefa;
+  border: 1px solid #e5dfd4;
+  border-radius: 14px;
+}
+body[data-page="health"] .health-metric-icon {
+  width: 48px; height: 48px;
+  display: grid; place-items: center;
+  border-radius: 15px;
+  background: #e4eeee;
+  color: #527676;
+  font-size: 27px;
+}
+body[data-page="health"] .health-metric:hover { border-color: #527676; }
+body[data-page="health"] .health-metric .label { display: inline-block; color: #67594f; font-size: 14px; margin-right: 8px; vertical-align: 5px; }
+body[data-page="health"] .health-metric .value { display: inline-block; margin: 2px 0 0; color: #352d27; font: 600 28px/1.2 Arial, sans-serif; }
+body[data-page="health"] .health-metric .value small { font-size: 14px; }
+body[data-page="health"] .health-metric .trend { display: block; color: #8a7d70; font-size: 12px; margin-top: 1px; }
+body[data-page="health"] .health-metric .trend.warn { color: #9a6319; }
+body[data-page="health"] .health-records {
+  background: #fff;
+  border: 1px solid #ece5da;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 16px #694a2510;
+}
+body[data-page="health"] .health-records > .card-head {
+  padding: 0 23px;
+  border-bottom: 0;
+}
+body[data-page="health"] .health-records .tabs { margin: 0; padding-top: 9px; background: transparent; border-radius: 0; }
+body[data-page="health"] .health-records .tab {
+  padding: 15px 2px 13px;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  color: #73685e;
+  font-size: 15px;
+}
+body[data-page="health"] .health-records .tab.active {
+  color: #9c503e;
+  border-bottom-color: #9c503e;
+  font-weight: 600;
+  background: transparent;
+}
+body[data-page="health"] .health-records .toolbar {
+  padding: 12px 22px 10px;
+  border-bottom: 0;
+}
+body[data-page="health"] .health-records .toolbar select,
+body[data-page="health"] .health-records .toolbar input {
+  height: 38px;
+  background: #fffdfa;
+  border-color: #ded6cb;
+  border-radius: 8px;
+  color: #4e453b;
+}
+body[data-page="health"] .health-records .toolbar .btn {
+  min-height: 36px;
+  background: #f0eee9;
+  border-color: transparent;
+  border-radius: 8px;
+  color: #4e574d;
+}
+body[data-page="health"] .health-records .table-wrap { border: 0; border-radius: 0; }
+body[data-page="health"] .health-records .table-wrap th {
+  padding: 12px 14px;
+  background: #faf7f2;
+  border-top: 0;
+  border-bottom: 1px solid #ece5da;
+  color: #67594f;
+  font-weight: 500;
+  font-size: 14px;
+}
+body[data-page="health"] .health-records .table-wrap td {
+  padding: 13px 14px;
+  border-bottom: 1px solid #ece5da;
+  color: #453c32;
+  font-size: 14px;
+}
+body[data-page="health"] .health-records .table-wrap th:first-child,
+body[data-page="health"] .health-records .table-wrap td:first-child { padding-left: 23px; }
+body[data-page="health"] .health-records .table-wrap th:last-child,
+body[data-page="health"] .health-records .table-wrap td:last-child { padding-right: 23px; }
+body[data-page="health"] .health-records .table-wrap tbody tr:hover td { background: #fffbf4; }
+body[data-page="health"] .health-records .page-foot { margin: 0; padding: 12px 20px; color: #8a7d70; }
+body[data-page="health"] .health-records .pagination button { border-radius: 8px; }
+body[data-page="health"] .health-records .pagination button.active { background: #527676; border-color: #527676; }
+body[data-page="health"] .health-summary .btn:disabled,
+body[data-page="health"] .health-summary .btn[disabled] { opacity: .42; cursor: not-allowed; }
+@media (max-width: 900px) {
+  body[data-page="health"] .health-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body[data-page="health"] .health-page { width: calc(100% - 32px); padding-top: 26px; }
+  body[data-page="health"] .health-summary { align-items: flex-start; flex-direction: column; }
+}
+
+/* 下拉框箭头向内收，避免贴边 */
+body[data-page="health"] select,
+body[data-page="health"] .elder-select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 34px !important;
+  background-color: #fffdfa !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%235c554c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 13px center !important;
+  background-size: 11px 7px !important;
+}
+body[data-page="health"] .event-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #8a7d70;
+  font-size: 12px;
+}
+body[data-page="health"] .event-sort select { width: auto; min-width: 148px; height: 34px; margin-left: 2px; }
