@@ -45,8 +45,7 @@
 
   function redirectToLogin() {
     if (isLoginPage()) return;
-    const next = encodeURIComponent(location.pathname + location.search);
-    location.replace(`index.html?next=${next}`);
+    location.replace("index.html");
   }
 
   function buildUrl(path, query) {

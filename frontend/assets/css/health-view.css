@@ -17,7 +17,6 @@ body[data-page="health"] .health-summary {
   padding: 0;
   border: 0;
 }
-body[data-page="health"] .health-summary h1 { margin: 0; color: #302a24; font-size: 26px; letter-spacing: 1px; }
 body[data-page="health"] .health-summary p { margin: 6px 0 0; color: #8a7d70; font-size: 14px; }
 body[data-page="health"] .health-summary .page-actions { align-items: center; gap: 10px; }
 body[data-page="health"] .health-summary .btn {
@@ -75,7 +74,7 @@ body[data-page="health"] .health-records .tab {
   border-bottom: 3px solid transparent;
   border-radius: 0;
   color: #73685e;
-  font-size: 15px;
+  font-size: var(--text-table);
 }
 body[data-page="health"] .health-records .tab.active {
   color: #9c503e;
@@ -103,26 +102,6 @@ body[data-page="health"] .health-records .toolbar .btn {
   color: #4e574d;
 }
 body[data-page="health"] .health-records .table-wrap { border: 0; border-radius: 0; }
-body[data-page="health"] .health-records .table-wrap th {
-  padding: 12px 14px;
-  background: #faf7f2;
-  border-top: 0;
-  border-bottom: 1px solid #ece5da;
-  color: #67594f;
-  font-weight: 500;
-  font-size: 14px;
-}
-body[data-page="health"] .health-records .table-wrap td {
-  padding: 13px 14px;
-  border-bottom: 1px solid #ece5da;
-  color: #453c32;
-  font-size: 14px;
-}
-body[data-page="health"] .health-records .table-wrap th:first-child,
-body[data-page="health"] .health-records .table-wrap td:first-child { padding-left: 23px; }
-body[data-page="health"] .health-records .table-wrap th:last-child,
-body[data-page="health"] .health-records .table-wrap td:last-child { padding-right: 23px; }
-body[data-page="health"] .health-records .table-wrap tbody tr:hover td { background: #fffbf4; }
 body[data-page="health"] .health-records .page-foot { margin: 0; padding: 12px 20px; color: #8a7d70; }
 body[data-page="health"] .health-records .pagination button { border-radius: 8px; }
 body[data-page="health"] .health-records .pagination button.active { background: #527676; border-color: #527676; }

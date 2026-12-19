@@ -1,12 +1,4 @@
 /* 桑榆里登录、老人档案和服务订单。 */
-@font-face {
-  font-family: "Noto Serif SC";
-  src: url("../fonts/noto-serif-sc-wordmark.woff2") format("woff2");
-  font-weight: 600;
-  font-display: swap;
-  unicode-range: U+6851, U+6986, U+91CC;
-}
-
 .care-login-stage {
   display: grid;
   align-content: center;
@@ -26,7 +18,7 @@
   gap: 11px;
   min-height: 76px;
   color: #843f28;
-  font: 600 40px/1 "Noto Serif SC", "Songti SC", SimSun, serif;
+  font: 600 40px/1 var(--wordmark-font);
   letter-spacing: .085em;
 }
 .sangyuli-mark {
@@ -88,7 +80,7 @@
   margin-bottom: 14px;
   padding: 22px 24px;
 }
-.record-summary h1 { margin: 0; font-size: 27px; font-weight: 600; letter-spacing: .015em; }
+.record-summary h1 { margin: 0; font-size: var(--text-page); line-height: 1.25; font-weight: 600; letter-spacing: .025em; }
 .record-summary p { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
 .record-summary-content { display: flex; align-items: center; gap: 18px; }
 .record-summary-content .summary-photo { object-position: 50% 57%; }
@@ -108,7 +100,7 @@
   font-weight: 600;
 }
 .care-workspace .record-heading { min-height: 38px; padding: 0 0 10px; }
-.care-workspace .record-heading h2 { color: var(--ink); font-size: 17px; }
+.care-workspace .record-heading h2 { color: var(--ink); font-size: var(--text-section); }
 .care-workspace .record-filter { display: grid; gap: 13px; padding: 0; }
 .care-workspace .record-filter label { gap: 5px; min-width: 0; max-width: none; }
 .care-workspace .record-filter label > span,
@@ -138,31 +130,10 @@
 .care-workspace .filter-actions .btn:first-child { padding-left: 0; }
 
 .care-workspace .table-wrap { border: 1px solid var(--line); border-radius: 4px; }
-.care-workspace .record-table th {
-  padding: 9px 10px;
-  border-top: 0;
-  border-color: var(--line);
-  background: #faf8f4;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
-}
-.care-workspace .record-table td {
-  height: auto;
-  padding: 10px;
-  border-color: var(--line);
-  background: #fff;
-  color: var(--ink);
-  font-size: 15px;
-}
-.care-workspace .record-table :is(td, th):not(:last-child) { border-right: 1px solid var(--line); }
-.care-workspace .record-table tr:last-child td { border-bottom: 0; }
-.care-workspace .record-table tbody tr:hover td { background: #fff; }
 .care-workspace .record-table :is(.action-cell, .order-time) { white-space: nowrap; }
-.care-workspace .record-table .action-cell { padding-right: 12px; }
 .care-workspace .record-table .cell-primary { color: inherit; font-size: inherit; font-weight: 500; }
-.care-workspace .record-table :is(.cell-code, .cell-secondary) { color: var(--muted); font-size: 14px; }
-.care-workspace .row-action { color: var(--primary); font-size: 15px; }
+.care-workspace .record-table :is(.cell-code, .cell-secondary) { color: var(--muted); font-size: var(--text-small); }
+.care-workspace .row-action { color: var(--primary); font-size: var(--text-table); }
 .care-workspace .record-footer { justify-content: flex-end; padding: 10px 0 0; border-top: 0; }
 
 .care-workspace :is(.record-dialog, .record-drawer, .order-create) { border-radius: var(--radius); }

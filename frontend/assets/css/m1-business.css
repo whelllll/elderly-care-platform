@@ -26,11 +26,7 @@
 .record-filter input::placeholder,.form-columns input::placeholder {color:#a3abb2}
 .record-filter input:focus,.record-filter select:focus,.form-columns input:focus,.form-columns select:focus {border-color:#448897;box-shadow:0 0 0 2px #246c7b0c}
 .filter-actions {display:flex;gap:8px}
-.record-table th {background:#f7f9fa;color:#7a858e;font-size:11px;font-weight:500;padding:12px 20px;border-top:1px solid #edf0f2;border-bottom:1px solid #edf0f2;letter-spacing:0}
-.record-table td {padding:12px 20px;color:#4c5864;font-size:12px;border-color:#f0f2f4;height:60px}
-.record-table tbody tr:last-child td {border-bottom:0}
-.record-table tbody tr:hover td {background:#f8fbfc}
-.record-table .action-cell {text-align:right;padding-right:24px}
+.record-table .action-cell {text-align:right}
 .record-table .amount-cell {text-align:right;font-variant-numeric:tabular-nums}
 .person-cell {display:flex;align-items:center;gap:11px}
 .person-avatar {display:inline-grid;place-items:center;flex:0 0 auto;width:34px;height:34px;background:#edf3f2;border:1px solid #e5eeec;color:#5b7f76;border-radius:50%;font-size:13px}
@@ -74,10 +70,10 @@
 .record-description {display:grid;grid-template-columns:100px minmax(0,1fr);gap:18px 20px;margin:0;font-size:12px}
 .record-description dt {color:#929ba3}.record-description dd {margin:0;color:#45545f;overflow-wrap:anywhere}
 .field-help {font-size:11px;color:#9aa3ab;margin:12px 0 0}
-.record-table .table-empty {text-align:center;color:#929ba3;height:150px}
+.record-table .table-empty {height:150px}
 .mobile-table-hint {display:none}
 .business-page :focus-visible,.record-dialog :focus-visible,.record-drawer :focus-visible {outline:2px solid #3d8290;outline-offset:3px}
 @media(min-width:1500px){.business-page {padding-left:40px;padding-right:40px}}
-@media(max-width:900px){.record-table td,.record-table th {padding-left:14px;padding-right:14px}.record-heading>div>span {display:none}.record-filter label {max-width:none}.record-tabs {gap:24px}}
+@media(max-width:900px){.record-heading>div>span {display:none}.record-filter label {max-width:none}.record-tabs {gap:24px}}
 @media(max-width:600px){.business-page {padding:20px 16px}.workspace-head {align-items:flex-start;margin-bottom:22px}.workspace-head h1 {font-size:22px}.workspace-head p {max-width:210px;font-size:12px;line-height:1.8}.workspace-eyebrow {font-size:10px}.workspace-head .btn {padding:9px 11px;font-size:11px;margin-top:23px}.record-heading {padding:18px 16px}.record-tabs {padding:0 16px}.record-filter {padding:16px;gap:12px}.record-filter label,.record-filter .search-field {min-width:calc(50% - 12px);max-width:none}.record-filter .search-field {min-width:100%}.filter-actions {align-self:flex-end}.record-footer {padding:14px 16px;flex-wrap:wrap}.record-pagination>span {display:none}.form-columns {grid-template-columns:1fr}.dialog-content,.dialog-heading,.dialog-footer {padding-left:20px;padding-right:20px}.dialog-footer>span {display:none}}
-@media(max-width:600px){.mobile-table-hint {display:block;margin:0;padding:0 16px 12px;font-size:10px;color:#909ba4}.record-panel .record-table {min-width:730px}.record-panel .record-table .action-cell {position:sticky;right:0;background:#fff;box-shadow:-4px 0 8px #253b4b06}.record-panel .record-table th.action-cell {background:#f7f9fa}}
+@media(max-width:600px){.mobile-table-hint {display:block;margin:0;padding:0 16px 12px;font-size:10px;color:#909ba4}.record-panel .record-table {min-width:730px}.record-panel .record-table .action-cell {position:sticky;right:0;background:#fff;box-shadow:-4px 0 8px #253b4b06}.record-panel .record-table th.action-cell {background:var(--table-head)}}

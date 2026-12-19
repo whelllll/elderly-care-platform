@@ -117,7 +117,6 @@
   }
   function renderApps() {
     var list = filterApps();
-    document.getElementById("appCount").textContent = "共 " + list.length + " 条";
     var appPageInfo = document.getElementById("appPageInfo");
     if (appPageInfo) appPageInfo.textContent = "共 " + list.length + " 条 · 第 1/" + Math.max(1, Math.ceil(list.length / 10)) + " 页";
     document.getElementById("appsBody").innerHTML = list.map(function (a) {
@@ -299,7 +298,6 @@
   }
   function renderRects() {
     var list = filterRects();
-    document.getElementById("rectCount").textContent = "共 " + list.length + " 条";
     var rectPageInfo = document.getElementById("rectPageInfo");
     if (rectPageInfo) rectPageInfo.textContent = "共 " + list.length + " 条 · 第 1/" + Math.max(1, Math.ceil(list.length / 10)) + " 页";
     document.getElementById("rectsBody").innerHTML = list.map(function (r) {
@@ -393,7 +391,6 @@
     var body = document.getElementById("inspsBody");
     if (!body) return;
     var list = filterInsps();
-    document.getElementById("inspCount").textContent = "共 " + list.length + " 条";
     var inspPageInfo = document.getElementById("inspPageInfo");
     if (inspPageInfo) inspPageInfo.textContent = "共 " + list.length + " 条 · 第 1/" + Math.max(1, Math.ceil(list.length / 10)) + " 页";
     body.innerHTML = list.map(function (x) {

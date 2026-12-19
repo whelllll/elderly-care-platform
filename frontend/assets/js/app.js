@@ -75,11 +75,6 @@
     if (window.Api) Api.clearAuth();
     location.replace("index.html");
   }
-  function goHomeForLogin() {
-    const current = (location.pathname.split("/").pop() || "index.html") + location.search;
-    location.replace("index.html?next=" + encodeURIComponent(current));
-  }
-
   function renderSiteHeader() {
     const shell = document.querySelector(".app-shell");
     const topbar = document.getElementById("topbar");
@@ -130,11 +125,6 @@
     const error = document.getElementById("loginError");
     if (error) { error.textContent = ""; error.classList.remove("show"); }
   }
-  function getNextTarget() {
-    const next = new URLSearchParams(location.search).get("next") || "";
-    if (/^[A-Za-z0-9_-]+\.html(\?[A-Za-z0-9_=&%.-]+)?$/.test(next)) return next;
-    return "dashboard.html";
-  }
   async function initLogin() {
     const form = document.getElementById("loginForm");
     if (!form) return;
@@ -160,7 +150,7 @@
             permissions: ["service_order:read", "monitor_device:read", "vital_sign:read", "vital_sign:write", "emergency_event:read", "emergency:raise", "emergency:accept", "emergency:close"]
           });
         }
-        location.replace(getNextTarget());
+        location.replace("dashboard.html");
       } catch (err) {
         // 真实模式失败不回退 Mock；登录 401 由 api.js 只抛错、不跳转
         showLoginError((err && err.message) || "登录失败，请检查账号或密码。");
@@ -173,10 +163,10 @@
   async function ensureAuth() {
     if (document.body.dataset.protected !== "true") return true;
     if (!isRealMode()) {
-      if (!getUser()) { goHomeForLogin(); return false; }
+      if (!getUser()) { location.replace("index.html"); return false; }
       return true;
     }
-    if (!Api.getToken()) { goHomeForLogin(); return false; }
+    if (!Api.getToken()) { location.replace("index.html"); return false; }
     try {
       await Api.me();
       return true;

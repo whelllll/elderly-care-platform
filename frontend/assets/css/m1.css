@@ -12,7 +12,6 @@
 .profile-section {margin-bottom:30px}.profile-section h3 {margin:0 0 20px;font-size:13px;font-weight:600;color:#526572;padding-left:9px;border-left:2px solid #9bb9b6;line-height:1.2}
 .drawer-footer {padding:18px 28px;font-size:11px;color:#a0a8af;border-top:1px solid #edf0f2}
 .history-count {margin:0 0 16px;font-size:12px;color:#8d98a0}
-.drawer-body .record-table td,.drawer-body .record-table th {padding:12px;font-size:11px;height:auto}
 @media(max-width:600px){.drawer-body,.drawer-profile,.drawer-heading {padding-left:20px;padding-right:20px}.detail-tabs {padding-left:20px}.drawer-body .record-description {grid-template-columns:85px 1fr;gap:18px 12px}}
 
 .elder-workspace {
@@ -25,16 +24,9 @@
   --line: color-mix(in srgb, var(--elder-stone) 60%, white);
 }
 
-.elder-workspace .site-brand .sangyuli-wordmark {
-  min-height: 0;
-  font-size: 32px;
-}
 
 .elder-workspace #addElder { flex: none; }
 
-.elder-workspace .record-table th {
-  background: color-mix(in srgb, var(--elder-stone) 22%, white);
-}
 
 /* 与订单列表一致，筛选结果的行数和内容长度不影响列宽。 */
 html:has(.elder-workspace) { scrollbar-gutter: stable; }
@@ -48,29 +40,13 @@ html:has(.elder-workspace) { scrollbar-gutter: stable; }
 #elderRecords th:nth-child(5) { width: 12%; }
 #elderRecords th:nth-child(6) { width: 17%; }
 
-#elderRecords .record-table :is(th, td) {
-  padding: 12px 14px;
-  border: 0;
-  border-bottom: 1px solid #ece5da;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  vertical-align: middle;
-}
 
-#elderRecords .record-table th {
-  background: #faf7f2;
-  color: #67594f;
-  font-weight: 500;
-}
 
 #elderRecords .record-table td:not(.action-cell) {
   overflow-wrap: anywhere;
   white-space: normal;
 }
 
-#elderRecords .record-table :is(th, td):first-child { padding-left: 23px; }
-#elderRecords .record-table :is(th, td):last-child { padding-right: 23px; }
-#elderRecords .record-table tbody tr:hover td { background: #fffbf4; }
 
 .elder-workspace .record-filter :is(input, select) { height: 40px; }
 
@@ -181,8 +157,10 @@ html:has(.elder-workspace) { scrollbar-gutter: stable; }
 .archive-page-heading h1 {
   margin: 0;
   color: var(--ink);
-  font-size: clamp(24px, 3vw, 30px);
-  line-height: 1.2;
+  font-size: var(--text-page);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: .025em;
 }
 
 #elderRecords.archive-records { padding: 0; overflow: hidden; }
@@ -195,8 +173,8 @@ html:has(.elder-workspace) { scrollbar-gutter: stable; }
 }
 
 .archive-list-heading { min-height: 108px; padding: 24px 24px 10px; }
-.archive-list-heading h2 { margin: 0; font-size: 19px; }
-.archive-list-heading p { margin: 5px 0 0; color: var(--muted); }
+.archive-list-heading h2 { margin: 0; font-size: var(--text-section); }
+.archive-list-heading p { margin: 5px 0 0; color: var(--muted); font-size: var(--text-small); }
 
 .archive-header-photo {
   position: absolute;

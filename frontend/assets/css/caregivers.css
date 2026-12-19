@@ -34,14 +34,13 @@
 /* ==== 护工档案排班：对齐「服务订单」页的浅色商务视觉（仅作用于本页） ==== */
 body[data-page="caregivers"] {
   --rust: #9c503e; --teal: #527676; --sea: #608585;
-  --stone: #c9c9bf; --rule: #ece5da; --soft: #73685e;
+  --stone: #c9c9bf; --rule: var(--table-line); --soft: #73685e;
 }
 body[data-page="caregivers"] button { box-shadow: none; }
 body[data-page="caregivers"] button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 
 /* 标题与订单页同为 26px */
 body[data-page="caregivers"] .page-head { margin: 0 0 18px; }
-body[data-page="caregivers"] .page-head h1 { font-size: 26px; letter-spacing: 1px; font-weight: 600; }
 
 /* 新增护工按钮对齐「新建订单」 */
 body[data-page="caregivers"] #m3-add {
@@ -56,7 +55,7 @@ body[data-page="caregivers"] #m3-add:disabled { opacity: .5; }
 body[data-page="caregivers"] .m3-tabs-row { margin-bottom: 16px; gap: 16px; }
 body[data-page="caregivers"] .m3-tabs-row .tabs { gap: clamp(16px, 2.5vw, 38px); width: auto; }
 body[data-page="caregivers"] .m3 .tab {
-  padding: 12px 1px; font-size: 15px; color: var(--soft);
+  padding: 12px 1px; font-size: var(--text-table); color: var(--soft);
   border: 0; border-bottom: 3px solid transparent; background: transparent;
 }
 body[data-page="caregivers"] .m3 .tab:hover,
@@ -91,15 +90,6 @@ body[data-page="caregivers"] #m3-filter button:not([type="submit"]) {
 body[data-page="caregivers"] #m3-filter button:not([type="submit"]):hover { background: #b9b9ae; }
 body[data-page="caregivers"] #m3-panel .table-wrap { border: 0; border-radius: 0; overflow: auto; margin: 0; }
 body[data-page="caregivers"] #m3-panel table { width: 100%; min-width: 850px; table-layout: auto; }
-body[data-page="caregivers"] #m3-panel :is(th, td) {
-  border: 0; border-bottom: 1px solid var(--rule); padding: 12px 14px;
-  font-size: 14px; vertical-align: middle; font-variant-numeric: tabular-nums; white-space: nowrap;
-}
-body[data-page="caregivers"] #m3-panel th { background: #faf7f2; color: #67594f; font-weight: 500; font-size: 14px; }
-body[data-page="caregivers"] #m3-panel :is(th, td):first-child { padding-left: 23px; }
-body[data-page="caregivers"] #m3-panel :is(th, td):last-child { padding-right: 23px; }
-body[data-page="caregivers"] #m3-panel tbody tr:hover td { background: #fffbf4; }
-body[data-page="caregivers"] #m3-panel td { font-size: 14px; color: #352d27; }
 /* 状态徽章做成订单页圆点药丸 */
 body[data-page="caregivers"] :is(#m3-panel, #m3-work-content) .badge {
   display: inline-flex; align-items: center; gap: 6px; border-radius: 30px;
@@ -167,16 +157,6 @@ body[data-page="caregivers"] #m3-work-content > input {
 body[data-page="caregivers"] #m3-work-content > p { color: var(--soft); font-size: 13px; }
 body[data-page="caregivers"] #m3-work-content .table-wrap { border: 0; border-radius: 0; overflow: auto; margin: 0; }
 body[data-page="caregivers"] #m3-work-content table { width: 100%; min-width: 850px; table-layout: auto; border-collapse: collapse; }
-body[data-page="caregivers"] #m3-work-content :is(th, td) {
-  border: 0; border-bottom: 1px solid var(--rule); padding: 12px 14px;
-  font-size: 14px; text-align: left; vertical-align: middle;
-  font-variant-numeric: tabular-nums; white-space: nowrap;
-}
-body[data-page="caregivers"] #m3-work-content th { background: #faf7f2; color: #67594f; font-weight: 500; font-size: 14px; }
-body[data-page="caregivers"] #m3-work-content :is(th, td):first-child { padding-left: 23px; }
-body[data-page="caregivers"] #m3-work-content :is(th, td):last-child { padding-right: 23px; }
-body[data-page="caregivers"] #m3-work-content tbody tr:hover td { background: #fffbf4; }
-body[data-page="caregivers"] #m3-work-content td { font-size: 14px; color: #352d27; }
 body[data-page="caregivers"] #m3-work-content button { border-radius: 8px; }
 
 @media (prefers-reduced-motion: no-preference) {

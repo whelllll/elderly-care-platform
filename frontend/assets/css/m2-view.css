@@ -1,6 +1,5 @@
-body[data-page=orders]{--rust:#9c503e;--teal:#527676;--sea:#608585;--sand:#c2a882;--stone:#c9c9bf;--rule:#ece5da;--soft:#73685e}
+body[data-page=orders]{--rust:#9c503e;--teal:#527676;--sea:#608585;--sand:#c2a882;--stone:#c9c9bf;--rule:var(--table-line);--soft:#73685e}
 body .business-page .record-summary{background:none;border:none;padding:0;min-height:0;margin:0 0 18px;box-shadow:none}
-body .business-page .record-summary h1{font-size:26px;letter-spacing:1px}
 #addOrder,#saveOrder,#orderFilter .btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 18px;height:40px;border-radius:9px;background:var(--rust);color:white;font-weight:600;box-shadow:none}
 body[data-page=orders] button{box-shadow:none}
 body[data-page=orders] button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
@@ -37,29 +36,24 @@ body[data-page=orders] button:focus-visible{outline:2px solid var(--teal);outlin
 #orderFilter .filter-actions{display:flex;align-items:center;gap:8px;margin:0;padding:0}
 #orderFilter:not(:has(label:not([hidden]))){display:none}
 #tabs{display:flex;gap:clamp(16px,2.5vw,38px);padding:0 23px;overflow:auto}
-#tabs button{white-space:nowrap;padding:15px 1px 13px;font-size:15px;color:var(--soft);border-bottom:3px solid transparent}
+#tabs button{white-space:nowrap;padding:15px 1px 13px;font-size:var(--text-table);color:var(--soft);border-bottom:3px solid transparent}
 #tabs button:hover,#tabs [aria-pressed=true]{color:var(--rust);border-color:var(--rust);font-weight:600}
 #orderRecords .table-wrap{border:0;border-radius:0;overflow:auto}
 /* 切换订单状态时，保持页面可用宽度和各列表头位置稳定。 */
 html:has(body[data-page=orders]){scrollbar-gutter:stable}
-#orderRecords table{width:100%;min-width:850px;border:0;table-layout:fixed}
+#orderRecords table{width:100%;min-width:940px;border:0;table-layout:fixed}
 #orderRecords th:nth-child(1){width:21%}
-#orderRecords th:nth-child(2){width:11%}
+#orderRecords th:nth-child(2){width:12%}
 #orderRecords th:nth-child(3){width:14%}
-#orderRecords th:nth-child(4){width:20%}
+#orderRecords th:nth-child(4){width:19%}
 #orderRecords th:nth-child(5){width:12%}
 #orderRecords th:nth-child(6){width:13%}
 #orderRecords th:nth-child(7){width:9%}
 #orderRecords td{overflow-wrap:anywhere}
 #orderRecords .cell-code{max-width:100%}
-#orderRecords table :is(th,td){border:0;border-bottom:1px solid var(--rule);padding:12px 14px;font-size:14px;vertical-align:middle;font-variant-numeric:tabular-nums}
-#orderRecords th{background:#faf7f2;color:#67594f;font-weight:500}
-#orderRecords table :is(th,td):first-child{padding-left:23px}
-#orderRecords table :is(th,td):last-child{padding-right:23px}
-#orderRecords tbody tr:hover td{background:#fffbf4}
-#orderRecords .cell-primary{font-weight:600;font-size:15px}
-#orderRecords .cell-secondary{display:block;color:var(--soft);font-size:12px;margin-top:3px}
-#orderRecords .cell-code{display:block;width:fit-content;white-space:nowrap;margin-top:5px;padding:2px 6px;border-radius:4px;background:#f4f2ed;color:#655e55;font:12px/1.35 Consolas,monospace;letter-spacing:.2px;user-select:all}
+#orderRecords .cell-primary{font-weight:600;font-size:inherit}
+#orderRecords .cell-secondary{display:block;color:var(--soft);font-size:var(--text-small);margin-top:3px}
+#orderRecords .cell-code{display:block;width:fit-content;white-space:nowrap;margin-top:5px;padding:2px 6px;border-radius:4px;background:#f4f2ed;color:#655e55;font:var(--text-small)/1.35 Consolas,monospace;letter-spacing:.2px;user-select:all}
 #orderRecords .amount-cell{text-align:right;white-space:nowrap}
 #orderRecords .row-action{color:var(--teal);font-weight:600;text-underline-offset:4px}
 #orderRecords .row-action:is(:hover,:focus-visible){color:#365656;text-decoration:underline}

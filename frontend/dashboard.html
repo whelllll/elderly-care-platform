@@ -18,12 +18,55 @@
           <img src="assets/images/autumn-walk.jpg" alt="">
           <div class="home-hero-copy">
             <h1>让长者在熟悉的社区里<br>安心养老、体面生活</h1>
-            <span aria-hidden="true"></span>
           </div>
         </section>
 
         <div class="home-content">
-          <h1 class="home-title">今日运营概览 <small id="todayLabel"></small></h1>
+          <div class="home-guide">
+            <section class="home-intro" aria-labelledby="homeAboutTitle">
+              <h2 id="homeAboutTitle">平台简介</h2>
+              <p>桑榆里服务于社区居家养老，帮助社区工作人员为长者建档、评估照护需求、安排上门服务，并跟进健康预警和补贴申报。</p>
+            </section>
+            <nav aria-labelledby="homeServicesTitle">
+              <h2 id="homeServicesTitle">常用服务</h2>
+              <ul class="home-services">
+                <li>
+                  <a href="elders.html">
+                    <span class="home-service-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M6 16c0-3.4 6-3.4 6 0m3-6h3m-3 4h3"/></svg>
+                    </span>
+                    <span><strong>老人档案</strong><small>查阅评估与照护计划</small></span>
+                  </a>
+                </li>
+                <li>
+                  <a href="orders.html">
+                    <span class="home-service-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2m-6 5h6m-6 4h6m-6 4h3"/></svg>
+                    </span>
+                    <span><strong>服务订单</strong><small>跟进预约和服务进度</small></span>
+                  </a>
+                </li>
+                <li>
+                  <a href="caregivers.html">
+                    <span class="home-service-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4m-9 7h2m3 0h2m3 0h1M7 17h2m3 0h2"/></svg>
+                    </span>
+                    <span><strong>护工排班</strong><small>查看护工资质与班次</small></span>
+                  </a>
+                </li>
+                <li>
+                  <a href="health.html">
+                    <span class="home-service-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4M6 11h3l2-4 2.5 8 2-4H18"/></svg>
+                    </span>
+                    <span><strong>健康监测</strong><small>查看体征和应急事件</small></span>
+                  </a>
+                </li>
+              </ul>
+            </nav>
+          </div>
+
+          <h2 class="home-title">今日运营概览 <small id="todayLabel"></small></h2>
 
           <div class="home-stats">
             <div class="home-stat"><div class="label">在册长者</div><div class="value"><span id="homeElders">—</span><small>人</small></div></div>
