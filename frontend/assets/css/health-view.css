@@ -53,10 +53,10 @@ body[data-page="health"] .health-metric-icon {
   font-size: 27px;
 }
 body[data-page="health"] .health-metric:hover { border-color: #527676; }
-body[data-page="health"] .health-metric .label { color: #67594f; font-size: 14px; }
-body[data-page="health"] .health-metric .value { margin: 3px 0; color: #352d27; font: 600 28px/1.2 Arial, sans-serif; }
+body[data-page="health"] .health-metric .label { display: inline-block; color: #67594f; font-size: 14px; margin-right: 8px; vertical-align: 5px; }
+body[data-page="health"] .health-metric .value { display: inline-block; margin: 2px 0 0; color: #352d27; font: 600 28px/1.2 Arial, sans-serif; }
 body[data-page="health"] .health-metric .value small { font-size: 14px; }
-body[data-page="health"] .health-metric .trend { color: #8a7d70; font-size: 12px; }
+body[data-page="health"] .health-metric .trend { display: block; color: #8a7d70; font-size: 12px; margin-top: 1px; }
 body[data-page="health"] .health-metric .trend.warn { color: #9a6319; }
 body[data-page="health"] .health-records {
   background: #fff;
