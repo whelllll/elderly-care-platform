@@ -1,9 +1,4 @@
 body[data-page=orders]{--rust:#9c503e;--teal:#527676;--sea:#608585;--sand:#c2a882;--stone:#c9c9bf;--rule:#ece5da;--soft:#73685e}
-body[data-page=orders] .site-header{background:#f5ebdd}
-body[data-page=orders] .site-navigation{background:var(--teal)}
-body[data-page=orders] .site-navigation .nav-item{color:#fffcf6}
-body[data-page=orders] .site-navigation .nav-item:hover{background:#426565}
-body[data-page=orders] .site-navigation .nav-item.active{background:var(--rust)}
 body .business-page .record-summary{background:none;border:none;padding:0;min-height:0;margin:0 0 18px;box-shadow:none}
 body .business-page .record-summary h1{font-size:26px;letter-spacing:1px}
 #addOrder,#saveOrder,#orderFilter .btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 18px;height:40px;border-radius:9px;background:var(--rust);color:white;font-weight:600;box-shadow:none}
