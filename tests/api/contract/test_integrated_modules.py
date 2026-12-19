@@ -53,6 +53,7 @@ M4_ROUTES = [
     ("get", "/api/m4/elders/{elder_id}/devices"),
     ("get", "/api/m4/elders/{elder_id}/vitals"),
     ("get", "/api/m4/elders/{elder_id}/events"),
+    ("get", "/api/m4/events"),
     ("get", "/api/m4/events/{event_id}"),
     ("post", "/api/m4/events"),
     ("post", "/api/m4/events/{event_id}/accept"),

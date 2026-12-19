@@ -128,9 +128,26 @@
     if (!real()) return mockPage(kind, params);
     const base = kind === "events" ? "/events" : kind === "vitals" ? "/vitals" : "/devices";
     const elders = state.elders || [];
-    const results = await Promise.all(elders.map(e => Api.get(`/api/m4/elders/${e.elder_id}${base}`, { page: 1, page_size: 200 })));
     let rows = [];
-    results.forEach((r, i) => (r.items || []).forEach(x => rows.push(Object.assign({ elder_name: elders[i].elder_name }, x))));
+    if (kind === "events") {
+      try {
+        // 后端提供跨老人事件接口：一次请求，DataScope 由服务端过滤。
+        const all = await Api.get("/api/m4/events", {
+          page: 1, page_size: 200,
+          event_status: params.event_status || undefined,
+          event_level: params.event_level || undefined
+        });
+        rows = all.items || [];
+      } catch (err) {
+        if (!err || err.status !== 404) throw err;
+        // 兼容尚未部署全局接口的环境，退回按老人聚合。
+        const results = await Promise.all(elders.map(e => Api.get(`/api/m4/elders/${e.elder_id}/events`, { page: 1, page_size: 200 })));
+        results.forEach((r, i) => (r.items || []).forEach(x => rows.push(Object.assign({ elder_name: elders[i].elder_name }, x))));
+      }
+    } else {
+      const results = await Promise.all(elders.map(e => Api.get(`/api/m4/elders/${e.elder_id}${base}`, { page: 1, page_size: 200 })));
+      results.forEach((r, i) => (r.items || []).forEach(x => rows.push(Object.assign({ elder_name: elders[i].elder_name }, x))));
+    }
     if (kind === "events") {
       if (params.event_status) rows = rows.filter(x => (x.event_status || x.status) === params.event_status);
       if (params.event_level) rows = rows.filter(x => (x.event_level || x.level) === params.event_level);

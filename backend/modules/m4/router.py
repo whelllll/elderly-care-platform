@@ -70,6 +70,11 @@ class EventListParams(PageParams):
     event_level: Literal["一般", "重要", "紧急"] | None = None
 
 
+class AllEventListParams(EventListParams):
+    """全量事件查询：可选按老人过滤，DataScope 仍由 predicate 强制。"""
+    elder_id: int | None = Field(default=None, gt=0, le=MAX_INT)
+
+
 class EventCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     elder_id: int = Field(gt=0, le=MAX_INT)
@@ -163,6 +168,38 @@ def list_events(request: Request, elder_id: ElderId,
     _, _, ev, elder, users = _tables()
     c, e, u = ev.c, elder.c, users.c
     filters = [predicate("emergency_event", c, actor), c.elder_id == elder_id]
+    if params.event_status is not None:
+        filters.append(c.event_status == params.event_status)
+    if params.event_level is not None:
+        filters.append(c.event_level == params.event_level)
+    total = session.scalar(select(func.count()).select_from(ev).where(*filters))
+    stmt = (select(c.event_id, c.elder_id, c.trigger_source, c.event_level, c.happen_time,
+                   c.response_deadline, c.responder_id, c.arrive_time, c.event_status,
+                   c.dispose_result, c.close_time, c.created_at, c.updated_at,
+                   e.elder_name, u.real_name.label("responder_name"))
+            .select_from(ev.join(elder, c.elder_id == elder.c.elder_id)
+                         .outerjoin(users, c.responder_id == users.c.user_id))
+            .where(*filters)
+            .order_by(c.happen_time.desc(), c.event_id.desc())
+            .offset((params.page - 1) * params.page_size).limit(params.page_size))
+    return success(request, _page_result(_rows(session, stmt), total, params))
+
+
+@router.get("/events")
+def list_all_events(request: Request,
+                    params: Annotated[AllEventListParams, Query()],
+                    session: RequestSession, actor: CurrentPrincipal):
+    """跨老人事件列表。
+
+    老人/家属、护理员、社区管理员等只看 predicate 允许范围内的数据；
+    ``elder_id`` 只是可选过滤条件，不构成权限绕过。
+    """
+    require(actor, "emergency_event:read")
+    _, _, ev, elder, users = _tables()
+    c, e, u = ev.c, elder.c, users.c
+    filters = [predicate("emergency_event", c, actor)]
+    if params.elder_id is not None:
+        filters.append(c.elder_id == params.elder_id)
     if params.event_status is not None:
         filters.append(c.event_status == params.event_status)
     if params.event_level is not None:
