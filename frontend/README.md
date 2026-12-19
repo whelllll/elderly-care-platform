@@ -6,13 +6,13 @@
 
 ```bash
 cd frontend
-python3 -m http.server 8080
+python run_frontend.py
 ```
 
 打开：
 
 ```text
-http://localhost:8080/index.html
+http://127.0.0.1:8090/index.html
 ```
 
 演示登录：任意非空账号 + 任意非空密码（Mock 环境，不代表正式账号）。
