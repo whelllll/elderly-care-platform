@@ -32,7 +32,7 @@ body[data-page="system"] { background: #f8f4ee; }
   box-shadow: 0 8px 20px rgba(120, 62, 43, .18);
 }
 .profile-hero-copy { min-width: 0; flex: 1; }
-.profile-hero-copy h1 { margin: 0; color: #3f2d22; font-size: var(--text-page); line-height: 1.25; font-weight: 600; }
+.profile-hero-copy :is(h1, h2) { margin: 0; color: #3f2d22; font-size: var(--text-page); line-height: 1.25; font-weight: 600; }
 .profile-hero-copy p { margin: 7px 0 0; color: var(--muted); font-size: var(--text-table); }
 .profile-hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .profile-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: 16px; }

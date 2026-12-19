@@ -613,3 +613,28 @@ textarea,
 .btn {
   border-radius: 5px !important;
 }
+
+/* 模块页统一版心：各页面标题、筛选与内容左侧对齐 */
+body[data-page="elders"] .main > .page,
+body[data-page="orders"] .main > .page,
+body[data-page="caregivers"] .main > .page,
+body[data-page="health"] .main > .page,
+body[data-page="subsidy"] .main > .page,
+body[data-page="system"] .main > .page {
+  width: min(calc(100% - 56px), 1180px);
+  max-width: none;
+  margin-inline: auto;
+  padding: 30px 0 40px;
+}
+
+@media (max-width: 900px) {
+  body[data-page="elders"] .main > .page,
+  body[data-page="orders"] .main > .page,
+  body[data-page="caregivers"] .main > .page,
+  body[data-page="health"] .main > .page,
+  body[data-page="subsidy"] .main > .page,
+  body[data-page="system"] .main > .page {
+    width: calc(100% - 32px);
+    padding: 22px 0 32px;
+  }
+}
