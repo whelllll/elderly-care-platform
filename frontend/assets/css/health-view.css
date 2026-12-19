@@ -199,3 +199,5 @@ body[data-page="health"] .health-filterbar select {
   padding-right: 42px !important;
   background-position: right 16px center !important;
 }
+
+body[data-page="health"] .health-metric-icon svg { width: 25px; height: 25px; display: block; }
