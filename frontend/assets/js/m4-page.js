@@ -7,7 +7,8 @@
     events: { page: 1, size: PAGE_SIZE, total: 0, items: [] },
     vitals: { page: 1, size: PAGE_SIZE, total: 0, items: [] },
     devices: { page: 1, size: PAGE_SIZE, total: 0, items: [] },
-    selectedEvent: null
+    selectedEvent: null,
+    elders: []
   };
 
   const real = () => (window.__APP_CONFIG__ || {}).mode === "real";
@@ -71,19 +72,24 @@
 
   async function initElderSelector() {
     const options = await elderOptions();
+    state.elders = options;
     const sel = $("elderSelect");
     if (!sel) return;
-    sel.innerHTML = options.map(e => `<option value="${e.elder_id}">${esc(e.elder_name)} · ${esc(e.community_name || "—")}</option>`).join("");
     if (!options.length) {
       state.elderId = null;
       sel.innerHTML = `<option value="">请从老人服务选择老人</option>`;
       return;
     }
-    state.elderId = Number(options[0].elder_id);
-    sel.value = state.elderId;
+    sel.innerHTML = `<option value="all">全部老人</option>` + options.map(e =>
+      `<option value="${e.elder_id}">${esc(e.elder_name)} · ${esc(e.community_name || "—")}</option>`).join("");
+    const query = new URLSearchParams(location.search).get("elder_id");
+    const preferred = query && options.some(e => String(e.elder_id) === String(query)) ? String(query) : "all";
+    state.elderId = preferred;
+    sel.value = preferred;
     sel.addEventListener("change", () => {
-      state.elderId = Number(sel.value);
+      state.elderId = sel.value === "all" ? "all" : Number(sel.value);
       state.events.page = state.vitals.page = state.devices.page = 1;
+      syncElderActions();
       loadSummary();
       loadTab();
     });
@@ -93,6 +99,7 @@
     const all = kind === "events" ? MOCK.events
       : kind === "vitals" ? MOCK.vitals : MOCK.devices;
     let rows = all.filter(x => {
+      if (state.elderId === "all") return true;
       const id = x.elder_id || mockElderId(x.elder);
       return String(id) === String(state.elderId);
     });
@@ -117,14 +124,35 @@
     return Api.page(path, params);
   }
 
+  async function apiAll(kind, params) {
+    if (!real()) return mockPage(kind, params);
+    const base = kind === "events" ? "/events" : kind === "vitals" ? "/vitals" : "/devices";
+    const elders = state.elders || [];
+    const results = await Promise.all(elders.map(e => Api.get(`/api/m4/elders/${e.elder_id}${base}`, { page: 1, page_size: 200 })));
+    let rows = [];
+    results.forEach((r, i) => (r.items || []).forEach(x => rows.push(Object.assign({ elder_name: elders[i].elder_name }, x))));
+    if (kind === "events") {
+      if (params.event_status) rows = rows.filter(x => (x.event_status || x.status) === params.event_status);
+      if (params.event_level) rows = rows.filter(x => (x.event_level || x.level) === params.event_level);
+    } else if (kind === "vitals") {
+      if (params.indicator_type) rows = rows.filter(x => (x.indicator_type || x.type) === params.indicator_type);
+      if (params.is_abnormal === "true") rows = rows.filter(x => x.is_abnormal === true || x.abnormal === true);
+    } else {
+      if (params.status) rows = rows.filter(x => (x.device_status || x.status) === params.status);
+      if (params.active_only === "true") rows = rows.filter(x => !x.unbind_time);
+    }
+    const page = Number(params.page || 1), size = Number(params.page_size || 8);
+    return { items: rows.slice((page - 1) * size, page * size), total: rows.length, page, page_size: size };
+  }
+
   async function listEvents(params) {
-    return apiPage(`/api/m4/elders/${state.elderId}/events`, params);
+    return state.elderId === "all" ? apiAll("events", params) : apiPage(`/api/m4/elders/${state.elderId}/events`, params);
   }
   async function listVitals(params) {
-    return apiPage(`/api/m4/elders/${state.elderId}/vitals`, params);
+    return state.elderId === "all" ? apiAll("vitals", params) : apiPage(`/api/m4/elders/${state.elderId}/vitals`, params);
   }
   async function listDevices(params) {
-    return apiPage(`/api/m4/elders/${state.elderId}/devices`, params);
+    return state.elderId === "all" ? apiAll("devices", params) : apiPage(`/api/m4/elders/${state.elderId}/devices`, params);
   }
 
   async function loadSummary() {
@@ -141,6 +169,9 @@
       const pending = (ev.items || []).filter(e => (e.status || e.event_status) === "待响应").length;
       const handling = (ev.items || []).filter(e => (e.status || e.event_status) === "处置中").length;
       $("kpiEventsSub").textContent = `待响应 ${pending} · 处置中 ${handling}`;
+      const scope = state.elderId === "all" ? "全部老人" : "当前老人";
+      if ($("kpiDevicesSub")) $("kpiDevicesSub").textContent = `${scope} · 未解绑`;
+      if ($("kpiVitalsSub")) $("kpiVitalsSub").textContent = `${scope} · 全部记录`;
     } catch (err) { handleError(err); }
   }
 
@@ -181,7 +212,7 @@
         <td>${esc(e.event_level || e.level)}</td><td>${esc(e.trigger_source || e.source)}</td>
         <td>${esc(e.response_deadline || e.deadline)}</td><td>${esc(e.responder_name || e.responder || "—")}</td>
         <td>${badge(status)}</td><td>${actions.join(" ")}</td></tr>`;
-    }).join("") || emptyRow(8, "当前老人暂无应急事件");
+    }).join("") || emptyRow(8, "当前范围暂无应急事件");
     pager($("eventsPager"), data.page || 1, data.total || 0, data.page_size || state.events.size);
   }
 
@@ -190,7 +221,7 @@
       <td>${esc(v.collect_time || v.time)}</td><td>${esc(v.elder_name || v.elder || mockElderName(v.elder_id))}</td>
       <td>${esc(v.indicator_type || v.type)}</td><td>${esc(v.indicator_value || v.value)}</td>
       <td>${v.is_abnormal || v.abnormal ? '<span class="badge danger">异常</span>' : '<span class="badge success">正常</span>'}</td>
-      <td class="mono">${esc(v.device_sn || v.device || "")}</td></tr>`).join("") || emptyRow(6, "当前老人暂无体征记录");
+      <td class="mono">${esc(v.device_sn || v.device || "")}</td></tr>`).join("") || emptyRow(6, "当前范围暂无体征记录");
     pager($("vitalsPager"), data.page || 1, data.total || 0, data.page_size || state.vitals.size);
   }
 
@@ -198,7 +229,7 @@
     $("devicesBody").innerHTML = (data.items || []).map(d => `<tr>
       <td class="mono">${esc(d.device_id || d.id)}</td><td>${esc(d.device_sn || d.sn)}</td>
       <td>${esc(d.elder_name || d.elder || mockElderName(d.elder_id))}</td><td>${esc(d.device_type || d.type)}</td>
-      <td>${esc(d.install_position || d.position)}</td><td>${esc(d.bind_time || d.bind)}</td><td>${badge(d.device_status || d.status)}</td></tr>`).join("") || emptyRow(7, "当前老人暂无设备");
+      <td>${esc(d.install_position || d.position)}</td><td>${esc(d.bind_time || d.bind)}</td><td>${badge(d.device_status || d.status)}</td></tr>`).join("") || emptyRow(7, "当前范围暂无设备");
     pager($("devicesPager"), data.page || 1, data.total || 0, data.page_size || state.devices.size);
   }
 
@@ -293,6 +324,7 @@
   }
 
   function openRaise() {
+    if (state.elderId === "all") { App.toast("请先选择具体老人", "error"); return; }
     $("raiseElder").value = mockElderName(state.elderId);
     $("raiseTime").value = nowLocal();
     $("raiseLevel").value = "紧急";
@@ -313,6 +345,7 @@
   }
 
   async function openVital() {
+    if (state.elderId === "all") { App.toast("请先选择具体老人", "error"); return; }
     $("vitalTime").value = nowLocal();
     let devices = state.devices.items || [];
     if (real() && !devices.length) {
@@ -331,6 +364,7 @@
   }
 
   function openBind() {
+    if (state.elderId === "all") { App.toast("请先选择具体老人", "error"); return; }
     if (real()) return;
     $("bindModal").classList.add("open");
   }
@@ -355,6 +389,16 @@
     }));
   }
 
+  function syncElderActions() {
+    const all = state.elderId === "all";
+    ["raiseBtn", "vitalAddBtn", "deviceBindBtn"].forEach(id => {
+      const btn = $(id);
+      if (!btn || btn.style.display === "none") return;
+      btn.disabled = all;
+      btn.title = all ? "请先选择具体老人" : "";
+    });
+  }
+
   function initActions() {
     $("raiseBtn").addEventListener("click", openRaise);
     $("vitalAddBtn").addEventListener("click", openVital);
@@ -371,6 +415,7 @@
     if (!can("emergency:raise")) $("raiseBtn").style.display = "none";
     if (!can("vital_sign:write")) $("vitalAddBtn").style.display = "none";
     if (real()) $("deviceBindBtn").style.display = "none";
+    syncElderActions();
   }
 
   window.initHealthPage = async function () {
