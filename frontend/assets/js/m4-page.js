@@ -8,7 +8,8 @@
     vitals: { page: 1, size: PAGE_SIZE, total: 0, items: [] },
     devices: { page: 1, size: PAGE_SIZE, total: 0, items: [] },
     selectedEvent: null,
-    elders: []
+    elders: [],
+    eventSort: "desc"
   };
 
   const real = () => (window.__APP_CONFIG__ || {}).mode === "real";
@@ -163,7 +164,17 @@
   }
 
   async function listEvents(params) {
-    return state.elderId === "all" ? apiAll("events", params) : apiPage(`/api/m4/elders/${state.elderId}/events`, params);
+    const allParams = { ...params, page: 1, page_size: 200 };
+    const data = state.elderId === "all"
+      ? await apiAll("events", allParams)
+      : await apiPage(`/api/m4/elders/${state.elderId}/events`, allParams);
+    const rows = (data.items || []).slice().sort((a, b) => {
+      const av = String(a.happen_time || a.deadline || "");
+      const bv = String(b.happen_time || b.deadline || "");
+      return state.eventSort === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
+    });
+    const page = Number(params.page || 1), size = Number(params.page_size || PAGE_SIZE);
+    return { items: rows.slice((page - 1) * size, page * size), total: rows.length, page, page_size: size };
   }
   async function listVitals(params) {
     return state.elderId === "all" ? apiAll("vitals", params) : apiPage(`/api/m4/elders/${state.elderId}/vitals`, params);
@@ -414,6 +425,7 @@
   }
 
   function initActions() {
+    if ($("eventSort")) state.eventSort = $("eventSort").value || "desc";
     $("raiseBtn").addEventListener("click", openRaise);
     $("vitalAddBtn").addEventListener("click", openVital);
     $("deviceBindBtn").addEventListener("click", openBind);
@@ -422,6 +434,11 @@
     $("deviceRefresh").addEventListener("click", loadTab);
     $("eventStatus").addEventListener("change", () => { state.events.page = 1; loadTab(); });
     $("eventLevel").addEventListener("change", () => { state.events.page = 1; loadTab(); });
+    if ($("eventSort")) $("eventSort").addEventListener("change", () => {
+      state.eventSort = $("eventSort").value;
+      state.events.page = 1;
+      loadTab();
+    });
     $("vitalType").addEventListener("change", () => { state.vitals.page = 1; loadTab(); });
     $("vitalAbnormal").addEventListener("change", () => { state.vitals.page = 1; loadTab(); });
     $("deviceStatus").addEventListener("change", () => { state.devices.page = 1; loadTab(); });

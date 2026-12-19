@@ -46,7 +46,9 @@
               <select id="eventStatus"><option value="">全部状态</option><option>待响应</option><option>处置中</option><option>已闭环</option><option>已误报</option></select>
               <select id="eventLevel"><option value="">全部等级</option><option>一般</option><option>重要</option><option>紧急</option></select>
               <button class="btn btn-sm btn-soft" id="eventRefresh" type="button">刷新</button>
-              <span class="spacer"></span><span class="small muted">按发生时间倒序</span>
+              <span class="spacer"></span><label class="event-sort">排序
+                <select id="eventSort"><option value="desc">发生时间倒序</option><option value="asc">发生时间升序</option></select>
+              </label>
             </div>
             <div class="table-wrap"><table>
               <thead><tr><th>事件</th><th>老人</th><th>等级</th><th>触发来源</th><th>响应截止</th><th>响应人</th><th>状态</th><th>操作</th></tr></thead>
