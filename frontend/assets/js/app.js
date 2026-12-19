@@ -89,7 +89,12 @@
     const brand = document.createElement("a");
     brand.className = "site-brand";
     brand.href = "dashboard.html";
-    brand.innerHTML = `<img class="site-logo" src="assets/images/sangyuli-mark.png" alt="桑榆里"><span class="site-brand-name">桑榆里</span><span class="site-brand-sub">社区居家养老服务平台</span>`;
+    const brandTemplate = topbar.querySelector("template[data-site-brand]");
+    if (brandTemplate) {
+      brand.append(brandTemplate.content.cloneNode(true));
+    } else {
+      brand.innerHTML = `<img class="site-logo" src="assets/images/sangyuli-mark.png" alt="桑榆里"><span class="site-brand-name">桑榆里</span><span class="site-brand-sub">社区居家养老服务平台</span>`;
+    }
 
     const active = document.body.dataset.page;
     const links = MENU.map(({id, href, label}) => id === active

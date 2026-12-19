@@ -14,3 +14,259 @@
 .history-count {margin:0 0 16px;font-size:12px;color:#8d98a0}
 .drawer-body .record-table td,.drawer-body .record-table th {padding:12px;font-size:11px;height:auto}
 @media(max-width:600px){.drawer-body,.drawer-profile,.drawer-heading {padding-left:20px;padding-right:20px}.detail-tabs {padding-left:20px}.drawer-body .record-description {grid-template-columns:85px 1fr;gap:18px 12px}}
+
+.elder-workspace {
+  --elder-sea: #608585;
+  --elder-sand: #c2a882;
+  --elder-stone: #c9c9bf;
+  --elder-rust: #9c503e;
+  --primary: #527676;
+  --primary-dark: #416363;
+  --line: color-mix(in srgb, var(--elder-stone) 60%, white);
+}
+
+.elder-workspace .site-brand .sangyuli-wordmark {
+  min-height: 0;
+  font-size: 32px;
+}
+
+.elder-workspace #addElder { flex: none; }
+
+.elder-workspace .record-table th {
+  background: color-mix(in srgb, var(--elder-stone) 22%, white);
+}
+
+/* 与订单列表一致，筛选结果的行数和内容长度不影响列宽。 */
+html:has(.elder-workspace) { scrollbar-gutter: stable; }
+
+#elderRecords .table-wrap { border: 0; border-radius: 0; overflow-x: auto; }
+#elderRecords .record-table { width: 100%; min-width: 720px; table-layout: fixed; }
+#elderRecords th:nth-child(1) { width: 13%; }
+#elderRecords th:nth-child(2) { width: 24%; }
+#elderRecords th:nth-child(3) { width: 19%; }
+#elderRecords th:nth-child(4) { width: 15%; }
+#elderRecords th:nth-child(5) { width: 12%; }
+#elderRecords th:nth-child(6) { width: 17%; }
+
+#elderRecords .record-table :is(th, td) {
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 1px solid #ece5da;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+}
+
+#elderRecords .record-table th {
+  background: #faf7f2;
+  color: #67594f;
+  font-weight: 500;
+}
+
+#elderRecords .record-table td:not(.action-cell) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+#elderRecords .record-table :is(th, td):first-child { padding-left: 23px; }
+#elderRecords .record-table :is(th, td):last-child { padding-right: 23px; }
+#elderRecords .record-table tbody tr:hover td { background: #fffbf4; }
+
+.elder-workspace .record-filter :is(input, select) { height: 40px; }
+
+.elder-workspace :is(.business-page, .record-dialog, .record-drawer) .btn-primary {
+  min-height: 40px;
+  padding-inline: 16px;
+  border-radius: var(--radius);
+  background: var(--elder-rust);
+  color: #fff;
+  font-weight: 600;
+}
+
+.elder-workspace :is(.business-page, .record-dialog, .record-drawer) .btn-primary:is(:hover, :active):not(:disabled) {
+  background: #803e30;
+  color: #fff;
+}
+
+.elder-workspace #elderFilter .btn-primary {
+  padding-inline: 16px;
+  background: var(--primary);
+}
+
+.elder-workspace #elderFilter .btn-primary:is(:hover, :active) {
+  background: var(--primary-dark);
+}
+
+.elder-workspace #elderFilter .btn-outline {
+  padding-inline: 14px;
+  border-radius: var(--radius);
+  background: var(--elder-stone);
+  color: #383a32;
+}
+
+.elder-workspace #elderFilter .btn-outline:hover { background: #b9b9ae; }
+.elder-workspace .row-action { color: var(--primary-dark); }
+
+.elder-status {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--elder-stone) 40%, white);
+  color: #53564b;
+}
+
+.elder-status[data-status="正常"] {
+  background: color-mix(in srgb, var(--elder-sea) 20%, white);
+  color: #345858;
+}
+
+.elder-status[data-status="迁出"] {
+  background: color-mix(in srgb, var(--elder-sand) 28%, white);
+  color: #6b4e28;
+}
+
+.elder-status[data-status="注销"] {
+  background: color-mix(in srgb, var(--elder-rust) 14%, white);
+  color: #843e2c;
+}
+
+.elder-workspace :is(.record-dialog, .record-drawer, button) { box-shadow: none; }
+.elder-workspace .check-options input { accent-color: var(--primary); }
+.elder-workspace :is(.business-page, .record-dialog, .record-drawer) :focus-visible {
+  outline-color: var(--primary);
+  box-shadow: none;
+}
+
+.elder-workspace .detail-tabs button {
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+}
+
+.elder-workspace .detail-tabs button:is(.active, :hover) { color: var(--elder-rust); }
+.elder-workspace .detail-tabs button.active { border-color: var(--elder-rust); }
+
+.archive-detail-sidebar { display: grid; gap: 14px; min-width: 0; }
+.archive-detail-portrait { display: grid; place-items: center; }
+.archive-detail-avatar {
+  display: grid;
+  place-items: center;
+  width: clamp(84px, 10vw, 124px);
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background-color: #eef2ec;
+  color: var(--primary-dark);
+  font-size: 42px;
+  font-weight: 600;
+}
+
+.archive-detail-avatar[data-avatar] {
+  background-image: url("../images/elder-profile-avatars.png");
+  background-repeat: no-repeat;
+  background-size: 200% 100%;
+}
+.archive-detail-avatar[data-avatar="male"] { background-position: left center; }
+.archive-detail-avatar[data-avatar="female"] { background-position: right center; }
+.elder-workspace .drawer-heading h2 { overflow-wrap: anywhere; }
+
+.elder-workspace .business-page { padding-top: 26px; }
+
+.archive-page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.archive-page-heading h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(24px, 3vw, 30px);
+  line-height: 1.2;
+}
+
+#elderRecords.archive-records { padding: 0; overflow: hidden; }
+
+.archive-list-banner {
+  position: relative;
+  isolation: isolate;
+  background: #eef2ec;
+  border-bottom: 1px solid var(--line);
+}
+
+.archive-list-heading { min-height: 108px; padding: 24px 24px 10px; }
+.archive-list-heading h2 { margin: 0; font-size: 19px; }
+.archive-list-heading p { margin: 5px 0 0; color: var(--muted); }
+
+.archive-header-photo {
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: min(42%, 464px);
+  background:
+    linear-gradient(to right, #eef2ec, transparent 28%),
+    url("../images/elder-care-visit.jpg") center 36% / cover no-repeat;
+}
+
+.elder-workspace .archive-filter { display: block; margin-bottom: 0; }
+
+.archive-status-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 24px 15px;
+}
+
+.archive-status-filters button {
+  min-height: 34px;
+  padding: 5px 11px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.archive-status-filters button:hover { background: #f4f6f3; }
+.archive-status-filters button[aria-pressed="true"] {
+  border-color: #d6e2da;
+  background: #e8f0e9;
+  color: #2d4e40;
+  font-weight: 600;
+}
+
+.archive-search-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 14px 24px 16px;
+}
+
+.elder-workspace .archive-records .record-footer {
+  padding: 10px 17px 12px;
+}
+
+@media (max-width: 600px) {
+  .archive-list-heading { padding-inline: 14px; }
+  .archive-header-photo {
+    inset-block-end: auto;
+    width: 46%;
+    height: 108px;
+    background-position: center, 55% 36%;
+  }
+  .archive-status-filters { padding-inline: 12px; }
+  .archive-status-filters button { padding-inline: 8px; }
+  .archive-search-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-inline: 14px; }
+}
+
+@media (max-width: 680px) {
+  .elder-workspace .site-brand-sub { display: none; }
+  .elder-workspace .business-page { width: calc(100% - 32px); padding-block: 24px; }
+  .elder-workspace .record-detail-layout { grid-template-columns: minmax(0, 1fr); }
+  .elder-workspace .record-drawer { width: calc(100% - 24px); max-height: calc(100vh - 24px); }
+  .elder-workspace .table-wrap { margin-inline: 0; }
+}

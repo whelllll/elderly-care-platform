@@ -6,40 +6,51 @@
   <title>老人档案 · 桑榆里</title>
   <link rel="stylesheet" href="assets/css/app.css">
   <link rel="stylesheet" href="assets/css/m1-business.css">
-  <link rel="stylesheet" href="assets/css/m1.css">
   <link rel="stylesheet" href="assets/css/sangyuli.css">
+  <link rel="stylesheet" href="assets/css/m1.css">
 </head>
-<body class="care-workspace" data-page="elders" data-protected="true">
+<body class="care-workspace elder-workspace" data-page="elders" data-protected="true">
   <div class="app-shell">
     <aside id="sidebar"></aside>
     <div class="main">
-      <header id="topbar"></header>
+      <header id="topbar">
+        <template data-site-brand>
+          <span class="sangyuli-wordmark"><span class="sangyuli-mark" aria-hidden="true"></span><span>桑榆里</span></span>
+          <span class="site-brand-sub">社区居家养老服务平台</span>
+        </template>
+      </header>
       <main class="page business-page">
-        <header class="record-summary">
-          <div class="record-summary-content">
-            <img class="summary-photo" src="assets/images/autumn-walk.jpg" alt="" width="146" height="88">
-            <div><h1>老人档案</h1><p id="elderCount" role="status"></p></div>
-          </div>
+        <header class="archive-page-heading">
+          <h1>老人档案</h1>
           <button id="addElder" class="btn btn-primary">新增档案</button>
         </header>
-        <section id="elderRecords" class="record-layout" aria-labelledby="elderRecordsTitle">
-          <aside class="record-filters" aria-labelledby="elderFilterTitle">
-            <h2 id="elderFilterTitle">筛选档案</h2>
-            <form id="elderFilter" class="record-filter">
-              <label><span>查找老人</span><input name="keyword" placeholder="姓名或身份证号" aria-label="姓名或身份证"></label>
-              <label><span>所属社区</span><input name="community_name" placeholder="全部社区" aria-label="社区"></label>
-              <label><span>档案状态</span><select name="status"><option value="">全部状态</option><option>正常</option><option>注销</option><option>迁出</option></select></label>
-              <div class="filter-actions"><button class="btn btn-primary" type="submit">查询</button><button class="btn btn-outline" type="reset">重置</button></div>
-            </form>
-          </aside>
-          <div class="record-list">
-            <div class="record-heading">
+        <section id="elderRecords" class="record-list archive-records" aria-labelledby="elderRecordsTitle">
+          <div class="archive-list-banner">
+            <div class="archive-list-heading">
               <h2 id="elderRecordsTitle">档案名册</h2>
+              <p id="elderCount" role="status"></p>
             </div>
-            <div id="elderError" class="m1-error" role="alert"></div>
-            <div class="table-wrap"><table class="record-table"><thead><tr><th>老人姓名</th><th>身份证号</th><th>所属社区</th><th>照护关注</th><th>档案状态</th><th class="action-cell">操作</th></tr></thead><tbody id="elderRows"></tbody></table></div>
-            <footer class="record-footer"><div class="record-pagination"><button id="prevElder" class="btn btn-outline">上一页</button><button id="nextElder" class="btn btn-outline">下一页</button></div></footer>
+            <div id="archiveStatusFilters" class="archive-status-filters" role="group" aria-label="按档案状态筛选">
+              <button type="button" data-archive-filter="" aria-pressed="true">全部档案</button>
+              <button type="button" data-archive-filter="正常" aria-pressed="false">正常</button>
+              <button type="button" data-archive-filter="迁出" aria-pressed="false">迁出</button>
+              <button type="button" data-archive-filter="注销" aria-pressed="false">注销</button>
+            </div>
+            <div class="archive-header-photo" aria-hidden="true"></div>
           </div>
+          <form id="elderFilter" class="record-filter archive-filter" aria-label="筛选档案">
+            <select name="status" hidden>
+              <option value="">全部状态</option><option>正常</option><option>迁出</option><option>注销</option>
+            </select>
+            <div class="archive-search-fields">
+              <label><span>查找老人</span><input name="keyword" placeholder="姓名或身份证号" aria-label="姓名或身份证"></label>
+              <label><span>所属社区</span><input name="community_name" placeholder="全部社区"></label>
+              <div class="filter-actions"><button class="btn btn-primary" type="submit">查询</button><button class="btn btn-outline" type="reset">重置</button></div>
+            </div>
+          </form>
+          <div id="elderError" class="m1-error" role="alert"></div>
+          <div class="table-wrap"><table class="record-table"><thead><tr><th>老人姓名</th><th>身份证号</th><th>所属社区</th><th>照护关注</th><th>档案状态</th><th class="action-cell">操作</th></tr></thead><tbody id="elderRows"></tbody></table></div>
+          <footer class="record-footer"><div class="record-pagination"><button id="prevElder" class="btn btn-outline">上一页</button><button id="nextElder" class="btn btn-outline">下一页</button></div></footer>
         </section>
       </main>
     </div>
@@ -51,10 +62,15 @@
       <button id="closeDetail" class="close-button" aria-label="关闭老人详情">×</button>
     </header>
     <div class="record-detail-layout">
-      <aside class="record-filters" aria-label="档案信息">
-        <h3>档案信息</h3>
-        <dl id="detailSummary" class="record-description"></dl>
-      </aside>
+      <div class="archive-detail-sidebar">
+        <div class="record-filters archive-detail-portrait" aria-hidden="true">
+          <span id="detailAvatar" class="archive-detail-avatar">档</span>
+        </div>
+        <aside class="record-filters" aria-label="档案信息">
+          <h3>档案信息</h3>
+          <dl id="detailSummary" class="record-description"></dl>
+        </aside>
+      </div>
       <div class="record-list">
         <nav class="detail-tabs" id="detailTabs" aria-label="档案内容">
           <button class="active" data-tab="basic" aria-pressed="true">基本资料</button>
