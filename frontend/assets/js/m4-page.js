@@ -435,17 +435,16 @@
     $("eventRefresh").addEventListener("click", loadTab);
     $("vitalRefresh").addEventListener("click", loadTab);
     $("deviceRefresh").addEventListener("click", loadTab);
-    $("eventStatus").addEventListener("change", () => { state.events.page = 1; loadTab(); });
-    $("eventLevel").addEventListener("change", () => { state.events.page = 1; loadTab(); });
+    $("eventStatus").addEventListener("change", () => { state.events.page = 1; });
+    $("eventLevel").addEventListener("change", () => { state.events.page = 1; });
     if ($("eventSort")) $("eventSort").addEventListener("change", () => {
       state.eventSort = $("eventSort").value;
       state.events.page = 1;
-      loadTab();
     });
-    $("vitalType").addEventListener("change", () => { state.vitals.page = 1; loadTab(); });
-    $("vitalAbnormal").addEventListener("change", () => { state.vitals.page = 1; loadTab(); });
-    $("deviceStatus").addEventListener("change", () => { state.devices.page = 1; loadTab(); });
-    $("deviceActive").addEventListener("change", () => { state.devices.page = 1; loadTab(); });
+    $("vitalType").addEventListener("change", () => { state.vitals.page = 1; });
+    $("vitalAbnormal").addEventListener("change", () => { state.vitals.page = 1; });
+    $("deviceStatus").addEventListener("change", () => { state.devices.page = 1; });
+    $("deviceActive").addEventListener("change", () => { state.devices.page = 1; });
     if (!can("emergency:raise")) $("raiseBtn").style.display = "none";
     if (!can("vital_sign:write")) $("vitalAddBtn").style.display = "none";
     if (real()) $("deviceBindBtn").style.display = "none";
