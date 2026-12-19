@@ -503,7 +503,7 @@ td .sub { display: block; color: #98a2b3; font-size: 10.5px; margin-top: 2px; }
   color: #3d2c1d;
   font-size: 0;
 }
-.site-logo { display: block; height: 38px; width: auto; }
+.site-logo { display: block; height: 42px; width: auto; }
 .site-brand-sub {
   color: #6f5c49;
   font-size: 18px;
@@ -550,4 +550,11 @@ td .sub { display: block; color: #98a2b3; font-size: 10.5px; margin-top: 2px; }
   .site-brand { padding: 10px 22px; }
   .site-account { padding-right: 22px; }
   .site-navigation .sidebar-nav { padding-left: 22px; }
+}
+
+.site-brand-name {
+  color: #8f3a27;
+  font: 700 28px/1 "Songti SC", "STSong", "SimSun", serif;
+  letter-spacing: 2px;
+  white-space: nowrap;
 }

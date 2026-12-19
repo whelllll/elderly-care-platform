@@ -30,11 +30,11 @@
   letter-spacing: .085em;
 }
 .care-login-mark {
-  /* 沿用选定 Logo 左侧的原始屋檐与叶片。 */
+  /* 使用新的屋檐与双叶标识。 */
   flex: none;
-  width: 54px;
-  height: 44px;
-  background: url("../images/sangyuli-wordmark.png") no-repeat -44px -19px / 246px auto;
+  width: 60px;
+  height: 48px;
+  background: url("../images/sangyuli-mark.png") center / contain no-repeat;
 }
 .care-login-brand h1 { margin: 0; color: #603622; font-size: 22px; font-weight: 600; letter-spacing: .045em; }
 .care-login-card {
