@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>桑榆里 · 统一库数据快照演示（离线）</title>
+<script src="mock-data.js"></script>
+<style>
+  :root{--bg:#f5f7fa;--card:#fff;--ink:#1f2937;--sub:#6b7280;--line:#e5e7eb;--brand:#2f7d6e;--accent:#b45309}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--brand);color:#fff;padding:18px 28px}
+  header h1{margin:0;font-size:20px}
+  header p{margin:6px 0 0;font-size:12px;opacity:.9}
+  .wrap{max-width:1200px;margin:0 auto;padding:22px}
+  .banner{background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:18px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .kpi b{display:block;font-size:26px;color:var(--brand)}
+  .kpi span{font-size:12px;color:var(--sub)}
+  h2{font-size:16px;margin:24px 0 10px;border-left:4px solid var(--brand);padding-left:10px}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .tabs button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 12px;font-size:12px;cursor:pointer}
+  .tabs button.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+  table{width:100%;border-collapse:collapse;background:#fff;font-size:12px}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+  th{background:#f3f4f6;position:sticky;top:0}
+  .tblbox{max-height:460px;overflow:auto;border-radius:8px;border:1px solid var(--line)}
+  .hint{font-size:12px;color:var(--sub);margin:6px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>桑榆里 · 统一库数据快照演示</h1>
+  <p>来源：M1_Integration_Test_ElderCare ｜ 导出日期：2026-12-19 ｜ 虚构联调测试数据（展示名称保留，敏感字段已脱敏）</p>
+</header>
+<div class="wrap">
+  <div class="banner">离线演示页：本页读取同目录 <b>mock-data.js</b>，无需后端、无需网络、无需登录。数据口径与统一库一致，可直接用于截图/答辩示例。真实系统请以 8000/8090 联调环境为准。</div>
+  <h2>业务数据口径（真实库统计）</h2>
+  <div class="kpis" id="kpis"></div>
+  <h2>明细数据（23 张表）</h2>
+  <p class="hint">点击表名切换；身份证、手机号、邮箱、IP 已打码，账号无密码字段。</p>
+  <div class="tabs" id="tabs"></div>
+  <div class="tblbox" id="tblbox"></div>
+</div>
+<script>
+(function(){
+  var S = window.YANGLAO_SNAPSHOT;
+  if(!S){document.getElementById('tblbox').innerHTML='<p style="padding:20px">未加载 mock-data.js，请确保与本页在同一目录。</p>';return;}
+  var kp = document.getElementById('kpis');
+  Object.keys(S.kpi).forEach(function(k){
+    var d=document.createElement('div');d.className='kpi';
+    d.innerHTML='<b>'+S.kpi[k]+'</b><span>'+k+'</span>';kp.appendChild(d);
+  });
+  var tabs=document.getElementById('tabs'), box=document.getElementById('tblbox');
+  var names=Object.keys(S.tables);
+  function show(name){
+    [].forEach.call(tabs.children,function(b){b.classList.toggle('active',b.dataset.t===name);});
+    var obj=S.tables[name], h='<table><thead><tr>';
+    obj.columns.forEach(function(c){h+='<th>'+c+'</th>';});
+    h+='</tr></thead><tbody>';
+    obj.rows.forEach(function(r){
+      h+='<tr>';obj.columns.forEach(function(c){var v=r[c];h+='<td title="'+(v==null?'':v)+'">'+(v==null?'':v)+'</td>';});h+='</tr>';
+    });
+    h+='</tbody></table>';box.innerHTML=h;
+  }
+  names.forEach(function(n){
+    var b=document.createElement('button');b.textContent=n+' ('+S.tables[n].row_count+')';b.dataset.t=n;
+    b.onclick=function(){show(n);};tabs.appendChild(b);
+  });
+  show('elder_profile');
+})();
+</script>
+</body>
+</html>
