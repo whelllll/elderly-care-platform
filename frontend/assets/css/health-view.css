@@ -172,3 +172,22 @@ body[data-page="health"] .health-filterbar .btn:hover { background: #416363; }
 body[data-page="health"] .health-filterbar .btn.btn-soft { background: #527676; color: #fff; }
 body[data-page="health"] .health-filterbar .btn:not(.btn-soft) { background: #d9d7ce; color: #4d5047; }
 body[data-page="health"] .health-records > .card-head { padding-top: 0; }
+
+/* 标签页：间距加大，悬停变陶土红 */
+body[data-page="health"] .health-records .tabs { gap: 38px; }
+body[data-page="health"] .health-records .tab:hover,
+body[data-page="health"] .health-records .tab:focus-visible { color: #9c503e; }
+body[data-page="health"] .health-records .tab.active { color: #9c503e; }
+
+/* 筛选栏占满面板：筛选控件铺开，排序靠右 */
+body[data-page="health"] .health-filterbar { width: 100%; }
+body[data-page="health"] .health-filter-group { width: 100%; }
+body[data-page="health"] .health-filter-group .spacer { flex: 1 1 auto; }
+body[data-page="health"] .health-filter-group select {
+  flex: 1 1 170px;
+  min-width: 170px;
+  max-width: 360px;
+}
+body[data-page="health"] .health-filter-group .event-sort { margin-left: 0; }
+body[data-page="health"] .health-filter-group .event-sort select { flex: 0 0 170px; width: 170px; }
+body[data-page="health"] .health-filter-group > .btn { flex: 0 0 auto; }
