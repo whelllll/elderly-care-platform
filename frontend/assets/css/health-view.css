@@ -191,3 +191,11 @@ body[data-page="health"] .health-filter-group select {
 body[data-page="health"] .health-filter-group .event-sort { margin-left: 0; }
 body[data-page="health"] .health-filter-group .event-sort select { flex: 0 0 170px; width: 170px; }
 body[data-page="health"] .health-filter-group > .btn { flex: 0 0 auto; }
+
+/* 筛选控件之间留出更多间距，下拉文字右侧也更宽松 */
+body[data-page="health"] .health-filter-group { gap: 18px; }
+body[data-page="health"] .health-filterbar select {
+  padding-left: 16px !important;
+  padding-right: 42px !important;
+  background-position: right 16px center !important;
+}
