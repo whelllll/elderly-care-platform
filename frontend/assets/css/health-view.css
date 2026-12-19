@@ -154,3 +154,21 @@ body[data-page="health"] .event-sort {
   font-size: 12px;
 }
 body[data-page="health"] .event-sort select { width: auto; min-width: 148px; height: 34px; margin-left: 2px; }
+
+/* 筛选/排序栏放在标签页上方，与服务订单页一致 */
+body[data-page="health"] .health-records .health-filterbar { padding: 18px 22px 8px; }
+body[data-page="health"] .health-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+body[data-page="health"] .health-filter-group.hidden { display: none; }
+body[data-page="health"] .health-filterbar .toolbar { border: 0; padding: 0; }
+body[data-page="health"] .health-filterbar select { height: 40px; min-width: 124px; background-color: #fffdfa !important; border-color: #ded6cb; border-radius: 8px; color: #4e453b; }
+body[data-page="health"] .health-filterbar .event-sort select { min-width: 148px; height: 40px; }
+body[data-page="health"] .health-filterbar .btn { min-height: 40px; padding-inline: 16px; border: 0; border-radius: 9px; background: #527676; color: #fff; }
+body[data-page="health"] .health-filterbar .btn:hover { background: #416363; }
+body[data-page="health"] .health-filterbar .btn.btn-soft { background: #527676; color: #fff; }
+body[data-page="health"] .health-filterbar .btn:not(.btn-soft) { background: #d9d7ce; color: #4d5047; }
+body[data-page="health"] .health-records > .card-head { padding-top: 0; }

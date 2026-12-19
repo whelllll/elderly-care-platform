@@ -33,6 +33,28 @@
         </section>
 
         <section class="health-records" style="margin-top:0;">
+          <div class="health-filterbar">
+            <div class="health-filter-group" data-filter-tab="events">
+              <select id="eventStatus"><option value="">全部状态</option><option>待响应</option><option>处置中</option><option>已闭环</option><option>已误报</option></select>
+              <select id="eventLevel"><option value="">全部等级</option><option>一般</option><option>重要</option><option>紧急</option></select>
+              <button class="btn btn-sm btn-soft" id="eventRefresh" type="button">查询</button>
+              <span class="spacer"></span><label class="event-sort">排序
+                <select id="eventSort"><option value="desc">发生时间倒序</option><option value="asc">发生时间升序</option></select>
+              </label>
+            </div>
+            <div class="health-filter-group hidden" data-filter-tab="vitals">
+              <select id="vitalType"><option value="">全部指标</option><option>收缩压</option><option>舒张压</option><option>心率</option><option>血氧</option><option>跌倒告警</option></select>
+              <select id="vitalAbnormal"><option value="">全部结果</option><option value="true">只看异常</option></select>
+              <button class="btn btn-sm btn-soft" id="vitalRefresh" type="button">查询</button>
+              <button class="btn btn-sm" id="vitalAddBtn" type="button" onclick="HealthPage.openVital()">+ 录入体征</button>
+            </div>
+            <div class="health-filter-group hidden" data-filter-tab="devices">
+              <select id="deviceStatus"><option value="">全部状态</option><option>正常</option><option>故障</option><option>报废</option></select>
+              <select id="deviceActive"><option value="">全部绑定</option><option value="true">只看在用</option></select>
+              <button class="btn btn-sm btn-soft" id="deviceRefresh" type="button">查询</button>
+            </div>
+          </div>
+
           <div class="card-head">
             <div class="tabs" id="healthTabs">
               <button class="tab active" data-tab="events">应急事件</button>
@@ -42,14 +64,6 @@
           </div>
 
           <div id="tab-events">
-            <div class="toolbar">
-              <select id="eventStatus"><option value="">全部状态</option><option>待响应</option><option>处置中</option><option>已闭环</option><option>已误报</option></select>
-              <select id="eventLevel"><option value="">全部等级</option><option>一般</option><option>重要</option><option>紧急</option></select>
-              <button class="btn btn-sm btn-soft" id="eventRefresh" type="button">刷新</button>
-              <span class="spacer"></span><label class="event-sort">排序
-                <select id="eventSort"><option value="desc">发生时间倒序</option><option value="asc">发生时间升序</option></select>
-              </label>
-            </div>
             <div class="table-wrap"><table>
               <thead><tr><th>事件</th><th>老人</th><th>等级</th><th>触发来源</th><th>响应截止</th><th>响应人</th><th>状态</th><th>操作</th></tr></thead>
               <tbody id="eventsBody"></tbody>
@@ -58,12 +72,6 @@
           </div>
 
           <div id="tab-vitals" class="hidden">
-            <div class="toolbar">
-              <select id="vitalType"><option value="">全部指标</option><option>收缩压</option><option>舒张压</option><option>心率</option><option>血氧</option><option>跌倒告警</option></select>
-              <select id="vitalAbnormal"><option value="">全部结果</option><option value="true">只看异常</option></select>
-              <button class="btn btn-sm btn-soft" id="vitalRefresh" type="button">刷新</button>
-              <button class="btn btn-sm" id="vitalAddBtn" type="button" onclick="HealthPage.openVital()">+ 录入体征</button>
-            </div>
             <div class="table-wrap"><table>
               <thead><tr><th>采集时间</th><th>老人</th><th>指标</th><th>指标值</th><th>异常</th><th>设备</th></tr></thead>
               <tbody id="vitalsBody"></tbody>
@@ -72,11 +80,6 @@
           </div>
 
           <div id="tab-devices" class="hidden">
-            <div class="toolbar">
-              <select id="deviceStatus"><option value="">全部状态</option><option>正常</option><option>故障</option><option>报废</option></select>
-              <select id="deviceActive"><option value="">全部绑定</option><option value="true">只看在用</option></select>
-              <button class="btn btn-sm btn-soft" id="deviceRefresh" type="button">刷新</button>
-            </div>
             <div class="table-wrap"><table>
               <thead><tr><th>设备编号</th><th>序列号</th><th>绑定老人</th><th>类型</th><th>安装位置</th><th>绑定时间</th><th>状态</th></tr></thead>
               <tbody id="devicesBody"></tbody>

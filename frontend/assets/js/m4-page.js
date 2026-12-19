@@ -410,6 +410,9 @@
       tab.classList.add("active");
       state.tab = tab.dataset.tab;
       ["events", "vitals", "devices"].forEach(name => $("tab-" + name).classList.toggle("hidden", name !== state.tab));
+      document.querySelectorAll(".health-filter-group").forEach(group => {
+        group.classList.toggle("hidden", group.dataset.filterTab !== state.tab);
+      });
       loadTab();
     }));
   }
