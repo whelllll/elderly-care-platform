@@ -40,7 +40,18 @@ body[data-page=orders] button:focus-visible{outline:2px solid var(--teal);outlin
 #tabs button{white-space:nowrap;padding:15px 1px 13px;font-size:15px;color:var(--soft);border-bottom:3px solid transparent}
 #tabs button:hover,#tabs [aria-pressed=true]{color:var(--rust);border-color:var(--rust);font-weight:600}
 #orderRecords .table-wrap{border:0;border-radius:0;overflow:auto}
-#orderRecords table{width:100%;min-width:850px;border:0;table-layout:auto}
+/* 切换订单状态时，保持页面可用宽度和各列表头位置稳定。 */
+html:has(body[data-page=orders]){scrollbar-gutter:stable}
+#orderRecords table{width:100%;min-width:850px;border:0;table-layout:fixed}
+#orderRecords th:nth-child(1){width:21%}
+#orderRecords th:nth-child(2){width:11%}
+#orderRecords th:nth-child(3){width:14%}
+#orderRecords th:nth-child(4){width:20%}
+#orderRecords th:nth-child(5){width:12%}
+#orderRecords th:nth-child(6){width:13%}
+#orderRecords th:nth-child(7){width:9%}
+#orderRecords td{overflow-wrap:anywhere}
+#orderRecords .cell-code{max-width:100%}
 #orderRecords table :is(th,td){border:0;border-bottom:1px solid var(--rule);padding:12px 14px;font-size:14px;vertical-align:middle;font-variant-numeric:tabular-nums}
 #orderRecords th{background:#faf7f2;color:#67594f;font-weight:500}
 #orderRecords table :is(th,td):first-child{padding-left:23px}
