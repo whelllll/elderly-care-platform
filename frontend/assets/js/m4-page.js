@@ -185,10 +185,7 @@
       $("kpiDevices").textContent = dv.total || 0;
       const pending = (ev.items || []).filter(e => (e.status || e.event_status) === "待响应").length;
       const handling = (ev.items || []).filter(e => (e.status || e.event_status) === "处置中").length;
-      $("kpiEventsSub").textContent = `待响应 ${pending} · 处置中 ${handling}`;
-      const scope = state.elderId === "all" ? "全部老人" : "当前老人";
-      if ($("kpiDevicesSub")) $("kpiDevicesSub").textContent = `${scope} · 未解绑`;
-      if ($("kpiVitalsSub")) $("kpiVitalsSub").textContent = `${scope} · 全部记录`;
+      if ($("kpiEventsSub")) $("kpiEventsSub").textContent = `待响应 ${pending} · 处置中 ${handling}`;
     } catch (err) { handleError(err); }
   }
 
