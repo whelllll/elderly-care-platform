@@ -56,7 +56,7 @@
         if (name.endsWith('status')) { cell.replaceChildren(el('span', item[name], 'badge ' + ({ 在岗: 'success', 停用: 'warning', 离职: 'muted', 有效: 'success', 暂停: 'warning', 吊销: 'danger', 开放: 'success', 关闭: 'warning', 取消: 'muted' }[item[name]] || 'muted'))); }
         if (resource === 'schedules' && ['assigned_order_count', 'remaining_capacity'].includes(name) && schedule.capacity(item) === '—') cell.textContent = '—';
         if (resource === 'schedules' && name === 'end_time' && schedule.date(item.start_time) !== schedule.date(item.end_time)) cell.append(el('span', '跨日班次', 'm3-date-note'));
-        if (name === 'valid_to' && item.valid_to < today()) cell.append(el('span', '已过期（日期提示）', 'm3-date-note'));
+        if (name === 'valid_to' && item.valid_to < today()) cell.append(el('span', '已过期', 'm3-date-note'));
         row.append(cell);
       }
       const actions = el('td'); actions.append(button('详情', () => openDetail(item[schema.key]), 'btn btn-sm'));
@@ -81,7 +81,7 @@
         const items = Date.parse(params.date_from) >= Date.parse(params.date_to) ? [] : await schedule.allPages(api, params, () => ticket === generation);
         if (ticket !== generation || items == null) return;
         schedule.render($('calendar'), $('month').value, items, openDetail);
-        $('status').textContent = items.length ? `日历完整加载 ${items.length} 个班次 · 跨日班次按天分段显示，容量不重复累计` : '当前日历区间没有符合条件的排班';
+        $('status').textContent = items.length ? `当前日历共 ${items.length} 个班次` : '当前日历区间没有符合条件的排班';
         return;
       }
       const result = await api.list(resource, { ...query, page, page_size: size });
@@ -99,26 +99,25 @@
   }
   function closeDialog() { if (submitting) return; ++dialogGeneration; $('dialog').hidden = true; $('dialog').classList.remove('open'); $('dialog-body').replaceChildren(); $('dialog-foot').replaceChildren(); returnFocus?.focus(); }
   async function openDetail(id) {
-    const r = resource, schema = schemas[r], ticket = openDialog(schema.label + '详情'); $('dialog-body').textContent = '正在加载详情…';
+    const r = resource, schema = schemas[r], ticket = ++dialogGeneration;
+    const dlg = document.getElementById('recordDetail');
+    const body = document.getElementById('recordDetailBody');
+    document.getElementById('recordDetailKicker').textContent = schema.label;
+    document.getElementById('recordDetailTitle').textContent = schema.label + '详情';
+    body.replaceChildren(el('p', '正在加载详情…'));
+    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
     async function read() {
       try {
         const item = await api.detail(r, id); if (ticket !== dialogGeneration) return;
-        const list = el('dl', null, 'm3-details');
+        body.replaceChildren();
         schema.columns.forEach(([name, label]) => {
           const unknownCapacity = r === 'schedules' && ['assigned_order_count', 'remaining_capacity'].includes(name) && schedule.capacity(item) === '—';
-          list.append(el('dt', label), el('dd', unknownCapacity ? '—' : name.endsWith('_time') ? schedule.displayTime(item[name]) : item[name] ?? '—'));
+          body.append(el('dt', label), el('dd', unknownCapacity ? '—' : name.endsWith('_time') ? schedule.displayTime(item[name]) : item[name] ?? '—'));
         });
-        if (r === 'caregivers') list.append(el('dt', '机构编号'), el('dd', item.org_id));
-        else if (r === 'certificates') {
-          list.append(el('dt', '护工编号'), el('dd', item.caregiver_id), el('dt', '服务项目编号'), el('dd', item.service_id));
-          list.append(el('dt', '有效期提示'), el('dd', item.valid_to < today() ? '已过期' : item.valid_from > today() ? '尚未生效' : '有效期内'));
-        }
-        else {
-          list.append(el('dt', '护工编号'), el('dd', item.caregiver_id), el('dt', '机构编号'), el('dd', item.org_id ?? '—'), el('dt', '容量快照'), el('dd', schedule.capacity(item)), el('dt', '修改保护'), el('dd', item.has_dispatches === false ? '无关联派单' : '暂不开放编辑'), el('dt', '区间规则'), el('dd', '[开始, 结束)'));
-        }
-        $('dialog-body').replaceChildren(list);
-        $('dialog-foot').replaceChildren(button('关闭', closeDialog));
-      } catch (error) { if (ticket === dialogGeneration) showError($('dialog-body'), error, read); }
+        if (r === 'caregivers') body.append(el('dt', '机构编号'), el('dd', item.org_id));
+        else if (r === 'certificates') body.append(el('dt', '护工编号'), el('dd', item.caregiver_id), el('dt', '服务项目编号'), el('dd', item.service_id));
+        else body.append(el('dt', '护工编号'), el('dd', item.caregiver_id), el('dt', '机构编号'), el('dd', item.org_id ?? '—'));
+      } catch (error) { if (ticket === dialogGeneration) showError(body, error, read); }
     }
     await read();
   }
@@ -204,7 +203,8 @@
       window.dispatchEvent(new CustomEvent('m3-ready',{detail:{api,identity,options}})); ready = true; $('size').value=String(size); filters(); controls(); await load();
     } catch (error) { showError($('status'), error, boot); }
   }
-  window.addEventListener('m3-session-expired',()=>{ready=false;identity=null;options=null;++generation;++dialogGeneration;$('body').replaceChildren();$('calendar').replaceChildren();$('filter').replaceChildren();submitting=false;closeDialog();controls();$('status').textContent='登录已失效，写入已禁用。';});
+  window.addEventListener('m3-session-expired',()=>{ready=false;identity=null;options=null;++generation;++dialogGeneration;$('body').replaceChildren();$('calendar').replaceChildren();$('filter').replaceChildren();submitting=false;closeDialog();const rd=document.getElementById('recordDetail');if(rd&&rd.open)rd.close();controls();$('status').textContent='登录已失效，写入已禁用。';});
+  document.getElementById('recordDetail')?.addEventListener('close',()=>{++dialogGeneration;});
   document.addEventListener('DOMContentLoaded', async () => {
     if (window.App.isRealMode?.()) { if(!Api.getToken()||Api.getToken()==='mock-token') return; try { await Api.me(); } catch(error) { return; } } else if (!window.App.getUser()) return;
     $('month').value = today().slice(0, 7);
@@ -226,10 +226,19 @@
     $('size').addEventListener('change', e => { size = Number(e.target.value); page = 1; load(); });
     $('close').addEventListener('click', closeDialog);
     $('add').addEventListener('click', () => openEditor());
+    const allTabs = () => document.querySelectorAll('.m3-tabs-row [role="tab"]');
+    const workTab = document.getElementById('m3-tab-work');
+    const workSection = document.getElementById('m3-work');
+    workTab.addEventListener('click', () => {
+      if (!ready || submitting) return;
+      allTabs().forEach(b => { const active = b === workTab; b.classList.toggle('active', active); b.setAttribute('aria-selected', String(active)); });
+      $('panel').hidden = true; workSection.hidden = false; $('add').hidden = true;
+    });
     document.querySelectorAll('[data-resource]').forEach(tab => tab.addEventListener('click', () => {
-      if (!ready || submitting || tab.dataset.resource === resource) return;
+      if (!ready || submitting || (tab.dataset.resource === resource && $('panel').hidden === false)) return;
       resource = tab.dataset.resource; page = 1; query = {};
-      document.querySelectorAll('[data-resource]').forEach(b => { const active = b === tab; b.classList.toggle('active', active); b.setAttribute('aria-selected', String(active)); });
+      allTabs().forEach(b => { const active = b === tab; b.classList.toggle('active', active); b.setAttribute('aria-selected', String(active)); });
+      $('panel').hidden = false; workSection.hidden = true; $('add').hidden = false;
       $('panel').setAttribute('aria-labelledby', tab.id); $('add').textContent = '+ 新增' + schemas[resource].label; filters(); load();
     }));
     $('dialog').addEventListener('keydown', e => {
