@@ -10,6 +10,10 @@ function initEldersPage() {
     } [c]));
   const mock = window.M1_MODE !== 'api',
     repo = mock ? M1Data.memory() : M1Data.remote(window.M1_REQUEST);
+  const elderFilter = $('elderFilter');
+  const archiveStatus = elderFilter.elements.namedItem('status');
+  const archiveFilters = $('archiveStatusFilters').querySelectorAll('[data-archive-filter]');
+  const detailAvatar = $('detailAvatar');
   let page = 1,
     total = 0,
     selected = null,
@@ -23,11 +27,14 @@ function initEldersPage() {
   $('addElder').hidden = !canWrite;
   async function load() {
     const ticket = ++version;
+    archiveFilters.forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.archiveFilter === archiveStatus.value));
+    });
     $('elderError').textContent = '';
     $('elderRows').innerHTML = '<tr><td colspan="6" class="table-empty">正在加载档案…</td></tr>';
     try {
       const data = await repo.list({
-        ...Object.fromEntries(new FormData($('elderFilter'))),
+        ...Object.fromEntries(new FormData(elderFilter)),
         page,
         page_size: 10
       });
@@ -44,7 +51,7 @@ function initEldersPage() {
           <td><span class="cell-code">${esc(e.id_card_no)}</span></td>
           <td>${esc(e.community_name)}</td>
           <td>${tags || '—'}</td>
-          <td>${esc(e.archive_status)}</td>
+          <td><span class="elder-status" data-status="${esc(e.archive_status)}">${esc(e.archive_status)}</span></td>
           <td class="action-cell"><button class="row-action" data-detail="${Number(e.elder_id)}">详情</button>${canWrite ? `<button class="row-action" data-edit="${Number(e.elder_id)}">编辑</button>` : ''}</td>
         </tr>`;
       }).join('') || '<tr><td colspan="6" class="table-empty">暂无符合条件的档案</td></tr>';
@@ -71,12 +78,26 @@ function initEldersPage() {
     is_disabled: '残疾',
     is_low_income: '低收入'
   };
+
+  function updateDetailAvatar(name, idCardNo) {
+    // 居民身份证第 17 位顺序码用于选择卡通头像。
+    const sequenceDigit = /^[0-9]{16}([0-9])[0-9Xx]$/.exec(idCardNo ?? '')?.[1];
+    if (sequenceDigit === undefined) {
+      delete detailAvatar.dataset.avatar;
+      detailAvatar.textContent = Array.from(name || '档')[0];
+      return;
+    }
+    detailAvatar.textContent = '';
+    detailAvatar.dataset.avatar = Number(sequenceDigit) % 2 === 1 ? 'male' : 'female';
+  }
+
   async function detail(id, tab = 'basic', historyPage = 1) {
     const ticket = ++detailVersion;
     if (!$('elderDetail').open || selected !== id) {
       $('detailPerson').textContent = '档案资料';
       $('detailMeta').textContent = '';
       $('detailSummary').replaceChildren();
+      updateDetailAvatar();
     }
     selected = id;
     if (!$('elderDetail').open) $('elderDetail').showModal();
@@ -92,6 +113,7 @@ function initEldersPage() {
       if (tab === 'basic') {
         $('detailPerson').textContent = data.elder_name;
         $('detailMeta').textContent = `档案编号 ${data.elder_id}`;
+        updateDetailAvatar(data.elder_name, data.id_card_no);
         $('detailSummary').innerHTML = ['community_name', 'archive_status', 'birth_date', 'guardian_name']
           .map(key => `<dt>${labels[key]}</dt><dd>${esc(data[key])}</dd>`).join('');
         $('detailBody').innerHTML = [
@@ -151,12 +173,18 @@ function initEldersPage() {
       $('elderError').textContent = e.message;
     }
   }
-  $('elderFilter').onsubmit = e => {
+  archiveFilters.forEach(button => {
+    button.addEventListener('click', () => {
+      archiveStatus.value = button.dataset.archiveFilter;
+      elderFilter.requestSubmit();
+    });
+  });
+  elderFilter.onsubmit = e => {
     e.preventDefault();
     page = 1;
     load();
   };
-  $('elderFilter').onreset = () => setTimeout(() => {
+  elderFilter.onreset = () => setTimeout(() => {
     page = 1;
     load();
   });

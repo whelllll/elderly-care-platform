@@ -19,7 +19,7 @@
     #f7f0e2 url("../images/login-community-illustration.png") center / cover no-repeat;
 }
 .care-login-brand { width: min(430px, 100%); text-align: center; }
-.care-login-wordmark {
+.sangyuli-wordmark {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -29,7 +29,7 @@
   font: 600 40px/1 "Noto Serif SC", "Songti SC", SimSun, serif;
   letter-spacing: .085em;
 }
-.care-login-mark {
+.sangyuli-mark {
   /* 沿用选定 Logo 左侧的原始屋檐与叶片。 */
   flex: none;
   width: 54px;
